@@ -1,4 +1,4 @@
-/* LC TCQG HUB: gộp từ các module pager.js, lib-parse.js, asm.js, asm-lib.js, scan-engine.js, asm-scan.js, asm-hr.js, asm-img.js, asm-admin.js, asm-dot2.js, msg.js, icons.js (build 20261201a) */
+/* LC TCQG HUB: gộp từ các module pager.js, lib-parse.js, asm.js, asm-lib.js, scan-engine.js, asm-scan.js, asm-hr.js, asm-img.js, asm-admin.js, asm-dot2.js, msg.js, icons.js (build 20261201b) */
 
 /* ===== pager.js ===== */
 /* PHÂN TRANG CHUNG: mọi bảng và danh sách thẻ trong màn chính đều tự có "số dòng mỗi trang" (10 / 15 / 20) và nút trang trước/sau.
@@ -487,35 +487,42 @@ var ASM = (function () {
       (rows.length ? '' : '<tr><td colspan="6" class="empty">Không có khách phù hợp.</td></tr>') + '</tbody></table></div>' +
       '<div class="only-m kcards"><button class="btn b3" data-selpage style="min-height:40px;justify-self:start">Chọn cả trang</button>' + rows.map(function (r) { return '<label class="kc' + (ST.sel[r.c.ma_khach] ? ' picked' : '') + '"><input type="checkbox" data-k="' + esc(r.c.ma_khach) + '" aria-label="Chọn ' + esc(r.c.ho_ten) + '" ' + (ST.sel[r.c.ma_khach] ? 'checked' : '') + '><span class="kb"><span class="kt"><b>' + esc(r.c.ho_ten) + '</b>' + tagK[r.st] + '</span><small>' + esc(ageTxt(r.c)) + (r.l.ho_ten ? ' · ' + esc(r.l.ho_ten) : '') + '</small>' + (r.l.sdt ? '<small>' + esc(r.l.sdt) + '</small>' : '') + (srcN(r.c) ? '<small>' + esc(srcN(r.c)) + '</small>' : '') + (whoOf(r) ? '<small>Đang giữ: ' + esc(whoOf(r)) + '</small>' : '') + '</span></label>' }).join('') + (rows.length ? '' : '<div class="empty">Không có khách phù hợp.</div>') + '</div>' +
       '<div class="row2" style="padding:10px"><span class="meta">' + all.length + ' khách · trang ' + ST.pg + '/' + pages + '</span><div style="display:flex;gap:8px;align-items:center"><select data-pgsize aria-label="Số dòng mỗi trang" style="border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--card);min-height:38px">' + [10, 15, 20, 30, 50, 100].map(function (n) { return '<option value="' + n + '"' + (n === PAGEN() ? ' selected' : '') + '>' + n + ' dòng</option>' }).join('') + '</select><button class="btn b3" data-pg="-1" style="min-height:38px" aria-label="Trang trước">‹</button><button class="btn b3" data-pg="1" style="min-height:38px" aria-label="Trang sau">›</button></div></div></div>';
-    h += '<div class="bulk" style="' + (n ? '' : 'display:none') + '"><b>Đã chọn ' + n + ' khách</b><span class="sp"></span>' + (all.length > n ? '<button class="btn b3" id="seltop" style="min-height:42px" title="Chọn cả ' + all.length + ' khách đang lọc">Chọn cả ' + all.length + '</button>' : '') + '<button class="btn b3" id="selclr" style="min-height:42px">Bỏ chọn</button><button class="btn b1" id="asg" style="min-height:42px">Phân công</button></div>';
+    h += '<div class="bulk" style="' + (n ? '' : 'display:none') + '"><b>Đã chọn ' + n + ' khách</b><span class="sp"></span>' + (all.length > n ? '<button class="btn b3" id="seltop" style="min-height:42px" title="Chọn cả ' + all.length + ' khách đang lọc">Chọn cả ' + all.length + '</button>' : '') + '<button class="btn b3" id="selclr" style="min-height:42px">Bỏ chọn</button>' + cdPick() + '<button class="btn b1" id="asg" style="min-height:42px">Phân công</button></div>';
     return h
   }
+  function topicsOn() { return topicsAll().filter(function (c) { return c.dang_dung }).sort(function (a, b) { return (a.thu_tu || 0) - (b.thu_tu || 0) }) }
+  function cdPick() { var TP = topicsOn(); if (ST.pcCd && !TP.some(function (c) { return c.ma_dm === ST.pcCd })) ST.pcCd = ''; return '<select id="pcsel-cd" aria-label="Chủ đề giao" title="Chủ đề của lần giao này" style="min-height:42px;max-width:230px;border:0;border-radius:var(--r-sm);padding:0 10px;background:#fff;color:var(--ink);font:inherit;font-weight:600">' + [['', 'Chọn chủ đề giao…']].concat(TP.map(function (c) { return [c.ma_dm, c.ten] })).map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === (ST.pcCd || '') ? ' selected' : '') + '>' + esc(o[1]) + '</option>' }).join('') + '</select>' }
   function assignModal() {
     var ks = Object.keys(ST.sel); if (!ks.length) return; var tc = turnsByCust(), openN = ks.filter(function (k) { return custState(tc[k]) === 'dang' }).length;
-    var topics = D.dm ? Object.keys(D.dm).map(function (k) { return D.dm[k] }).filter(function (c) { return c.loai === 'CHU_DE' && c.dang_dung }) : [];
-    var m = { kieu: 'NHAN_VIEN', who: {}, shopSel: {}, ql: false, giaolai: false };
+    var m = { kieu: 'NHAN_VIEN', who: {}, shopSel: {}, ql: false, giaolai: false, cd: ST.pcCd || '', han: new Date().toISOString().slice(0, 10) };
     var d = document.createElement('div'); d.className = 'modal';
     function draw() {
       var oldCard = d.querySelector('.card'), keepTop = oldCard ? oldCard.scrollTop : 0;
+      var topics = topicsOn(); if (m.cd && !topics.some(function (c) { return c.ma_dm === m.cd })) m.cd = ''; var cdTen = m.cd ? (D.dm[m.cd] || {}).ten || '' : '';
       var SH = shops(), nWho = Object.keys(m.who).length, nShop = Object.keys(m.shopSel).length, n = m.kieu === 'SHOP' ? nShop : nWho, per = n ? Math.ceil((ks.length - (m.giaolai ? 0 : openN)) / n) : 0;
       d.innerHTML = '<div class="card" style="width:100%;max-width:640px;border-radius:22px 22px 0 0;padding:18px;max-height:92vh;overflow:auto"><h2 style="font-size:19px;margin:0 0 4px">Phân công ' + ks.length + ' khách</h2><div class="meta" style="margin-bottom:12px">Chia đều cho những người hoặc Shop bạn chọn. Mỗi khách một lượt giao riêng, giữ nguyên mã khách.</div>' +
+        '<div class="form2" style="grid-template-columns:1fr;margin:0 0 12px"><div><label class="meta" for="mcd"><b style="color:var(--ink)">1. Chủ đề giao *</b></label><div style="display:flex;gap:8px">' + sel('mcd', [['', '— chọn chủ đề —']].concat(topics.map(function (c) { return [c.ma_dm, c.ten] })), m.cd) + '<button class="btn b3" id="mcdadd" style="min-height:44px;white-space:nowrap" title="Tạo chủ đề mới, ví dụ Cúm, HPV">+ Thêm chủ đề</button></div></div></div>' +
+        '<div class="meta" style="margin:0 0 6px"><b style="color:var(--ink)">2. Người nhận</b></div>' +
         '<div class="chips" style="margin-bottom:10px"><button class="chip ' + (m.kieu === 'NHAN_VIEN' ? 'on' : '') + '" data-kieu="NHAN_VIEN">Đích danh nhân viên</button><button class="chip ' + (m.kieu === 'SHOP' ? 'on' : '') + '" data-kieu="SHOP">Cả Shop</button></div>' +
         (m.kieu === 'NHAN_VIEN' ? SH.map(function (s) { var st = staffOf(s.id_shop); return st.length ? '<div class="sec"><h3>' + esc(s.ten_shop) + ' <a href="#" data-allshop="' + esc(s.id_shop) + '" style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--teal-d)">' + (st.every(function (a) { return m.who[a.ma_tk] }) ? 'bỏ chọn cả Shop' : 'chọn cả Shop') + ' (' + st.filter(function (a) { return m.who[a.ma_tk] }).length + '/' + st.length + ')</a></h3><div style="display:grid;gap:6px">' + st.map(function (a) { return '<label class="row" style="cursor:pointer"><input type="checkbox" data-w="' + esc(a.ma_tk) + '" ' + (m.who[a.ma_tk] ? 'checked' : '') + ' style="width:20px;height:20px;accent-color:var(--teal)"><span>' + esc(a.ho_ten) + ' <span class="meta">· ' + (a.vai_tro === 'QUAN_LY' ? 'Quản lý' : 'Nhân viên') + '</span></span></label>' }).join('') + '</div></div>' : '' }).join('')
           : '<div class="sec"><h3>Chọn Shop nhận</h3><div style="display:grid;gap:6px">' + SH.map(function (s) { return '<label class="row" style="cursor:pointer"><input type="checkbox" data-sh="' + esc(s.id_shop) + '" ' + (m.shopSel[s.id_shop] ? 'checked' : '') + ' style="width:20px;height:20px;accent-color:var(--teal)"><span>' + esc(s.ten_shop) + ' <span class="meta">· Quản lý ' + esc(qlOf(s.id_shop)) + '</span></span></label>' }).join('') + '</div></div>' +
             '<label class="sw"><input type="checkbox" id="mql" ' + (m.ql ? 'checked' : '') + '><div><b>Cho phép Quản lý chia lại cho nhân viên</b><small>Chỉ áp cho lần giao này. Bạn tắt được bất cứ lúc nào ở mục Phân công.</small></div></label>') +
-        '<div class="form2"><div><label class="meta">Chủ đề</label>' + sel('mcd', [['', '— chọn —']].concat(topics.map(function (c) { return [c.ma_dm, c.ten] })), '') + '</div><div><label class="meta">Hạn liên hệ</label><input type="date" id="mhan" value="' + new Date().toISOString().slice(0, 10) + '"></div></div>' +
+        '<div class="form2"><div><label class="meta" for="mhan">Hạn liên hệ</label><input type="date" id="mhan" value="' + esc(m.han) + '"></div><div></div></div>' +
         (openN ? '<label class="sw" style="margin-top:8px"><input type="checkbox" id="mgl" ' + (m.giaolai ? 'checked' : '') + '><div><b>Vẫn giao ' + openN + ' khách đang có lượt mở</b><small>Mặc định bỏ qua để tránh nhiều người cùng gọi một khách. Bật là giao ngoại lệ.</small></div></label>' : '') +
-        '<div class="alert" style="margin-top:10px"><i>Σ</i><div><b>' + (n ? 'Giao ' + (ks.length - (m.giaolai ? 0 : openN)) + ' khách cho ' + n + (m.kieu === 'SHOP' ? ' Shop' : ' người') + ' · khoảng ' + per + ' khách mỗi nơi' : 'Chưa chọn người nhận') + '</b></div></div>' +
-        '<div class="acts" style="margin-top:6px"><button class="btn b3" id="mx" style="flex:1">Hủy</button><button class="btn b1" id="mok" style="flex:1.4" ' + (n ? '' : 'disabled') + '>Xác nhận giao</button></div></div>';
+        '<div class="alert" style="margin-top:10px"><i>Σ</i><div><b>' + (n ? 'Giao ' + (ks.length - (m.giaolai ? 0 : openN)) + ' khách cho ' + n + (m.kieu === 'SHOP' ? ' Shop' : ' người') + ' · khoảng ' + per + ' khách mỗi nơi' : 'Chưa chọn người nhận') + '</b><small>' + (cdTen ? 'Chủ đề: ' + esc(cdTen) : 'Chưa chọn chủ đề giao (bắt buộc)') + '</small></div></div>' +
+        '<div class="acts" style="margin-top:6px"><button class="btn b3" id="mx" style="flex:1">Hủy</button><button class="btn b1" id="mok" style="flex:1.4" ' + (n && m.cd ? '' : 'disabled') + '>Xác nhận giao</button></div></div>';
       var newCard = d.querySelector('.card'); if (newCard) newCard.scrollTop = keepTop;
       d.querySelectorAll('[data-kieu]').forEach(function (b) { b.onclick = function () { m.kieu = b.dataset.kieu; draw() } });
       d.querySelectorAll('[data-w]').forEach(function (b) { b.onchange = function () { b.checked ? m.who[b.dataset.w] = 1 : delete m.who[b.dataset.w]; draw() } });
       d.querySelectorAll('[data-sh]').forEach(function (b) { b.onchange = function () { b.checked ? m.shopSel[b.dataset.sh] = 1 : delete m.shopSel[b.dataset.sh]; draw() } });
       d.querySelectorAll('[data-allshop]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); var st = staffOf(a.dataset.allshop), all = st.every(function (x) { return m.who[x.ma_tk] }); st.forEach(function (x) { if (all) delete m.who[x.ma_tk]; else m.who[x.ma_tk] = 1 }); draw() } });
       var q = d.querySelector('#mql'); if (q) q.onchange = function () { m.ql = q.checked; draw() }; var g = d.querySelector('#mgl'); if (g) g.onchange = function () { m.giaolai = g.checked; draw() };
+      d.querySelector('#mcd').onchange = function () { m.cd = this.value; ST.pcCd = m.cd; draw() };
+      d.querySelector('#mhan').onchange = function () { m.han = this.value };
+      d.querySelector('#mcdadd').onclick = function () { ASMD2.quickAdd('topic', function (ma) { m.cd = ma; ST.pcCd = ma; draw() }) };
       d.querySelector('#mx').onclick = function () { d.remove() };
       d.querySelector('#mok').onclick = function () {
-        var cd = d.querySelector('#mcd').value, han = d.querySelector('#mhan').value, btn = d.querySelector('#mok'); btn.disabled = true; btn.textContent = 'Đang giao…';
+        var cd = m.cd, han = d.querySelector('#mhan').value, btn = d.querySelector('#mok'); btn.disabled = true; btn.textContent = 'Đang giao…';
         rpc('u_asm_assign', { p_ma_khachs: ks, p_kieu: m.kieu, p_nguoi_nhan: Object.keys(m.kieu === 'SHOP' ? m.shopSel : m.who), p_chu_de: cd, p_muc_dich: cd && D.dm[cd] ? D.dm[cd].ten : 'Giao Data', p_han: han || null, p_cho_ql_chia: m.ql, p_giao_lai: m.giaolai, p_req: rid() })
           .then(function (r) { d.remove(); ST.sel = {}; toast('Đã giao ' + r.so_luot + ' khách (' + r.ma_lan_pc + ')' + (r.bo_qua ? ', bỏ qua ' + r.bo_qua + ' khách đang có lượt mở' : '')); return load(true) }).then(render, function (e) { btn.disabled = false; btn.textContent = 'Xác nhận giao'; fail(e) })
       }
@@ -548,7 +555,7 @@ var ASM = (function () {
       recvOf(r.T).map(function (x) { return '<tr><td><b>' + esc(recvName(x.k)) + '</b></td><td>' + esc(shopName(x.t.id_shop)) + '</td><td>' + x.n + '</td><td>' + x.mo + '</td><td>' + x.xong + '</td><td>' + x.dy + '</td><td>' + (x.thu ? '<span class="tag t-late">' + x.thu + '</span>' : '0') + '</td><td><button class="btn b3" data-rl="' + esc(r.ma) + '|' + esc(x.k) + '" style="min-height:36px;font-size:13px">Xem khách</button></td></tr>' }).join('') + '</tbody></table></div></div>'
   }
   function pgPc() {
-    var tab = ST.pcTab || 'chia', h = head('Phân công Data', 'Chia Data cho nhân viên hoặc Shop, và xem lại lịch sử từng lần giao.', '<button class="btn b3" id="pc-cd" style="min-height:42px">Chủ đề giao Data</button>');
+    var tab = ST.pcTab || 'chia', h = head('Phân công Data', 'Chia Data cho nhân viên hoặc Shop, và xem lại lịch sử từng lần giao.', '<button class="btn b3" id="pc-cd" style="min-height:42px">Quản lý chủ đề</button>');
     h += '<div class="chips" style="margin-bottom:10px">' + [['chia', 'Chia Data'], ['ls', 'Lịch sử giao']].map(function (x) { return '<button class="chip ' + (tab === x[0] ? 'on' : '') + '" data-pctab="' + x[0] + '">' + x[1] + '</button>' }).join('') + '</div>';
     if (tab === 'chia') return h + pgKho('pc');
     var SH = shops(), staffH = ST.hShop ? staffOf(ST.hShop) : [], nAct = [ST.hShop, ST.hNv, ST.hCd, ST.hFrom, ST.hTo, ST.hBand].filter(Boolean).length;
@@ -631,6 +638,7 @@ var ASM = (function () {
       var o = { _dong: i + 1 }; NAP.forEach(function (f) { o[f[0]] = mp[f[0]] != null ? r[mp[f[0]]] : '' });
       o.ngay_sinh_goc = o.ngay_sinh; o.iso = toISO(o.ngay_sinh); o.ngay_sinh = o.iso ? o.iso.split('-').reverse().join('/') : cellStr(o.ngay_sinh);
       ['ma_tcqg', 'ho_ten', 'gioi_tinh', 'ten_lien_he', 'quan_he', 'sdt', 'xa_phuong', 'dia_chi'].forEach(function (k) { o[k] = cellStr(o[k]) });
+      o.maLam = !!((mp.ma_tcqg != null && S0.lossy && S0.lossy[i + ':' + mp.ma_tcqg]) || /^\d+([.,]\d+)?e\+?\d+$/i.test(o.ma_tcqg));
       var sd = o.sdt.replace(/[\s.\-()]/g, ''); if (/^\d{9}$/.test(sd) && sd[0] !== '0') sd = '0' + sd; if (/^84\d{9}$/.test(sd)) sd = '0' + sd.slice(2); o.sdt = sd;
       var g = nrm(o.gioi_tinh); o.gioi_tinh = g === 'nam' || g === 'male' || g === 'm' ? 'M' : g === 'nu' || g === 'female' || g === 'f' ? 'F' : o.gioi_tinh;
       out.push(o)
@@ -640,11 +648,28 @@ var ASM = (function () {
   function checkRows(rows) {
     var seen = {}, have = {}; Object.keys(D.cus).forEach(function (k) { if (D.cus[k].ma_tcqg) have[D.cus[k].ma_tcqg] = 1 });
     return rows.map(function (r) { var e = '';
-      if (!r.ho_ten) e = 'Thiếu họ tên'; else if (!r.iso) e = r.ngay_sinh ? 'Ngày sinh không đọc được' : 'Thiếu ngày sinh'; else if (r.ma_tcqg && have[r.ma_tcqg]) e = 'Đã có trong kho (bỏ qua)'; else if (r.ma_tcqg && seen[r.ma_tcqg]) e = 'Trùng Mã hồ sơ trong file'; if (r.ma_tcqg) seen[r.ma_tcqg] = 1; r.err = e; return r })
+      if (r.maLam) e = 'Mã hồ sơ quá dài, Excel đã làm tròn số cuối'; else if (!r.ho_ten) e = 'Thiếu họ tên'; else if (!r.iso) e = r.ngay_sinh ? 'Ngày sinh không đọc được' : 'Thiếu ngày sinh'; else if (r.ma_tcqg && have[r.ma_tcqg]) e = 'Đã có trong kho (bỏ qua)'; else if (r.ma_tcqg && seen[r.ma_tcqg]) e = 'Trùng Mã hồ sơ trong file (dòng ' + seen[r.ma_tcqg] + ')'; if (r.ma_tcqg && !r.maLam && !seen[r.ma_tcqg]) seen[r.ma_tcqg] = r._dong; r.err = e; r.cat = !e ? 'ok' : /bỏ qua/.test(e) ? 'dup' : /trong file/.test(e) ? 'trung' : 'loi'; return r })
   }
-  function setSrc(aoa, name, kind, sheet) {
-    var hd = findHeader(aoa); ST.impSrc = { aoa: aoa, hdr: hd.row, map: hd.map, name: name, kind: kind, sheet: sheet || '', cols: (aoa[hd.row] || []).map(cellStr) };
-    ST.imp = buildImp(); ST.impRes = null; ST.impBad = false; render()
+  function setSrc(aoa, name, kind, sheet, lossy) {
+    var hd = findHeader(aoa); ST.impSrc = { aoa: aoa, hdr: hd.row, map: hd.map, name: name, kind: kind, sheet: sheet || '', cols: (aoa[hd.row] || []).map(cellStr), lossy: lossy || {} };
+    ST.imp = buildImp(); ST.impRes = null; ST.impBad = false; ST.impF = ''; ST.impPg = 1; render()
+  }
+  /* Số có hơn 15 chữ số trong Excel: máy tính chỉ giữ được khoảng 15-17 chữ số, nên mã hồ sơ dài bị đổi các số cuối.
+     File .xlsx: đọc lại nguyên văn chữ số trong file (nếu nơi xuất file còn ghi đủ). Không lấy lại được thì đánh dấu để báo lỗi, không nạp mã sai. */
+  function sheetXml(wb, si) {
+    try {
+      var F = wb.files || {}, get = function (p) { var e = F[p] || F['/' + p]; if (!e || e.content == null) return ''; var c = e.content; return typeof c === 'string' ? c : new TextDecoder('utf-8').decode(c instanceof Uint8Array ? c : new Uint8Array(c)) };
+      var ws = ((wb.Workbook || {}).Sheets || [])[si], t = '', m;
+      if (ws && ws.id) { m = new RegExp('<Relationship[^>]*Id="' + ws.id + '"[^>]*>').exec(get('xl/_rels/workbook.xml.rels')); if (m) { var tm = /Target="([^"]+)"/.exec(m[0]); if (tm) t = tm[1] } }
+      if (!t) t = ((wb.Directory || {}).sheets || [])[si] || '';
+      return t ? get('xl/' + t.replace(/^\/?(xl\/)?/, '')) : ''
+    } catch (e) { return '' }
+  }
+  function fixLong(aoa, ws, xml) {
+    var rng = XLSX.utils.decode_range(ws['!ref'] || 'A1'), raw = {}, bad = {}, m, re = /<c r="([A-Z]+\d+)"([^>]*)>(?:<f[^>]*\/>|<f[^>]*>[\s\S]*?<\/f>)?<v>([^<]*)<\/v>/g;
+    if (xml) while ((m = re.exec(xml))) { if (!/\bt="(s|str|inlineStr|b|e|d)"/.test(m[2]) && m[3].replace(/\D/g, '').length > 15) raw[m[1]] = m[3] }
+    aoa.forEach(function (r, i) { (r || []).forEach(function (v, j) { if (typeof v !== 'number' || Math.abs(v) < 1e15) return; var t = raw[XLSX.utils.encode_cell({ r: rng.s.r + i, c: rng.s.c + j })]; if (t && /^\d+$/.test(t)) r[j] = t; else { r[j] = String(v); bad[i + ':' + j] = 1 } }) });
+    return bad
   }
   function xlsxLib(cb) { if (window.XLSX) return cb(); var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = cb; s.onerror = function () { toast('Không tải được bộ đọc Excel. Kiểm tra mạng rồi thử lại.', 0, 1) }; document.head.appendChild(s) }
   function decodeText(buf) {
@@ -662,10 +687,11 @@ var ASM = (function () {
       if (isZip || isOle || ((ext === 'xls' || ext === 'xlsx') && isHtml)) {
         xlsxLib(function () {
           try {
-            var wb = XLSX.read(buf, { type: 'array', cellDates: false, raw: false }), best = null;
-            wb.SheetNames.forEach(function (n) { var aoa = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '', blankrows: true }), hd = findHeader(aoa); if (!best || hd.score > best.sc) best = { n: n, aoa: aoa, sc: hd.score } });
+            var wb = XLSX.read(buf, { type: 'array', cellDates: false, raw: !isZip && !isOle, bookFiles: isZip }), best = null;
+            wb.SheetNames.forEach(function (n, si) { var aoa = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '', blankrows: true }), hd = findHeader(aoa); if (!best || hd.score > best.sc) best = { n: n, si: si, aoa: aoa, sc: hd.score } });
             if (!best) { toast('File Excel không có sheet nào.', 0, 1); return }
-            setSrc(best.aoa, f.name, isZip ? 'Excel (.xlsx)' : isOle ? 'Excel 97-2003 (.xls)' : 'Bảng HTML lưu đuôi .xls', best.n)
+            var lossy = fixLong(best.aoa, wb.Sheets[best.n], isZip ? sheetXml(wb, best.si) : '');
+            setSrc(best.aoa, f.name, isZip ? 'Excel (.xlsx)' : isOle ? 'Excel 97-2003 (.xls)' : 'Bảng HTML lưu đuôi .xls', best.n, lossy)
           } catch (e) { toast('Không đọc được file Excel: ' + (e.message || e), 0, 1) }
         });
         return
@@ -679,7 +705,7 @@ var ASM = (function () {
     h += '<div class="card"><div class="acts" style="margin-bottom:10px;flex-wrap:wrap"><button class="btn b3" id="tpl">' + ic('download') + 'Tải file mẫu</button><label class="btn b2" style="cursor:pointer">' + ic('upload') + 'Chọn file Excel / CSV<input type="file" id="nfile" accept=".xlsx,.xls,.csv,.txt,.tsv" hidden></label></div><textarea id="ntx" style="min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:13px" placeholder="Hoặc dán bảng ở đây (copy từ Excel, dòng đầu là tên cột): Mã hồ sơ, Họ tên, Ngày sinh, Giới tính, Người liên hệ, Quan hệ, Số điện thoại">' + esc(ST.impText || '') + '</textarea><div class="acts" style="margin-top:10px"><button class="btn b1" id="nchk">Kiểm tra nội dung đã dán</button></div></div>';
     var SRC = D.src ? D.src.filter(function (s) { return s.dang_dung }) : null;
     if (SRC) { if (ST.impNguon && !SRC.some(function (s) { return s.ma === ST.impNguon })) ST.impNguon = '';
-      h += '<div class="card"><div class="pcf" style="margin:0"><b style="font-size:14px">Nguồn DATA của file này *</b>' + sel('nsrc', [['', '— chọn nguồn —']].concat(SRC.map(function (s) { return [s.ma, s.ten] })), ST.impNguon || '') + '<button class="btn b3" id="nsrcm" style="min-height:42px">Quản lý nguồn</button></div><div class="meta" style="margin-top:6px">Mỗi khách nạp vào sẽ ghi nguồn này và mã lô nạp, để lọc ở Kho Data và xem lại ở Lịch sử nạp bên dưới.</div></div>' }
+      h += '<div class="card"><div class="pcf" style="margin:0"><b style="font-size:14px">Nguồn DATA của file này *</b>' + sel('nsrc', [['', '— chọn nguồn —']].concat(SRC.map(function (s) { return [s.ma, s.ten] })), ST.impNguon || '') + '<button class="btn b2" id="nsrcadd" style="min-height:42px">+ Tạo tên nguồn</button><button class="btn b3" id="nsrcm" style="min-height:42px">Quản lý nguồn</button></div><div class="meta" style="margin-top:6px">Mỗi khách nạp vào sẽ ghi nguồn này và mã lô nạp. Sau này lọc theo nguồn ở Kho Data và Phân công Data để giao tiếp, và xem lại ở Lịch sử nạp bên dưới. Ví dụ tạo nguồn: Nguồn Cúm, Nguồn HPV từ công ty.</div></div>' }
     else h += '<div class="alert" style="background:var(--warn-bg)"><i>!</i><div><b>Chưa áp SQL Đợt 2</b><small>Vẫn nạp được như cũ, nhưng nguồn DATA, xã/phường, địa chỉ chưa được lưu.</small></div></div>';
     var S0 = ST.impSrc;
     if (S0 && ST.imp) {
@@ -688,9 +714,13 @@ var ASM = (function () {
         (miss.length ? '<div class="alert" style="background:var(--bad-bg);margin-top:8px"><i>!</i><div><b>Chưa tìm thấy cột ' + miss.map(function (f) { return f[1] }).join(', ') + '</b><small>Chọn đúng cột ở ô bên dưới. Nếu tên cột trong file khác, gửi em tên cột để thêm vào bộ nhận diện.</small></div></div>' : '') +
         '<div class="napmap">' + NAP.map(function (f) { return '<label class="field" style="margin:0">' + f[1] + (f[3] ? ' *' : '') + '<select data-map="' + f[0] + '"><option value="">— không có —</option>' + S0.cols.map(function (c, j) { return '<option value="' + j + '"' + (S0.map[f[0]] === j ? ' selected' : '') + '>' + esc(c || ('Cột ' + (j + 1))) + '</option>' }).join('') + '</select></label>' }).join('') +
         '<label class="field" style="margin:0">Dòng tiêu đề<input type="number" id="nhdr" min="1" max="' + S0.aoa.length + '" value="' + (S0.hdr + 1) + '"></label></div></div>';
-      var ok = ST.imp.filter(function (r) { return !r.err }), dup = ST.imp.filter(function (r) { return /bỏ qua/.test(r.err) }).length, bad = ST.imp.length - ok.length - dup, show = ST.impBad ? ST.imp.filter(function (r) { return r.err && !/bỏ qua/.test(r.err) }) : ST.imp;
-      h += '<div class="stats stats4"><div class="card st"><div class="l">Dòng dữ liệu</div><div class="v">' + ST.imp.length + '</div></div><div class="card st"><div class="l">Hợp lệ</div><div class="v" style="color:var(--ok)">' + ok.length + '</div></div><div class="card st"><div class="l">Đã có (bỏ qua)</div><div class="v">' + dup + '</div></div><div class="card st"><div class="l">Lỗi</div><div class="v" style="color:var(--bad)">' + bad + '</div></div></div>' +
-        '<div class="card" style="padding:6px 8px"><div class="row2" style="padding:8px 8px 0"><span class="meta">Xem trước ' + Math.min(30, show.length) + '/' + show.length + ' dòng</span>' + (bad ? '<button class="chip ' + (ST.impBad ? 'on' : '') + '" id="nbad">Chỉ dòng lỗi<em>' + bad + '</em></button>' : '') + '</div><div class="tw"><table data-nopg><thead><tr><th>Dòng</th><th>Mã hồ sơ</th><th>Họ tên</th><th>Ngày sinh</th><th>Giới tính</th><th>Xã / phường</th><th>Liên hệ</th><th>Kết quả kiểm tra</th></tr></thead><tbody>' + show.slice(0, 30).map(function (r) { return '<tr><td>' + r._dong + '</td><td>' + esc(r.ma_tcqg) + '</td><td>' + esc(r.ho_ten) + '</td><td>' + esc(r.ngay_sinh) + '</td><td>' + esc(r.gioi_tinh) + '</td><td>' + esc(r.xa_phuong) + (r.dia_chi ? '<small>' + esc(r.dia_chi) + '</small>' : '') + '</td><td>' + esc(r.ten_lien_he) + (r.quan_he ? ' (' + esc(r.quan_he) + ')' : '') + '<small>' + esc(r.sdt) + '</small></td><td>' + (r.err ? '<span class="tag ' + (/bỏ qua/.test(r.err) ? 't-new' : 't-late') + '">' + esc(r.err) + '</span>' : '<span class="tag t-ok">Hợp lệ</span>') + '</td></tr>' }).join('') + (show.length ? '' : '<tr><td colspan="8" class="empty">Không có dòng nào.</td></tr>') + '</tbody></table></div></div>' +
+      var C = { '': ST.imp.length, ok: 0, dup: 0, trung: 0, loi: 0 }; ST.imp.forEach(function (r) { C[r.cat]++ }); var ok = ST.imp.filter(function (r) { return r.cat === 'ok' });
+      var NF = [['', 'Dòng dữ liệu', ''], ['ok', 'Hợp lệ', 'var(--ok)'], ['dup', 'Đã có trong kho (bỏ qua)', ''], ['trung', 'Trùng mã trong file', 'var(--warn, #b26a00)'], ['loi', 'Lỗi (thiếu, sai)', 'var(--bad)']], fNow = NF.filter(function (x) { return x[0] === (ST.impF || '') })[0] || NF[0];
+      var show = ST.impF ? ST.imp.filter(function (r) { return r.cat === ST.impF }) : ST.imp, per = ST.impPer || 20, pages = Math.max(1, Math.ceil(show.length / per)); ST.impPg = Math.min(Math.max(1, ST.impPg || 1), pages); var a0 = (ST.impPg - 1) * per, page = show.slice(a0, a0 + per);
+      h += '<div class="stats stats5">' + NF.map(function (x) { return '<button type="button" class="card st nf' + ((ST.impF || '') === x[0] ? ' on' : '') + '" data-nf="' + x[0] + '" aria-pressed="' + ((ST.impF || '') === x[0]) + '" title="Bấm để xem danh sách"><div class="l">' + x[1] + '</div><div class="v"' + (x[2] ? ' style="color:' + x[2] + '"' : '') + '>' + C[x[0]] + '</div></button>' }).join('') + '</div>' +
+        '<div class="card" style="padding:6px 8px" id="nprev"><div class="row2" style="padding:8px 8px 0;flex-wrap:wrap;gap:8px"><span class="meta"><b style="color:var(--ink)">' + esc(fNow[1]) + '</b> · ' + (show.length ? 'dòng ' + (a0 + 1) + '–' + (a0 + page.length) + ' / ' + show.length : '0 dòng') + (ST.impF ? ' · <a href="#" data-nf="" style="color:var(--teal-d);font-weight:600">xem tất cả</a>' : '') + '</span>' + (show.length ? '<button class="btn b3" id="ncsv" style="min-height:36px;font-size:13px">' + ic('download') + 'Tải danh sách này (CSV)</button>' : '') + '</div><div class="tw"><table data-nopg><thead><tr><th>Dòng</th><th>Mã hồ sơ</th><th>Họ tên</th><th>Ngày sinh</th><th>Giới tính</th><th>Xã / phường</th><th>Liên hệ</th><th>Kết quả kiểm tra</th></tr></thead><tbody>' + page.map(function (r) { return '<tr><td>' + r._dong + '</td><td>' + esc(r.ma_tcqg) + '</td><td>' + esc(r.ho_ten) + '</td><td>' + esc(r.ngay_sinh) + '</td><td>' + esc(r.gioi_tinh) + '</td><td>' + esc(r.xa_phuong) + (r.dia_chi ? '<small>' + esc(r.dia_chi) + '</small>' : '') + '</td><td>' + esc(r.ten_lien_he) + (r.quan_he ? ' (' + esc(r.quan_he) + ')' : '') + '<small>' + esc(r.sdt) + '</small></td><td>' + (r.err ? '<span class="tag ' + (r.cat === 'dup' ? 't-new' : 't-late') + '">' + esc(r.err) + '</span>' : '<span class="tag t-ok">Hợp lệ</span>') + '</td></tr>' }).join('') + (show.length ? '' : '<tr><td colspan="8" class="empty">Không có dòng nào.</td></tr>') + '</tbody></table></div>' +
+        (show.length > 10 ? '<div class="row2" style="padding:10px"><span class="meta">Trang ' + ST.impPg + '/' + pages + '</span><div style="display:flex;gap:8px;align-items:center"><select id="npgsz" aria-label="Số dòng mỗi trang" style="border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--card);min-height:38px">' + [10, 20, 50, 100].map(function (k) { return '<option value="' + k + '"' + (k === per ? ' selected' : '') + '>' + k + ' dòng</option>' }).join('') + '</select><button class="btn b3" data-npg="-1" style="min-height:38px" aria-label="Trang trước"' + (ST.impPg <= 1 ? ' disabled' : '') + '>‹</button><button class="btn b3" data-npg="1" style="min-height:38px" aria-label="Trang sau"' + (ST.impPg >= pages ? ' disabled' : '') + '>›</button></div></div>' : '') + '</div>' +
+        (C.loi && ok.length ? '<div class="meta" style="margin:-4px 2px 10px">Bấm Nạp chỉ đưa vào ' + ok.length + ' dòng hợp lệ. Các dòng lỗi, trùng không nạp: sửa trong file rồi nạp lại.</div>' : '') +
         '<div class="acts"><button class="btn b1" id="nok" ' + (ok.length && (!SRC || ST.impNguon) ? '' : 'disabled') + '>Nạp ' + ok.length + ' khách hợp lệ</button>' + (SRC && !ST.impNguon && ok.length ? '<span class="meta" style="align-self:center">Chọn nguồn DATA ở trên trước khi nạp.</span>' : '') + '</div>';
     }
     if (ST.impRes) h += '<div class="alert"><i>✓</i><div><b>Đã nạp xong</b><small>' + (ST.impRes.ma_lo ? 'Lô ' + esc(ST.impRes.ma_lo) + ' · ' : '') + 'Thêm mới ' + ST.impRes.them_moi + ' · bỏ qua do trùng ' + ST.impRes.trung_bo_qua + ' · lỗi ' + ST.impRes.loi.length + '</small></div><button class="btn b2" data-go="a_kho" style="min-height:38px;margin-left:auto">Mở Kho Data</button></div>';
@@ -784,6 +814,12 @@ var ASM = (function () {
     document.querySelectorAll('select[data-map]').forEach(function (s) { s.onchange = function () { var y = window.scrollY; if (s.value === '') delete ST.impSrc.map[s.dataset.map]; else ST.impSrc.map[s.dataset.map] = Number(s.value); ST.imp = buildImp(); render(); window.scrollTo(0, y) } });
     on('#nhdr', 'onchange', function (x) { var S0 = ST.impSrc, n = Math.max(1, Math.min(S0.aoa.length, Number(x.value) || 1)) - 1, y = window.scrollY; S0.hdr = n; S0.cols = (S0.aoa[n] || []).map(cellStr); S0.map = guessMap(S0.aoa[n] || []); ST.imp = buildImp(); render(); window.scrollTo(0, y) });
     on('#nbad', 'onclick', function () { ST.impBad = !ST.impBad; render() });
+    document.querySelectorAll('[data-nf]').forEach(function (b) { b.onclick = function (e) { e.preventDefault(); ST.impF = b.dataset.nf; ST.impPg = 1; render(); var t = $('#nprev'); if (t && t.scrollIntoView) t.scrollIntoView({ block: 'start' }) } });
+    document.querySelectorAll('[data-npg]').forEach(function (b) { b.onclick = function () { ST.impPg = (ST.impPg || 1) + Number(b.dataset.npg); render(); var t = $('#nprev'); if (t && t.scrollIntoView) t.scrollIntoView({ block: 'start' }) } });
+    on('#npgsz', 'onchange', function (x) { ST.impPer = Number(x.value) || 20; ST.impPg = 1; render(); var t = $('#nprev'); if (t && t.scrollIntoView) t.scrollIntoView({ block: 'start' }) });
+    on('#ncsv', 'onclick', function () { var L = ST.impF ? ST.imp.filter(function (r) { return r.cat === ST.impF }) : ST.imp; download('kiem-tra-nap-' + (ST.impF || 'tat-ca') + '-' + new Date().toISOString().slice(0, 10) + '.csv', 'dong,ma_ho_so,ho_ten,ngay_sinh,gioi_tinh,xa_phuong,dia_chi,nguoi_lien_he,quan_he,sdt,ket_qua\n' + L.map(function (r) { return [r._dong, r.ma_tcqg, r.ho_ten, r.ngay_sinh, r.gioi_tinh, r.xa_phuong, r.dia_chi, r.ten_lien_he, r.quan_he, r.sdt, r.err || 'Hợp lệ'].map(csvCell).join(',') }).join('\n')); toast('Đã tải ' + L.length + ' dòng') });
+    on('#nsrcadd', 'onclick', function () { ASMD2.quickAdd('source', function (ma) { ST.impNguon = ma }) });
+    on('#pcsel-cd', 'onchange', function (x) { ST.pcCd = x.value });
     on('#nsrc', 'onchange', function (x) { ST.impNguon = x.value; render() }); on('#nsrcm', 'onclick', function () { ASMD2.sourceModal() });
     document.querySelectorAll('[data-klo]').forEach(function (b) { b.onclick = function () { ST.kLo = b.dataset.klo; ST.f = ''; ST.pg = 1; S.page = 'a_kho'; render() } });
     on('#klox', 'onclick', function () { ST.kLo = ''; ST.pg = 1; render() });
@@ -1789,13 +1825,28 @@ var ASMD2 = (function () {
       args: function (ma, ten, on) { return { p_ma: ma, p_ten: ten, p_dang_dung: on, p_req: rid() } }
     })
   }
+  /* Tạo nhanh một tên nguồn hoặc chủ đề rồi chọn luôn (cb nhận mã mới). Chỉ thêm, không xóa. */
+  function quickAdd(kind, cb) {
+    if (!ready()) { toast('Cần áp SQL Đợt 2 trước.', 0, 1); return }
+    var K = kind === 'source' ? { t: 'Tạo tên nguồn DATA', s: 'Ví dụ: Nguồn Cúm, Nguồn HPV từ công ty, Phòng khám đối tác. Tạo một lần, dùng lại cho các lần nạp sau, lọc được ở Kho Data và Phân công Data.', ph: 'Tên nguồn mới', max: 80, fn: 'u_asm_source_save' }
+      : { t: 'Thêm chủ đề giao Data', s: 'Ví dụ: Cúm mùa, HPV, Sốt xuất huyết. Dùng khi giao Data và để lọc ở Lịch sử giao, Báo cáo.', ph: 'Tên chủ đề mới', max: 60, fn: 'u_asm_topic_save' };
+    var d = sheet('<h2 style="font-size:19px;margin:0 0 4px">' + K.t + '</h2><div class="meta" style="margin-bottom:12px">' + K.s + '</div><input id="qa-n" placeholder="' + K.ph + '" maxlength="' + K.max + '" aria-label="' + K.ph + '" style="width:100%;min-height:46px;border:1px solid var(--line);border-radius:var(--r-sm);padding:10px;font-size:16px;background:var(--card)"><div class="acts" style="margin-top:12px"><button class="btn b3" id="qa-x" style="flex:1">Hủy</button><button class="btn b1" id="qa-ok" style="flex:1.4">Tạo</button></div>', 480);
+    var inp = d.querySelector('#qa-n'); setTimeout(function () { inp.focus() }, 50);
+    d.querySelector('#qa-x').onclick = function () { d.remove() };
+    function go() {
+      var ten = inp.value.trim(), b = d.querySelector('#qa-ok'); if (!ten) { toast('Nhập tên.', 0, 1); return } if (b.disabled) return; b.disabled = true; b.textContent = 'Đang tạo…';
+      rpc(K.fn, kind === 'source' ? { p_ma: null, p_ten: ten, p_dang_dung: true, p_req: rid() } : { p_ma_dm: null, p_ten: ten, p_dang_dung: true, p_req: rid() })
+        .then(function (r) { d.remove(); toast('Đã tạo ' + ten); var ma = r && (kind === 'source' ? r.ma : r.ma_dm); return load(true).then(function () { if (cb && ma) cb(ma); render() }) }, function (e) { b.disabled = false; b.textContent = 'Tạo'; fail(e) })
+    }
+    d.querySelector('#qa-ok').onclick = go; inp.onkeydown = function (e) { if (e.key === 'Enter') go() }
+  }
   function bind(on) {
     on('#vx-q', 'oninput', function (x) { V.q = x.value; var pos = x.selectionStart; render(); var n = $('#vx-q'); if (n) { n.focus(); n.setSelectionRange(pos, pos) } });
     on('#vx-st', 'onchange', function (x) { V.st = x.value; render() });
     on('#vx-add', 'onclick', function () { vxModal(null) });
     document.querySelectorAll('[data-vxe]').forEach(function (b) { b.onclick = function () { vxModal((D.vac || []).filter(function (v) { return v.ma === b.dataset.vxe })[0]) } });
   }
-  return { ready: ready, needSql: needSql, vxPage: vxPage, vxModal: vxModal, topicModal: topicModal, sourceModal: sourceModal, bind: bind }
+  return { ready: ready, needSql: needSql, vxPage: vxPage, vxModal: vxModal, topicModal: topicModal, sourceModal: sourceModal, quickAdd: quickAdd, bind: bind }
 })();
 
 ;

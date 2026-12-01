@@ -114,7 +114,7 @@ table{width:100%;border-collapse:collapse}th{text-align:left;font-size:12px;lett
 
 /* ===== Giao diện điện thoại: không tràn ngang, chữ gọn, thanh menu dưới kiểu app ===== */
 @media (max-width:959px){input,select,textarea{font-size:16px!important}input[type=checkbox],input[type=radio]{font-size:inherit!important}}img[src*="Tiem"],.brand img,.mtop img,#llogo img{width:auto;max-width:100%}button,a,input,select,textarea,summary,label{touch-action:manipulation}:focus-visible{outline:2px solid var(--teal);outline-offset:2px}@media (hover:hover){.btn:hover,.abt:hover,.chip:hover,.pill2:hover,.ibtn:hover,.ib2:hover,.iconb:hover,.mcard:hover,.mrow:hover,.card.q:hover{filter:brightness(.97)}.tab:hover{color:var(--teal-d)}}html,body{max-width:100%;overflow-x:hidden}@supports(overflow:clip){html,body{overflow-x:clip}}select,input,textarea{max-width:100%}.row2>div,.row2 .field{min-width:0;max-width:100%}.row2 select{min-width:0;width:100%;text-overflow:ellipsis}
-.stats6{grid-template-columns:repeat(6,1fr)}.stats4{grid-template-columns:repeat(4,1fr)}
+.stats6{grid-template-columns:repeat(6,1fr)}.stats4{grid-template-columns:repeat(4,1fr)}.stats5{grid-template-columns:repeat(5,1fr)}button.st.nf{font:inherit;color:inherit;text-align:left;width:100%;cursor:pointer;border:2px solid transparent;transition:border-color .15s}button.st.nf:hover{border-color:var(--line)}button.st.nf.on{border-color:var(--teal);background:var(--tint)}button.st.nf:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 @media(max-width:959px){
  body{font-size:15px}
  main{padding:10px 14px}
@@ -123,7 +123,7 @@ table{width:100%;border-collapse:collapse}th{text-align:left;font-size:12px;lett
  .stats{gap:10px}.st{padding:12px}.st .l{font-size:12.5px}.st .v{font-size:23px}
  .stats6{display:flex;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -14px;padding:0 14px 4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.stats6::-webkit-scrollbar{display:none}
  .stats6 .st{flex:none;min-width:112px;scroll-snap-align:start}
- .stats4{grid-template-columns:repeat(2,1fr)}
+ .stats4,.stats5{grid-template-columns:repeat(2,1fr)}.bulk #pcsel-cd{flex:1 1 150px;max-width:none!important}.bulk #asg{white-space:nowrap}
  .name{font-size:16px}.phone{font-size:19px}.meta{font-size:13px}.tag{font-size:12px;padding:2px 9px}
  .btn{min-height:44px;font-size:15px}.chip{font-size:13px;padding:6px 12px;min-height:36px}
  th{font-size:11px}td{padding:9px 8px;font-size:14px}
@@ -611,6 +611,6 @@ document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&
 document.addEventListener('click',function(e){var t=e.target;if(t&&t.matches&&t.matches('input[type=date],input[type=datetime-local],input[type=month],input[type=time]')&&!t.disabled&&!t.readOnly&&typeof t.showPicker==='function'){try{t.showPicker()}catch(x){}}});
 start();
 </script>
-<script src="app.js?v=20261201a"></script>
+<script src="app.js?v=20261201b"></script>
 </body>
 </html>
