@@ -1,4 +1,4 @@
-/* LC TCQG HUB: gộp từ các module pager.js, lib-parse.js, asm.js, asm-lib.js, scan-engine.js, asm-scan.js, asm-hr.js, asm-img.js, asm-admin.js, asm-dot2.js, msg.js, icons.js (build 20261201c) */
+/* LC TCQG HUB: gộp từ các module pager.js, lib-parse.js, asm.js, asm-lib.js, scan-engine.js, asm-scan.js, asm-hr.js, asm-img.js, asm-admin.js, asm-dot2.js, msg.js, icons.js (build 20261201d) */
 
 /* ===== pager.js ===== */
 /* PHÂN TRANG CHUNG: mọi bảng và danh sách thẻ trong màn chính đều tự có "số dòng mỗi trang" (10 / 15 / 20) và nút trang trước/sau.
@@ -283,8 +283,12 @@ var ASM = (function () {
   var BANDS = [['', 'Mọi độ tuổi'], ['0', 'Dưới 2 tháng'], ['1', '2 – 6 tháng'], ['2', '6 – 12 tháng'], ['3', '1 – 2 tuổi'], ['4', '2 – 5 tuổi'], ['5', 'Trên 5 tuổi']];
   function bandOf(c) { var m = ageMonths(c); if (m === null) return ''; return m < 2 ? '0' : m < 6 ? '1' : m < 12 ? '2' : m < 24 ? '3' : m < 60 ? '4' : '5' }
 
-  /* Nhóm tuổi cho Kho Data (Đợt 4). Tuổi = số tháng tròn tính đến hôm nay (giống cột Tuổi). [mã, tên, ghi chú, từ tháng, đến dưới tháng] */
-  var AGE = [['m0', 'Dưới 2 tháng', '0–1 tháng', 0, 2], ['m2', '2 – 5 tháng', '', 2, 6], ['m6', '6 – 11 tháng', '', 6, 12], ['y1', '1 tuổi', '12–23 tháng', 12, 24], ['y2', '2 tuổi', '', 24, 36], ['y3', '3 tuổi', '', 36, 48], ['y4', '4 tuổi', '', 48, 60], ['y5', '5 – 8 tuổi', '', 60, 108], ['y9', '9 – 14 tuổi', 'nhóm HPV', 108, 180], ['y15', '15 tuổi trở lên', '', 180, 1e9], ['na', 'Thiếu / sai ngày sinh', '', null, null]];
+  /* Nhóm tuổi cho Kho Data (Đợt 4). Tuổi tròn: chưa đủ tháng/năm thì vẫn là tuổi cũ (9 tháng 10 ngày = 9 tháng, dưới 1 tuổi).
+     Dưới 1 tuổi chia theo tháng, từ 1 tuổi tách từng tuổi đến 17, rồi 18 tuổi trở lên. [mã, tên, ghi chú, từ tháng, đến dưới tháng] */
+  var AGE = [['m0', 'Dưới 2 tháng', '0–1 tháng', 0, 2], ['m2', '2 – 5 tháng', '', 2, 6], ['m6', '6 – 11 tháng', '', 6, 12]];
+  for (var yy = 1; yy <= 17; yy++) AGE.push(['y' + yy, yy + ' tuổi', yy === 1 ? '12–23 tháng' : yy === 9 ? 'mốc HPV 9–14' : yy === 15 ? 'mốc HPV 15+' : '', yy * 12, (yy + 1) * 12]);
+  AGE.push(['y18', '18 tuổi trở lên', '', 216, 1e9], ['na', 'Không rõ tuổi', '', null, null]);
+  var AGEM = [['Dưới 1 tuổi', 0, 0], ['1 – 4 tuổi', 1, 4], ['5 – 8 tuổi', 5, 8], ['9 – 14 tuổi · HPV', 9, 14], ['15 tuổi trở lên', 15, null]];
   function ageKey(c) { var m = ageMonths(c); if (m === null || isNaN(m) || m < 0) return 'na'; for (var i = 0; i < AGE.length - 1; i++) if (m < AGE[i][4]) return AGE[i][0]; return 'na' }
   function ageRng() { var a = ST.aFrom === '' || ST.aFrom == null ? null : Number(ST.aFrom), b = ST.aTo === '' || ST.aTo == null ? null : Number(ST.aTo); if (a != null && b != null && a > b) { var t = a; a = b; b = t } return a == null && b == null ? null : [a, b] }
   function inAgeRange(c) { var g = ageRng(); if (!g) return true; var m = ageMonths(c); if (m === null || isNaN(m) || m < 0) return false; var y = Math.floor(m / 12); return (g[0] == null || y >= g[0]) && (g[1] == null || y <= g[1]) }
@@ -472,15 +476,19 @@ var ASM = (function () {
     }).sort(function (a, b) { return a.c.ma_khach.localeCompare(b.c.ma_khach) })
   }
   function agePanel(mode) {
-    var R = khoRows(true, true), G = {}; AGE.forEach(function (a) { G[a[0]] = { n: 0, kho: 0, dang: 0, xong: 0 } }); R.forEach(function (r) { var g = G[ageKey(r.c)]; g.n++; g[r.st]++ });
-    var L = AGE.filter(function (a) { return a[0] !== 'na' || G.na.n }), mx = Math.max.apply(null, L.map(function (a) { return G[a[0]].n }).concat([1])), g = ageRng();
+    var R = khoRows(true, true), G = {}; AGE.forEach(function (a) { G[a[0]] = { n: 0, kho: 0, dang: 0, xong: 0 } }); R.forEach(function (r) { var x = G[ageKey(r.c)]; x.n++; x[r.st]++ });
+    var last = 0; AGE.forEach(function (a, i) { if (a[0] === 'y5' || (a[0] !== 'na' && G[a[0]].n)) last = Math.max(last, i) });
+    var L = AGE.slice(0, last + 1).concat(G.na.n ? [AGE[AGE.length - 1]] : []), mx = Math.max.apply(null, L.map(function (a) { return G[a[0]].n }).concat([1])), g = ageRng(), cols = L.length > 14 ? 3 : 2;
     var open = ST.ageOpen == null ? window.innerWidth >= 960 : ST.ageOpen, w = function (v) { return (v / mx * 100).toFixed(2) + '%' };
     var inR = function (a) { if (!g || a[3] == null) return false; var lo = g[0] == null ? 0 : g[0] * 12, hi = g[1] == null ? 1e9 : (g[1] + 1) * 12; return a[3] >= lo && a[4] <= hi };
+    var mSum = function (lo, hi) { var o = { n: 0, kho: 0 }; AGE.forEach(function (a) { if (a[3] != null && a[3] >= lo * 12 && (hi == null || a[4] <= (hi + 1) * 12)) { o.n += G[a[0]].n; o.kho += G[a[0]].kho } }); return o };
     var pick = R.filter(function (r) { return (!ST.band || ageKey(r.c) === ST.band) && inAgeRange(r.c) }), pickK = pick.filter(function (r) { return r.st === 'kho' }).length;
-    var lab = [ST.band ? (AGE.filter(function (a) { return a[0] === ST.band })[0] || [])[1] : '', g ? (g[0] != null && g[1] != null ? 'từ ' + g[0] + ' đến ' + g[1] + ' tuổi' : g[0] != null ? 'từ ' + g[0] + ' tuổi trở lên' : 'từ 0 đến ' + g[1] + ' tuổi') : ''].filter(Boolean).join(' và ');
-    var h = '<details class="card agp" id="agp"' + (open ? ' open' : '') + '><summary><b>Phân bổ theo độ tuổi</b><span class="meta">' + R.length + ' khách theo bộ lọc đang chọn' + (ST.band || g ? ' (chưa tính lọc tuổi)' : '') + ' · tuổi tính tròn tháng đến ' + new Date().toLocaleDateString('vi-VN') + '</span></summary>' +
-      '<div class="agt"><span><i class="ag-k"></i>Chưa giao</span><span><i class="ag-d"></i>Đang giao</span><span><i class="ag-x"></i>Đã xong</span><span class="sp"></span><span>Bấm một nhóm để lọc danh sách bên dưới</span></div>' +
-      '<div class="agg">' + L.map(function (a) { var x = G[a[0]], on = ST.band === a[0]; return '<button type="button" class="agr' + (on ? ' on' : '') + (inR(a) ? ' in' : '') + (x.n ? '' : ' z') + '" data-age="' + a[0] + '" aria-pressed="' + on + '" title="' + (on ? 'Bỏ lọc ' : 'Lọc ') + a[1] + '"><span class="agn">' + a[1] + (a[2] ? '<small>' + a[2] + '</small>' : '') + '</span><span class="agb" aria-hidden="true"><i class="ag-k" style="width:' + w(x.kho) + '"></i><i class="ag-d" style="width:' + w(x.dang) + '"></i><i class="ag-x" style="width:' + w(x.xong) + '"></i></span><span class="agv"><b>' + x.n.toLocaleString('vi-VN') + '</b><small>' + x.kho.toLocaleString('vi-VN') + ' chưa giao</small></span></button>' }).join('') + '</div>' +
+    var rl = !g ? '' : (g[0] == null || g[0] === 0) && g[1] === 0 ? 'dưới 1 tuổi' : g[0] != null && g[1] != null ? (g[0] === g[1] ? g[0] + ' tuổi' : 'từ ' + g[0] + ' đến ' + g[1] + ' tuổi') : g[0] != null ? 'từ ' + g[0] + ' tuổi trở lên' : 'từ 0 đến ' + g[1] + ' tuổi';
+    var lab = [ST.band ? (AGE.filter(function (a) { return a[0] === ST.band })[0] || [])[1] : '', rl].filter(Boolean).join(' và ');
+    var h = '<details class="card agp" id="agp"' + (open ? ' open' : '') + '><summary><b>Phân bổ theo độ tuổi</b><span class="meta">' + R.length.toLocaleString('vi-VN') + ' khách theo bộ lọc đang chọn' + (ST.band || g ? ' (chưa tính lọc tuổi)' : '') + ' · tuổi tròn tính đến ' + new Date().toLocaleDateString('vi-VN') + ', chưa đủ tháng vẫn tính tuổi cũ</span></summary>' +
+      '<div class="agm"><span class="meta">Mốc nhanh:</span>' + AGEM.map(function (x) { var s0 = mSum(x[1], x[2]), on = !ST.band && g && g[0] === x[1] && g[1] === x[2]; return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-agm="' + x[1] + ',' + (x[2] == null ? '' : x[2]) + '" aria-pressed="' + !!on + '">' + x[0] + '<em>' + s0.n.toLocaleString('vi-VN') + '</em></button>' }).join('') + '</div>' +
+      '<div class="agt"><span><i class="ag-k"></i>Chưa giao</span><span><i class="ag-d"></i>Đang giao</span><span><i class="ag-x"></i>Đã xong</span><span class="sp"></span><span>Bấm một dòng để lọc danh sách bên dưới</span></div>' +
+      '<div class="agg c' + cols + '" style="--agr:' + Math.ceil(L.length / cols) + '">' + L.map(function (a) { var x = G[a[0]], on = ST.band === a[0]; return '<button type="button" class="agr' + (on ? ' on' : '') + (inR(a) ? ' in' : '') + (x.n ? '' : ' z') + '" data-age="' + a[0] + '" aria-pressed="' + on + '" title="' + (on ? 'Bỏ lọc ' : 'Lọc ') + a[1] + '"><span class="agn">' + a[1] + (a[2] ? '<small>' + a[2] + '</small>' : '') + '</span><span class="agb" aria-hidden="true"><i class="ag-k" style="width:' + w(x.kho) + '"></i><i class="ag-d" style="width:' + w(x.dang) + '"></i><i class="ag-x" style="width:' + w(x.xong) + '"></i></span><span class="agv"><b>' + x.n.toLocaleString('vi-VN') + '</b><small>' + x.kho.toLocaleString('vi-VN') + ' chưa giao</small></span></button>' }).join('') + '</div>' +
       '<div class="agf"><span class="agl"><b>Khoảng tuổi tùy chọn:</b></span><span>từ</span><input id="agfrom" type="number" min="0" max="120" inputmode="numeric" placeholder="0" aria-label="Tuổi từ" value="' + esc(ST.aFrom || '') + '"><span>đến</span><input id="agto" type="number" min="0" max="120" inputmode="numeric" placeholder="…" aria-label="Tuổi đến" value="' + esc(ST.aTo || '') + '"><span>tuổi</span>' +
       (lab ? '<span class="sp"></span><span class="agsel">Đang lọc <b>' + esc(lab) + '</b>: ' + pick.length.toLocaleString('vi-VN') + ' khách, ' + pickK.toLocaleString('vi-VN') + ' chưa giao</span><button type="button" class="btn b3" id="ageclr" style="min-height:40px">Bỏ lọc tuổi</button>' + (mode !== 'pc' && pickK ? '<button type="button" class="btn b1" id="agechia" style="min-height:40px">Chia Data nhóm này →</button>' : '') : '') + '</div></details>';
     return h
@@ -808,6 +816,7 @@ var ASM = (function () {
     document.querySelectorAll('[data-age]').forEach(function (b) { b.onclick = function () { ST.band = ST.band === b.dataset.age ? '' : b.dataset.age; ST.pg = 1; render() } });
     var agp = $('#agp'); if (agp) agp.addEventListener('toggle', function () { ST.ageOpen = agp.open });
     ['#agfrom', '#agto'].forEach(function (id) { on(id, 'onchange', function (x) { var v = String(x.value || '').replace(/\D/g, ''); v = v === '' ? '' : String(Math.min(120, Number(v))); if (id === '#agfrom') ST.aFrom = v; else ST.aTo = v; ST.pg = 1; render(); var n = $(id === '#agfrom' ? '#agto' : '#agfrom'); if (n && id === '#agfrom' && !ST.aTo) n.focus() }) });
+    document.querySelectorAll('[data-agm]').forEach(function (b) { b.onclick = function () { var v = b.dataset.agm.split(','), on = b.classList.contains('on'); ST.band = ''; ST.aFrom = on ? '' : v[0]; ST.aTo = on ? '' : v[1]; ST.pg = 1; render() } });
     on('#ageclr', 'onclick', function () { ST.band = ST.aFrom = ST.aTo = ''; ST.pg = 1; render() });
     on('#agechia', 'onclick', function () { S.page = 'a_pc'; ST.pcTab = 'chia'; ST.f = 'kho'; ST.pg = 1; render(); window.scrollTo(0, 0) });
     on('#kshop', 'onchange', function (x) { ST.kShop = x.value; ST.kNv = ''; ST.pg = 1; render() }); on('#knv', 'onchange', function (x) { ST.kNv = x.value; ST.pg = 1; render() });
