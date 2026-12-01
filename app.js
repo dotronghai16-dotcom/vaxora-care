@@ -1219,7 +1219,8 @@ var ASMHR = (function () {
   function findShop(code, name, shops) {
     var c = String(code || '').trim(), tc = core(name), hit = [];
     if (c) hit = shops.filter(function (s) { return String(s.ma_shop) === c || s.id_shop === 'S' + c });
-    if (!hit.length && tc) hit = shops.filter(function (s) { var x = core(s.ten_shop); return x && (x === tc || (tc.length >= 6 && (x.indexOf(tc) >= 0 || tc.indexOf(x) >= 0))) });
+    /* Có mã Shop mà không khớp mã nào: KHÔNG đoán theo tên (01/12: Shop 58206, 82357 "…Phú Mỹ…" bị khớp nhầm theo tên vào Shop khác). Chỉ đoán theo tên khi dòng không có mã Shop. */
+    if (!c && tc) hit = shops.filter(function (s) { var x = core(s.ten_shop); return x && (x === tc || (tc.length >= 6 && (x.indexOf(tc) >= 0 || tc.indexOf(x) >= 0))) });
     return hit.length === 1 ? { s: hit[0] } : { none: true, n: hit.length }
   }
   /* PHÂN TÍCH (hàm thuần, kiểm thử được): aoa + {shops:[], accs:[]} + tùy chọn */
