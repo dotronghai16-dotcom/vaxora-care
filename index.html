@@ -348,6 +348,10 @@ button.kp-m{font:inherit;color:inherit;text-align:left;cursor:pointer;display:bl
 .lcard>:last-child{margin-bottom:24px}
 .lcard>button,.lcard>.btn{width:calc(100% - 52px)}
 .lkrg{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}.lkrg b{color:var(--teal-d)}
+/* Menu trái không lòi ra ngoài khung (01/12): cuộn trong khung; màn thấp thì gọn hơn */
+.side{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.side>*{flex-shrink:0}.side::-webkit-scrollbar{width:6px}.side::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px}
+@media (max-height:980px){.side{padding:12px 12px 10px;gap:1px}.side .brand{margin-bottom:4px;padding:9px 12px}.side .brand img{height:32px}.side .grp{padding:6px 10px 2px}.side .nav{min-height:40px;padding:7px 12px}.side .me{padding-top:8px}.side .vx{padding-top:4px!important}}
 </style>
 </head>
 <body>
