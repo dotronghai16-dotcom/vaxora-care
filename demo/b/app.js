@@ -1292,7 +1292,7 @@ var ASMHR = (function () {
       return todo.reduce(function (p, o) {
         return p.then(function () {
           var req = o.kq === 'moi' ? rpc('u_asm_account_create', { p_ho_ten: o.ho_ten, p_email: o.email, p_vai_tro: o.vai_tro, p_id_shop: o.id_shop, p_mat_khau: o.mk, p_thay_ql: false, p_req: rid(), p_sdt: o.sdt || null }) : rpc('u_asm_account_update', { p_ma_tk: o.ma_tk, p_ho_ten: o.ho_ten, p_vai_tro: o.vai_tro, p_id_shop: o.id_shop, p_trang_thai: (D.acc[o.ma_tk] || {}).trang_thai || 'HOAT_DONG', p_thay_ql: false, p_req: rid(), p_sdt: o.addSdt ? o.sdt : null });
-          return req.then(function () { H.res.push({ ok: true, dong: o.dong, ho_ten: o.ho_ten, email: o.email, mk: o.kq === 'moi' ? o.mk : '', vai_tro: o.vai_tro, id_shop: o.id_shop }) }, function (e) { H.res.push({ ok: false, dong: o.dong, ho_ten: o.ho_ten, msg: (e && e.message) || (e && e.code) || 'Lỗi' }) })
+          return req.then(function (r) { H.res.push({ ok: true, dong: o.dong, ho_ten: o.ho_ten, email: o.email, mk: o.kq === 'moi' ? o.mk : '', vai_tro: o.vai_tro, id_shop: o.id_shop }); if (o.kq === 'moi' && r && r.ma_tk && window.ASMMK) return ASMMK.save(r.ma_tk, o.mk, 'ASM_TAO') }, function (e) { H.res.push({ ok: false, dong: o.dong, ho_ten: o.ho_ten, msg: (e && e.message) || (e && e.code) || 'Lỗi' }) })
         })
       }, Promise.resolve())
     }).then(function () { H.busy = false; H.info = null; H.aoa = null; toast('Đã áp dụng danh sách nhân sự'); return load(true).then(render) }, function (e) { H.busy = false; render(); fail(e) })
@@ -1467,11 +1467,28 @@ var ASMIMG = (function () {
   function fdt(x) { if (!x) return ''; var d = new Date(x); return isNaN(d) ? '' : d.toLocaleDateString('vi-VN') + ' ' + d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) }
 
   /* ================= NHÂN SỰ & TÀI KHOẢN ================= */
+  // Mật khẩu hiện cho ASM (SQL 025): chỉ hiện khi còn khớp mật khẩu đăng nhập hiện tại
+  var MK = null, MKat = 0, MKbusy = false;
+  function mkGet() {
+    if (MKbusy || Date.now() - MKat < 60000) return; MKbusy = true;
+    rpc('u_asm_mk_list', {}).then(function (r) { var m = {}; (r || []).forEach(function (x) { m[x.ma_tk] = x }); MK = m; MKat = Date.now(); MKbusy = false; if (S.page === 'a_tk') render() },
+      function () { MK = { __err: 1 }; MKat = Date.now(); MKbusy = false; if (S.page === 'a_tk') render() })
+  }
+  function mkSave(ma, pw, nguon) { return rpc('u_asm_luu_mk', { p_ma_tk: ma, p_mat_khau: pw, p_nguon: nguon }).then(function () { MKat = 0 }, function (e) { MKat = 0; toast('Đã đặt mật khẩu nhưng chưa lưu được để hiện ở Nhân sự: ' + ((e && e.message) || 'lỗi'), 0, 1) }) }
+  window.ASMMK = { save: mkSave };
+  function mkCell(a) {
+    var x = MK && MK[a.ma_tk], doi = a.mk_doi_luc ? tag('t-ok', 'Đã đổi') + '<small>' + esc(fdt(a.mk_doi_luc)) + '</small>' : '<span class="tag t-late">Chưa đổi</span>';
+    if (x && x.khop && x.mat_khau) return '<td class="nl mk mkp"><b class="mkv">' + esc(x.mat_khau) + '</b><span class="mks">' + (x.nguon === 'TU_DOI' ? 'Tự đổi' : 'ASM đặt') + ' ' + esc(fdt(x.cap_nhat_luc)) + '</span></td>';
+    if (x && !x.khop) return '<td class="nl mk mkp"><span class="tag t-late">Không khớp</span><span class="mks">Đã đổi ở nơi khác, bấm Mật khẩu để đặt lại</span></td>';
+    if (MK && !MK.__err) return '<td class="nl mk mkp">' + doi + '<span class="mks">Chưa lưu, bấm Mật khẩu để đặt</span></td>';
+    return '<td class="nl mk">' + doi + '</td>'
+  }
   function tkRow(a) {
     var n = openN(a.ma_tk), bs = 'style="min-height:36px;font-size:13px"';
-    return '<tr><td class="rh"><b>' + esc(a.ho_ten) + '</b><small>' + esc(a.email) + '</small></td><td class="nl">' + (a.vai_tro === 'QUAN_LY' ? tag('t-today', 'Quản lý') : 'Nhân viên') + '</td><td class="rp" data-label="SĐT">' + (a.sdt ? esc(fph(a.sdt)) : '<span class="tag t-late">Chưa có</span>') + '</td><td data-label="Đang giữ">' + (n ? n + ' lượt mở' : '–') + '</td><td class="nl">' + (a.trang_thai === 'HOAT_DONG' ? tag('t-ok', 'Hoạt động') : tag('t-bad', 'Đã khóa')) + '</td><td class="nl mk">' + (a.mk_doi_luc ? tag('t-ok', 'Đã đổi') + '<small>' + esc(fdt(a.mk_doi_luc)) + '</small>' : '<span class="tag t-late">Chưa đổi</span>') + '</td><td data-label="Đăng nhập gần nhất">' + (a.dang_nhap_luc ? esc(fdt(a.dang_nhap_luc)) : '<span class="meta">Chưa đăng nhập</span>') + '</td><td class="ra"><div class="row" style="flex-wrap:wrap"><button class="btn b3" data-tkedit="' + esc(a.ma_tk) + '" ' + bs + '>Sửa</button><button class="btn b3" data-tkpw="' + esc(a.ma_tk) + '" ' + bs + '>Mật khẩu</button><button class="btn b3" data-tklock="' + esc(a.ma_tk) + '" ' + bs + '>' + (a.trang_thai === 'HOAT_DONG' ? 'Khóa' : 'Mở khóa') + '</button><button class="btn b3" data-tkdel="' + esc(a.ma_tk) + '" style="min-height:36px;font-size:13px;color:var(--bad)">Xóa</button></div></td></tr>'
+    return '<tr><td class="rh"><b>' + esc(a.ho_ten) + '</b><small>' + esc(a.email) + '</small></td><td class="nl">' + (a.vai_tro === 'QUAN_LY' ? tag('t-today', 'Quản lý') : 'Nhân viên') + '</td><td class="rp" data-label="SĐT">' + (a.sdt ? esc(fph(a.sdt)) : '<span class="tag t-late">Chưa có</span>') + '</td><td data-label="Đang giữ">' + (n ? n + ' lượt mở' : '–') + '</td><td class="nl">' + (a.trang_thai === 'HOAT_DONG' ? tag('t-ok', 'Hoạt động') : tag('t-bad', 'Đã khóa')) + '</td>' + mkCell(a) + '<td data-label="Đăng nhập gần nhất">' + (a.dang_nhap_luc ? esc(fdt(a.dang_nhap_luc)) : '<span class="meta">Chưa đăng nhập</span>') + '</td><td class="ra"><div class="row" style="flex-wrap:wrap"><button class="btn b3" data-tkedit="' + esc(a.ma_tk) + '" ' + bs + '>Sửa</button><button class="btn b3" data-tkpw="' + esc(a.ma_tk) + '" ' + bs + '>Mật khẩu</button><button class="btn b3" data-tklock="' + esc(a.ma_tk) + '" ' + bs + '>' + (a.trang_thai === 'HOAT_DONG' ? 'Khóa' : 'Mở khóa') + '</button><button class="btn b3" data-tkdel="' + esc(a.ma_tk) + '" style="min-height:36px;font-size:13px;color:var(--bad)">Xóa</button></div></td></tr>'
   }
   function pgTk() {
+    mkGet();
     var f = AS.tk, SH = U.shops(), ql = f.q.trim().toLowerCase(); f.open = f.open || {};
     var L = accs().filter(function (a) { return (!f.shop || a.id_shop === f.shop) && (!f.st || a.trang_thai === f.st) && (!f.nosdt || !a.sdt) && (!ql || (a.ho_ten + ' ' + a.email).toLowerCase().indexOf(ql) >= 0) })
       .sort(function (a, b) { return (a.vai_tro === b.vai_tro ? a.ho_ten.localeCompare(b.ho_ten) : a.vai_tro === 'QUAN_LY' ? -1 : 1) });
@@ -1493,7 +1510,7 @@ var ASMIMG = (function () {
   }
   function creds(title, email, pw) {
     var d = modal(), url = location.origin + location.pathname, txt = 'Đăng nhập ' + BRAND.app + '\nLink: ' + url + '\nEmail: ' + email + '\nMật khẩu: ' + pw;
-    sheet(d, '<h2 style="font-size:18px;margin:0 0 6px">' + esc(title) + '</h2><div class="meta" style="margin-bottom:10px">Mật khẩu chỉ hiện một lần ở đây. Gửi cho nhân viên và nhắc đổi mật khẩu ở mục Tài khoản.</div><div class="alert" style="display:block;font-size:15px;line-height:1.7"><div>Email: <b>' + esc(email) + '</b></div><div>Mật khẩu: <b style="font-size:18px;letter-spacing:.5px">' + esc(pw) + '</b></div></div><div class="acts" style="margin-top:8px"><button class="btn b1" id="cc">Chép thông tin đăng nhập</button><button class="btn b3" id="cx">Đóng</button></div>', 480);
+    sheet(d, '<h2 style="font-size:18px;margin:0 0 6px">' + esc(title) + '</h2><div class="meta" style="margin-bottom:10px">Mật khẩu này cũng hiện ở cột Mật khẩu trong Nhân sự (chỉ ASM thấy). Gửi cho nhân viên và nhắc đổi mật khẩu ở mục Tài khoản.</div><div class="alert" style="display:block;font-size:15px;line-height:1.7"><div>Email: <b>' + esc(email) + '</b></div><div>Mật khẩu: <b style="font-size:18px;letter-spacing:.5px">' + esc(pw) + '</b></div></div><div class="acts" style="margin-top:8px"><button class="btn b1" id="cc">Chép thông tin đăng nhập</button><button class="btn b3" id="cx">Đóng</button></div>', 480);
     q(d, '#cc').onclick = function () { copy(txt); toast('Đã chép thông tin đăng nhập') }; q(d, '#cx').onclick = function () { d.remove() }
   }
   function accModal(a) {
@@ -1511,7 +1528,7 @@ var ASMIMG = (function () {
       q(d, '#f-ok').onclick = function () {
         m.ho_ten = q(d, '#f-ten').value; m.email = em.value; if (mk) m.mk = mk.value; var b = q(d, '#f-ok'); b.disabled = true;
         var p = isNew ? rpc('u_asm_account_create', { p_ho_ten: m.ho_ten, p_email: m.email, p_vai_tro: m.vai_tro, p_id_shop: m.id_shop, p_mat_khau: m.mk, p_thay_ql: m.thay, p_req: rid(), p_sdt: m.sdt || null }) : rpc('u_asm_account_update', { p_ma_tk: a.ma_tk, p_ho_ten: m.ho_ten, p_vai_tro: m.vai_tro, p_id_shop: m.id_shop, p_trang_thai: m.trang_thai, p_thay_ql: m.thay, p_req: rid(), p_sdt: m.sdt || '' });
-        p.then(function (r) { d.remove(); if (isNew) { load(true).then(render); creds('Đã tạo tài khoản', r.email, m.mk) } else done('Đã lưu' + (m.trang_thai === 'NGUNG' && r.luot_dang_giu ? '. Người này còn giữ ' + r.luot_dang_giu + ' lượt mở, hãy thu hồi hoặc giao lại ở mục Phân công.' : '')) }, function (e) { b.disabled = false; fail(e) })
+        p.then(function (r) { d.remove(); if (isNew) { var pw0 = m.mk; creds('Đã tạo tài khoản', r.email, pw0); mkSave(r.ma_tk, pw0, 'ASM_TAO').then(function () { return load(true) }).then(render) } else done('Đã lưu' + (m.trang_thai === 'NGUNG' && r.luot_dang_giu ? '. Người này còn giữ ' + r.luot_dang_giu + ' lượt mở, hãy thu hồi hoặc giao lại ở mục Phân công.' : '')) }, function (e) { b.disabled = false; fail(e) })
       }
     }
     draw()
@@ -1520,7 +1537,7 @@ var ASMIMG = (function () {
     var d = modal(), pw = genPw();
     sheet(d, '<h2 style="font-size:18px;margin:0 0 6px">Đặt lại mật khẩu</h2><div class="meta" style="margin-bottom:10px">' + esc(a.ho_ten) + ' · ' + esc(a.email) + '. Mật khẩu cũ sẽ không dùng được nữa.</div><label class="field">Mật khẩu mới (tối thiểu 8 ký tự)<div class="row"><input id="p-pw" value="' + esc(pw) + '" autocomplete="off" style="flex:1"><button class="btn b3" id="p-gen" style="min-height:44px">Tạo ngẫu nhiên</button></div></label><div class="acts"><button class="btn b3" id="p-x" style="flex:1">Hủy</button><button class="btn b1" id="p-ok" style="flex:1.4">Đặt lại</button></div>', 480);
     q(d, '#p-gen').onclick = function () { q(d, '#p-pw').value = genPw() }; q(d, '#p-x').onclick = function () { d.remove() };
-    q(d, '#p-ok').onclick = function () { var v = q(d, '#p-pw').value, b = q(d, '#p-ok'); b.disabled = true; rpc('u_asm_account_reset_pw', { p_ma_tk: a.ma_tk, p_mat_khau: v, p_req: rid() }).then(function () { d.remove(); creds('Đã đặt lại mật khẩu', a.email, v) }, function (e) { b.disabled = false; fail(e) }) }
+    q(d, '#p-ok').onclick = function () { var v = q(d, '#p-pw').value, b = q(d, '#p-ok'); b.disabled = true; rpc('u_asm_account_reset_pw', { p_ma_tk: a.ma_tk, p_mat_khau: v, p_req: rid() }).then(function () { d.remove(); creds('Đã đặt lại mật khẩu', a.email, v); mkSave(a.ma_tk, v, 'ASM_DAT_LAI').then(function () { return load(true) }).then(render) }, function (e) { b.disabled = false; fail(e) }) }
   }
   function lockAsm(a) {
     var on = a.trang_thai === 'HOAT_DONG', n = openN(a.ma_tk), d = modal();

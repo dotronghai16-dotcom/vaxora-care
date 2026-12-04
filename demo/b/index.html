@@ -300,12 +300,12 @@ body[data-role=asm] main{display:flex;flex-direction:column;gap:14px}
 .shg>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;min-height:56px}.shg>summary::-webkit-details-marker{display:none}
 .shg>summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 4px 4px 2px;flex:none;transition:transform .15s}.shg[open]>summary::after{transform:rotate(-135deg);margin-bottom:-2px}
 .shn1{display:grid;gap:2px;min-width:0;flex:1}.shn1 b{font-size:15px;overflow-wrap:anywhere}.shn1 small{color:var(--muted);font-size:13px;overflow-wrap:anywhere}.shcnt{font-size:12.5px;font-weight:700;color:var(--teal-d);background:var(--tint);border-radius:var(--r-pill);padding:3px 10px;white-space:nowrap}
-.shb{padding:0 12px 12px}.shbt{display:flex;justify-content:flex-end;padding:0 0 8px}
+.shb{padding:0 12px 12px}.mkv{display:block;font:700 15px/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.3px;color:var(--ink,inherit);user-select:all;overflow-wrap:anywhere}.mks{display:block;font-size:12px;color:var(--muted);margin-top:2px}.shbt{display:flex;justify-content:flex-end;padding:0 0 8px}
 .hrbox{border:1px dashed var(--line);border-radius:var(--r-md);background:var(--card)}.hrbox>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:0 14px;min-height:48px;font-weight:600;color:var(--teal-d)}.hrbox>summary::-webkit-details-marker{display:none}.hrbox>.card{margin:0 8px 8px;box-shadow:none}
 @media(max-width:959px){
  /* thẻ nhân sự gọn: tên + email, 3 nhãn một hàng, SĐT, bốn nút một hàng */
  .rta tr{grid-template-columns:auto auto auto;justify-content:start;gap:6px 8px}.rta .tag{white-space:nowrap}.rta td.nl{font-size:13px}.rta td.rh{order:0}.rta td:nth-child(2){order:1}.rta td:nth-child(5){order:2}.rta td:nth-child(6){order:3}.rta td:nth-child(3){order:4;grid-column:1/-1}.rta td.ra{order:5}
- .rta td:nth-child(4),.rta td:nth-child(7){display:none}.rta td.nl::before{display:none!important}.rta td.nl{align-self:center}.rta td.mk small{display:none}.rta td.mk .tag::before{content:"MK "}
+ .rta td:nth-child(4),.rta td:nth-child(7){display:none}.rta td.nl::before{display:none!important}.rta td.nl{align-self:center}.rta td.mk small{display:none}.rta td.mk .tag::before{content:"MK "}.rta td.mk.mkp{grid-column:1/-1;order:4}.rta td.mk .mkv::before{content:"Mật khẩu: ";font:600 12.5px/1 inherit;color:var(--muted)}
  .rta td.rp::before{display:inline!important;margin:0 6px 0 0}.rta td.ra .row{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.rta td.ra .btn{padding:0 2px;font-size:12.5px!important}
  /* ô số liệu nằm ngang trong thẻ (báo cáo, kiểm tra) */
  .rtb tr{grid-template-columns:repeat(var(--c,4),minmax(0,1fr));gap:6px 8px}.rtb td.rh{grid-column:1/-1}.rtb td[data-label]::before{font-size:11.5px}
@@ -495,7 +495,7 @@ function pwModal(){var d=document.createElement('div');d.className='modal';d.inn
  function er(m){var e=d.querySelector('#pwe');e.hidden=!m;e.textContent=m||''}
  d.querySelector('#pwx').onclick=function(){d.remove()};d.onclick=function(e){if(e.target===d)d.remove()};
  d.querySelector('#pwok').onclick=function(){var a=d.querySelector('#pw1').value,b=d.querySelector('#pw2').value;if(a.length<8){er('Mật khẩu tối thiểu 8 ký tự.');return}if(a!==b){er('Hai lần nhập chưa giống nhau.');return}var btn=d.querySelector('#pwok');btn.disabled=true;er('');
-  tok().then(function(t){return http('PUT','/auth/v1/user',{password:a},t)}).then(function(r){btn.disabled=false;if(r.status>=400){er((r.json&&(r.json.msg||r.json.message))||'Chưa đổi được mật khẩu, thử lại.');return}d.remove();toast('Đã đổi mật khẩu')},function(){btn.disabled=false;er('Không kết nối được. Thử lại.')})}}
+  tok().then(function(t){return http('PUT','/auth/v1/user',{password:a},t)}).then(function(r){btn.disabled=false;if(r.status>=400){er((r.json&&(r.json.msg||r.json.message))||'Chưa đổi được mật khẩu, thử lại.');return}d.remove();toast('Đã đổi mật khẩu');rpc('u_me_luu_mk',{p_mat_khau:a}).catch(function(){})},function(){btn.disabled=false;er('Không kết nối được. Thử lại.')})}}
 function rid(){return 'r'+Math.random().toString(36).slice(2,12)+Date.now().toString(36)}
 /* ===== Ghi kết quả: hiện ngay (lạc quan), gửi 1 lần, lỗi thì hoàn lại ===== */
 /* ===== GHI NHẬN KẾT QUẢ (Hải 25/11): một lần xử lý = đã GỌI + đã NHẮN, tối đa 3 lần/lượt giao. Máy chủ kiểm mọi quy tắc (u_turn_ghi); giao diện chỉ hướng dẫn. ===== */
@@ -616,6 +616,6 @@ document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&
 document.addEventListener('click',function(e){var t=e.target;if(t&&t.matches&&t.matches('input[type=date],input[type=datetime-local],input[type=month],input[type=time]')&&!t.disabled&&!t.readOnly&&typeof t.showPicker==='function'){try{t.showPicker()}catch(x){}}});
 start();
 </script>
-<script src="app.js?v=20261201d"></script>
+<script src="app.js?v=20261204a"></script>
 </body>
 </html>
