@@ -136,6 +136,11 @@ var GOOD=['HEN_QUA_TIEM','DY_CHUA_CHOT','DA_TIEM_LC'];
 var bo=function(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toUpperCase()};
 var VX=[[/GARDASIL|CERVARIX/,'HPV'],[/MENQUADFI|MENACTRA|NIMENRIX/,'Não mô cầu ACYW'],[/BEXSERO|VA-?MENGOC/,'Não mô cầu B / BC'],[/QDENGA/,'Sốt xuất huyết'],[/HEXAXIM|INFANRIX|HEXA/,'6 trong 1'],[/PENTAXIM/,'5 trong 1'],[/TETRAXIM|BOOSTRIX|ADACEL/,'Bạch hầu – Ho gà – Uốn ván'],[/PREVENAR|SYNFLORIX|VAXNEUVANCE|PNEUMOVAX|PCV/,'Phế cầu'],[/VAXIGRIP|INFLUVAC|GCFLU|IVACFLU|CUM/,'Cúm'],[/ROTATEQ|ROTARIX|ROTAVIN/,'Rota'],[/ABRYSVO|AREXVY|RSV/,'RSV'],[/BCG/,'Lao'],[/VAT\b|TETANUS|UON VAN/,'Uốn ván'],[/MMR|PRIORIX/,'Sởi – Quai bị – Rubella'],[/VARIVAX|VARILRIX/,'Thủy đậu'],[/IMOJEV|JEEV|JEVAX/,'Viêm não Nhật Bản'],[/TWINRIX/,'Viêm gan A + B'],[/HAVAX|AVAXIM/,'Viêm gan A'],[/ENGERIX|HEBERBIOVAC|EUVAX/,'Viêm gan B'],[/TYPHIM|TYPHOID/,'Thương hàn'],[/SHINGRIX/,'Zona'],[/VERORAB|ABHAYRAB|INDIRAB/,'Dại']];
 function group(n){var b=bo(n);for(var i=0;i<VX.length;i++)if(VX[i][0].test(b))return VX[i][1];return ''}
+/* Gợi ý sửa tên vaccine khi máy đọc sai vài chữ (vd NELUVAD → INFLUVAC). Chỉ GỢI Ý, người nhập bấm mới đổi. */
+var KN=null;function known(){if(KN)return KN;var o={};VX.forEach(function(v){v[0].source.replace(/\\b/g,'').split('|').forEach(function(t){t=t.replace(/[^A-Z]/g,'');if(t.length>=5)o[t]=1})});return KN=Object.keys(o)}
+function lev(a,b){var m=a.length,n=b.length,d=[],i,j;for(i=0;i<=m;i++){d[i]=[i]}for(j=1;j<=n;j++)d[0][j]=j;for(i=1;i<=m;i++)for(j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]}
+function suggest(ten){var w=bo(ten).replace(/[^A-Z0-9 ]/g,' ').trim().split(/\s+/)[0]||'';if(w.length<5)return '';var r=known().map(function(k){return [lev(w,k)/k.length,k]}).sort(function(a,b){return a[0]-b[0]});return r[0]&&r[0][0]<=0.4&&(!r[1]||r[1][0]-r[0][0]>=0.15)?r[0][1]:''}
+function gHtml(t){if(!t)return '';var g=group(t);if(g)return 'Nhóm: <b>'+esc(g)+'</b>';var k=suggest(t);return 'Chưa nhận ra nhóm vaccine: kiểm tra tên (Lên lại so theo nhóm).'+(k?' Có phải <b>'+esc(k)+'</b>? <button type="button" class="btn sm" data-sg="'+esc(k)+'">Sửa thành '+esc(k)+'</button>':'')}
 
 /* ===== Dữ liệu ===== */
 var ME=null,D=null,S={tab:null,f:'can',q:'',sel:null,shop:'',nv:'',per:'thang'};
@@ -317,13 +322,15 @@ function csv(){var L=scopeList().filter(function(c){return FL[S.f](c,info(c))}),
  var b=new Blob(['﻿'+rows.map(function(r){return r.map(q).join(',')}).join('\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='data-coc-'+TODAY+'.csv';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)}
 
 /* ===== Nhập cọc: quét 2 ảnh (đọc chữ ngay trên máy, KHÔNG gửi/lưu ảnh) hoặc nhập tay ===== */
-var worker=null,IMG={},R={b:null,d:null},MODE=null,TS=null;
+var worker=null,WP=null,IMG={},R={b:null,d:null},MODE=null,TS=null;
 function loadTess(){if(window.Tesseract)return Promise.resolve();if(TS)return TS;TS=new Promise(function(ok,no){var s=document.createElement('script');s.src='t/tesseract.min.js';s.onload=ok;s.onerror=function(){TS=null;no(new Error('không tải được bộ đọc chữ'))};document.head.appendChild(s)});return TS}
-function getWorker(p){if(worker)return Promise.resolve(worker);var base=new URL('t/',location.href).href;p({status:'loading language'});
- return loadTess().then(function(){return fetch(base+'vie.txt')}).then(function(r){if(!r.ok)throw new Error('không tải được dữ liệu chữ ('+r.status+')');return r.text()}).then(function(b64){var bin=atob(b64.trim()),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
-  return Tesseract.createWorker([{code:'vie',data:u}],1,{workerPath:base+'worker.min.js',corePath:base,workerBlobURL:false,cacheMethod:'none',logger:function(m){p(m)}})}).then(function(w){worker=w;return w})}
+function getWorker(p){if(worker)return Promise.resolve(worker);if(WP){WP.log=p;return WP}var base=new URL('t/',location.href).href;p({status:'loading language'});
+ return WP=loadTess().then(function(){return fetch(base+'vie.txt')}).then(function(r){if(!r.ok)throw new Error('không tải được dữ liệu chữ ('+r.status+')');return r.text()}).then(function(b64){var bin=atob(b64.trim()),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  return Tesseract.createWorker([{code:'vie',data:u}],1,{workerPath:base+'worker.min.js',corePath:base,workerBlobURL:false,cacheMethod:'none',logger:function(m){(WP&&WP.log||p)(m)}})}).then(function(w){worker=w;return w},function(e){WP=null;throw e})}
 function prep(img){var W=img.naturalWidth,H=img.naturalHeight,target=W<900?1400:Math.min(W,1800),k=target/W,c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);
  var g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(img,0,0,c.width,c.height);var d=g.getImageData(0,0,c.width,c.height),a=d.data;for(var i=0;i<a.length;i+=4){var y=a[i]*.299+a[i+1]*.587+a[i+2]*.114;a[i]=a[i+1]=a[i+2]=y}g.putImageData(d,0,0);return c}
+function binz(c,th){var g=c.getContext('2d'),d=g.getImageData(0,0,c.width,c.height),a=d.data;for(var i=0;i<a.length;i+=4){var y=a[i]>th?255:0;a[i]=a[i+1]=a[i+2]=y}g.putImageData(d,0,0);return c}
+function nrec(sp){return sp.reduce(function(n,x){return n+(group(x.ten)?2:suggest(x.ten)?1:0)},0)}
 function parse(text){var L=text.split('\n').map(function(s){return s.trim()}).filter(Boolean),B=L.map(bo),o={sp:[],raw:text};
  function find(re){for(var i=0;i<B.length;i++){var m=re.exec(B[i]);if(m)return {i:i,m:m}}return null}
  var x=find(/NG[AÀ]Y\s*:?\s*(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{4})/);if(x)o.ngay=pad(+x.m[1])+'/'+pad(+x.m[2])+'/'+x.m[3];
@@ -352,16 +359,22 @@ function kind(t){var b=bo(t);return /BIEN\s*NHAN|DAT\s*TRUOC|DICH\s*VU\s*TIEM/.t
 function vNhap(){return '<div id="nhap"><div class="card"><h2>Nhập cọc</h2><div class="muted small">Quét <b>ảnh 1 (Biên nhận đặt trước)</b> và <b>ảnh 2 (Chi tiết đơn hàng trên app LC)</b>. Máy đọc chữ ngay trên điện thoại, <b>ảnh không gửi đi và không lưu</b>. Không quét được thì nhập tay.</div>'+
  '<div class="scan" style="margin-top:10px"><label>📷 Chụp ảnh<small>bằng camera</small><input type="file" accept="image/*" capture="environment" id="cam"></label><label>🖼 Chọn ảnh<small>ảnh chụp / ảnh màn hình</small><input type="file" accept="image/*" id="gal"></label></div>'+
  '<div class="row" style="margin-top:8px"><button class="btn w" id="tay">✍ Nhập tay (không quét)</button></div><div id="msgs"></div></div><div id="out"></div></div>'}
-function nhapInit(){$('#cam').onchange=function(e){run(e.target.files[0]);e.target.value=''};$('#gal').onchange=function(e){run(e.target.files[0]);e.target.value=''};$('#tay').onclick=function(){MODE='TAY';formR()};
+function warm(){if(worker||WP||navigator.connection&&navigator.connection.saveData)return;setTimeout(function(){if(!worker&&!WP)getWorker(function(){}).catch(function(){})},800)}
+function nhapInit(){warm();$('#cam').onchange=function(e){run(e.target.files[0]);e.target.value=''};$('#gal').onchange=function(e){run(e.target.files[0]);e.target.value=''};$('#tay').onclick=function(){MODE='TAY';formR()};
  if(R.b||R.d||MODE)formR()}
 function setMsg(h){$('#msgs').innerHTML=h}
 function run(file){if(!file)return;MODE='QUET';setMsg('<div class="prog"><b id="st">Đang chuẩn bị bộ đọc chữ…</b><div class="bar"><i id="pb"></i></div></div>');
  var st=function(t){var e=$('#st');if(e)e.textContent=t},pb=function(v){var e=$('#pb');if(e)e.style.width=Math.round(v*100)+'%'},url=URL.createObjectURL(file),img=new Image(),c;img.src=url;
  img.decode().then(function(){c=prep(img);return getWorker(function(m){if(m.status==='recognizing text'){st('Đang đọc chữ… '+Math.round(m.progress*100)+'%');pb(m.progress)}else if(m.status){st(/load|init/i.test(m.status)?'Đang tải bộ đọc chữ tiếng Việt (lần đầu khoảng 10 MB)…':'Đang chuẩn bị…');if(m.progress)pb(m.progress)}})})
- .then(function(w){st('Đang đọc chữ…');pb(0);return w.recognize(c)}).then(function(r){c.width=c.height=0;var k=kind(r.data.text);if(IMG[k])URL.revokeObjectURL(IMG[k]);IMG[k]=url;R[k]=k==='b'?parse(r.data.text):parse2(r.data.text);setMsg('');formR()})
+ .then(function(w){st('Đang đọc chữ…');pb(0);return w.recognize(c).then(function(r){
+   var k=kind(r.data.text),pr=k==='b'?parse(r.data.text):null;
+   if(k==='b'&&nrec(pr.sp)<2*Math.max(1,pr.sp.length)){/* chưa nhận ra hết vaccine: đọc lại bản đen trắng, lấy bản nào nhận ra nhiều hơn */
+    st('Đang đọc lại cho rõ hơn…');pb(0);var c2=binz(prep(img),150);
+    return w.recognize(c2).then(function(r2){c2.width=c2.height=0;var p2=parse(r2.data.text);if(nrec(p2.sp)>nrec(pr.sp)||(!pr.sp.length&&p2.sp.length)){p2.raw=r.data.text+'\n\n— đọc lại (đen trắng) —\n'+r2.data.text;pr=p2}else pr.raw=r.data.text+'\n\n— đọc lại (đen trắng) —\n'+r2.data.text;return [r,k,pr]},function(){return [r,k,pr]})}
+   return [r,k,pr]})}).then(function(a){var r=a[0],k=a[1];c.width=c.height=0;if(IMG[k])URL.revokeObjectURL(IMG[k]);IMG[k]=url;R[k]=k==='b'?a[2]:parse2(r.data.text);setMsg('');formR()})
  .catch(function(e){URL.revokeObjectURL(url);setMsg('<div class="err">Chưa đọc được ảnh này ('+esc(e&&e.message||e)+'). Chụp lại thẳng, đủ sáng, hoặc dùng ảnh chụp màn hình. Vẫn có thể nhập tay.</div>')})}
 function fld(id,lbl,req,val,cls,hint,full,ph,im){return '<div class="f '+(cls||'')+(full?' full':'')+'"><label for="'+id+'">'+lbl+(req?' <em>*</em>':'')+'</label><input id="'+id+'" value="'+esc(val)+'"'+(ph?' placeholder="'+esc(ph)+'"':'')+(im?' inputmode="'+im+'"':'')+'><span class="h">'+(hint||'')+'</span></div>'}
-function vxRow(p,i){return '<div class="vx"><input class="vn" value="'+esc(p.ten)+'" placeholder="Tên vaccine" aria-label="Vaccine '+(i+1)+'"><input class="vs" value="'+esc(p.sl||1)+'" inputmode="numeric" aria-label="Số lượng"><button class="del" data-del aria-label="Bỏ dòng">×</button><div class="g">'+(p.ten?(group(p.ten)?'Nhóm: <b>'+esc(group(p.ten))+'</b>':'Chưa nhận ra nhóm vaccine: kiểm tra tên (Lên lại so theo nhóm)'):'')+'</div></div>'}
+function vxRow(p,i){return '<div class="vx"><input class="vn" value="'+esc(p.ten)+'" placeholder="Tên vaccine" aria-label="Vaccine '+(i+1)+'"><input class="vs" value="'+esc(p.sl||1)+'" inputmode="numeric" aria-label="Số lượng"><button class="del" data-del aria-label="Bỏ dòng">×</button><div class="g">'+gHtml(p.ten)+'</div></div>'}
 function vals(){var v=function(id){var e=$('#'+id);return e?e.value.trim():''};return {kh:v('kh'),sdt:v('sdt').replace(/\D/g,''),don:v('don'),ngay:v('ngay'),lcv:v('lcv').toUpperCase(),tcqg:v('tcqg'),be:v('be'),ns:v('ns'),nv:v('nv'),nguon:v('nguon'),tt:v('tt'),note:v('note'),
  sp:$$('#vxs .vx').map(function(r){return {ten:r.querySelector('.vn').value.trim(),sl:r.querySelector('.vs').value.trim()}}).filter(function(p){return p.ten})}}
 function formR(){var prev=$('#kh')?vals():null,b=R.b||{sp:[]},d=R.d||{},P=function(k,v){return prev&&prev[k]?prev[k]:v};var sc=MODE==='QUET';
@@ -388,8 +401,8 @@ function formR(){var prev=$('#kh')?vals():null,b=R.b||{sp:[]},d=R.d||{},P=functi
  h+='</div><div class="foot"><span class="miss" id="miss"></span><button class="btn" id="again" type="button">↺ Làm lại</button><button class="btn p w" id="save" type="button">Lưu cọc</button></div><div id="res"></div>';
  if(sc&&(R.b||R.d))h+='<details style="margin-top:10px"><summary class="small muted">Chữ máy đọc được (để kiểm tra)</summary><pre>'+esc([R.b&&'— Ảnh 1 —\n'+R.b.raw,R.d&&'— Ảnh 2 —\n'+R.d.raw].filter(Boolean).join('\n\n'))+'</pre></details>';
  $('#out').innerHTML=h+'</div>';
- $('#out').oninput=function(e){if(e.target.classList.contains('vn')){var g=e.target.parentNode.querySelector('.g');g.innerHTML=group(e.target.value)?'Nhóm: <b>'+esc(group(e.target.value))+'</b>':'Chưa nhận ra nhóm vaccine: kiểm tra tên (Lên lại so theo nhóm)'}check()};
- $('#out').onclick=function(e){if(e.target.closest('[data-del]')){e.target.closest('.vx').remove();check()}else if(e.target.id==='addvx'){$('#vxs').insertAdjacentHTML('beforeend',vxRow({ten:'',sl:1},$$('#vxs .vx').length));check()}else if(e.target.id==='again')reset();else if(e.target.id==='save')save()};
+ $('#out').oninput=function(e){if(e.target.classList.contains('vn')){var g=e.target.parentNode.querySelector('.g');g.innerHTML=gHtml(e.target.value)}check()};
+ $('#out').onclick=function(e){var sg=e.target.closest('[data-sg]');if(sg){var row=sg.closest('.vx'),inp=row.querySelector('.vn'),w=inp.value.trim().split(/\s+/);w[0]=sg.dataset.sg;inp.value=w.join(' ');row.querySelector('.g').innerHTML=gHtml(inp.value);check();return}if(e.target.closest('[data-del]')){e.target.closest('.vx').remove();check()}else if(e.target.id==='addvx'){$('#vxs').insertAdjacentHTML('beforeend',vxRow({ten:'',sl:1},$$('#vxs .vx').length));check()}else if(e.target.id==='again')reset();else if(e.target.id==='save')save()};
  check()}
 function check(){var v=vals(),m=[],du=R.b&&R.b.duoi;if(v.kh.length<2)m.push('Tên khách');
  var okP=/^0\d{9}$/.test(v.sdt)&&(!du||v.sdt.slice(-du.length)===du);if(!/^0\d{9}$/.test(v.sdt))m.push('SĐT 10 số');else if(!okP)m.push('SĐT không khớp đuôi '+du+' trên biên nhận');
