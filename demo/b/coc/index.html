@@ -369,13 +369,18 @@ function parse2(text){var L=text.split('\n').map(function(s){return s.trim()}).f
  i=after(/NGUON\s*DON/);if(i>0)o.nguon=L[i];i=after(/LOAI\s*DON/);if(i>0)o.loai=L[i];
  i=B.findIndex(function(b){return /KHACH\s*MUA/.test(b)});if(i>=0){for(var k=i+1;k<Math.min(i+4,L.length);k++){var mm=/(0\d{9})/.exec(L[k].replace(/[\s.]/g,''));if(mm){o.sdt=mm[1];o.kh=L[k].split('|')[0].trim();break}}}
  i=B.findIndex(function(b){return /KHACH\s*TIEM/.test(b)});if(i>=0&&i+1<L.length)o.be=L[i+1].replace(/[|\]\[]+.*$/,'').trim();
- var J=B.join(' '),dg=function(t){return t.replace(/[Oo]/g,'0').replace(/[Il|]/g,'1').replace(/\s/g,'')};
- m=/LCV\s*:?\s*(LP\s*\d{5,})/.exec(J)||/L[CGO0][VYU]?\s*[:;.]?\s*(L\s?P\s*[0-9OIl]{5,9})/.exec(J)||/\b(LP\s*[0-9OIl]{6,9})\b/.exec(J);if(m)o.lcv=dg(m[1]);m=/TCQG\s*:?\s*(\d{10,})/.exec(J)||/\b(\d{13,16})\b/.exec(J);if(m)o.tcqg=m[1];
+ var J=B.join(' '),dg=function(t){t=t.replace(/\s/g,'');return t.slice(0,2)+t.slice(2).replace(/[Oo]/g,'0').replace(/[Il|]/g,'1').replace(/G/g,'6').replace(/S/g,'5').replace(/B/g,'8').replace(/Z/g,'2')};
+ m=/LCV\s*:?\s*(LP\s*\d{5,})/.exec(J)||/L[CGO0][VYU]?\s*[:;.]?\s*(L\s?P\s*[0-9OIl]{5,9})/.exec(J)||/\b(L\s?P\s*[0-9OIlGSBZ]{6,9})\b/.exec(J);if(m)o.lcv=dg(m[1]);m=/TCQG\s*:?\s*(\d{10,})/.exec(J)||/\b(\d{13,16})\b/.exec(J);if(m)o.tcqg=m[1];
  if(!o.don)for(j=0;j<Math.min(14,B.length);j++){var m3=/LP|LCV|TCQG/.test(B[j])?null:/(?:^|\D)(\d{7})(?:\D|$)/.exec(B[j]);if(m3){o.don=m3[1];break}}
  if(!o.shop)for(j=0;j<L.length;j++){var m4=/^([0-9OSIlB]{5})\s*[-–—]\s*([A-Za-zÀ-ỹ].{4,})/.exec(L[j]);if(m4){o.shop=m4[1].replace(/O/g,'0').replace(/S/g,'5').replace(/[Il]/g,'1').replace(/B/g,'8')+' - '+m4[2];break}}
+ if(!o.shop)for(j=0;j<L.length;j++){var m5=/(?:^|\s)([0-9OSIlB]{5})?\s*[-–—]?\s*(VX\s*[A-ZĐ]{2,4}\b.*)$/.exec(L[j]);if(m5&&!/KENH|NGUON|LOAI/.test(B[j])){o.shop=(m5[1]?m5[1].replace(/O/g,'0').replace(/S/g,'5').replace(/[Il]/g,'1').replace(/B/g,'8')+' - ':'')+m5[2].trim();break}}
+ if(o.shop){var si=L.findIndex(function(x){return x.indexOf(o.shop.slice(-12))>=0});if(si>=0&&si+1<L.length&&L[si+1].length<25&&!/:|KENH|NGUON|LOAI|PHUONG|THONG\s*TIN|BAN\s*HANG/.test(B[si+1]))o.shop+=' '+L[si+1]}
  return o}
-function kind(t){var b=bo(t);return /BIEN\s*NHAN|DAT\s*TRUOC|DICH\s*VU\s*TIEM/.test(b)?'b':/KHACH\s*MUA|KHACH\s*TIEM|LOAI\s*DON|LCV|TCQG|NGUON\s*DON/.test(b)?'d':'b'}
-function vNhap(){return '<div id="nhap"><div class="card"><h2>Nhập cọc</h2><div class="muted small">Quét <b>ảnh 1 (Biên nhận đặt trước)</b> và <b>ảnh 2 (Chi tiết đơn hàng trên app LC)</b>. Máy đọc chữ ngay trên điện thoại, <b>ảnh không gửi đi và không lưu</b>. Không quét được thì nhập tay.</div>'+
+function kind(t){var b=bo(t),n=function(L){return L.filter(function(r){return r.test(b)}).length};
+ var sb=n([/BIEN\s*NHAN/,/DAT\s*TRUOC/,/DICH\s*VU\s*TIEM/,/TEN\s*SAN\s*PHAM/,/PHI\s*QUAN\s*LY/,/TONG\s*TIEN/,/TIEN\s*DAT\s*COC/]),
+  sd=n([/KHACH\s*MUA/,/KHACH\s*TIEM/,/LOAI\s*DON/,/LCV/,/TCQG/,/NGUON\s*DON/,/KENH\s*BAN/,/PHUONG\s*THUC/,/CHI\s*TIET\s*DON/,/\bL\s?P\s*\d{5,}/,/\bVX\s*[A-Z]{2,4}\b/]);
+ return sd>sb?'d':'b'}
+function vNhap(){return '<div id="nhap"><div class="card"><h2>Nhập cọc</h2><div class="muted small">Quét <b>ảnh 1 (Biên nhận đặt trước)</b> và <b>ảnh 2 (Chi tiết đơn hàng trên app LC)</b>. Máy đọc chữ ngay trên điện thoại, <b>ảnh không gửi đi và không lưu</b>. Không quét được thì nhập tay. <span style="opacity:.6">(bản đọc ảnh 04/12-c)</span></div>'+
  '<div class="scan" style="margin-top:10px"><label>📷 Chụp ảnh<small>bằng camera</small><input type="file" accept="image/*" capture="environment" id="cam"></label><label>🖼 Chọn ảnh<small>ảnh chụp / ảnh màn hình</small><input type="file" accept="image/*" id="gal"></label></div>'+
  '<div class="row" style="margin-top:8px"><button class="btn w" id="tay">✍ Nhập tay (không quét)</button></div><div id="msgs"></div></div><div id="out"></div></div>'}
 function warm(){if(worker||WP||navigator.connection&&navigator.connection.saveData)return;setTimeout(function(){if(!worker&&!WP)getWorker(function(){}).catch(function(){})},800)}
