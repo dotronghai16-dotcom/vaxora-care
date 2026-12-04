@@ -369,7 +369,11 @@ function parse2(text){var L=text.split('\n').map(function(s){return s.trim()}).f
  i=after(/NGUON\s*DON/);if(i>0)o.nguon=L[i];i=after(/LOAI\s*DON/);if(i>0)o.loai=L[i];
  i=B.findIndex(function(b){return /KHACH\s*MUA/.test(b)});if(i>=0){for(var k=i+1;k<Math.min(i+4,L.length);k++){var mm=/(0\d{9})/.exec(L[k].replace(/[\s.]/g,''));if(mm){o.sdt=mm[1];o.kh=L[k].split('|')[0].trim();break}}}
  i=B.findIndex(function(b){return /KHACH\s*TIEM/.test(b)});if(i>=0&&i+1<L.length)o.be=L[i+1].replace(/[|\]\[]+.*$/,'').trim();
- m=/LCV\s*:?\s*(LP\s*\d{5,})/.exec(B.join(' '));if(m)o.lcv=m[1].replace(/\s/g,'');m=/TCQG\s*:?\s*(\d{10,})/.exec(B.join(' '));if(m)o.tcqg=m[1];return o}
+ var J=B.join(' '),dg=function(t){return t.replace(/[Oo]/g,'0').replace(/[Il|]/g,'1').replace(/\s/g,'')};
+ m=/LCV\s*:?\s*(LP\s*\d{5,})/.exec(J)||/L[CGO0][VYU]?\s*[:;.]?\s*(L\s?P\s*[0-9OIl]{5,9})/.exec(J)||/\b(LP\s*[0-9OIl]{6,9})\b/.exec(J);if(m)o.lcv=dg(m[1]);m=/TCQG\s*:?\s*(\d{10,})/.exec(J)||/\b(\d{13,16})\b/.exec(J);if(m)o.tcqg=m[1];
+ if(!o.don)for(j=0;j<Math.min(14,B.length);j++){var m3=/LP|LCV|TCQG/.test(B[j])?null:/(?:^|\D)(\d{7})(?:\D|$)/.exec(B[j]);if(m3){o.don=m3[1];break}}
+ if(!o.shop)for(j=0;j<L.length;j++){var m4=/^([0-9OSIlB]{5})\s*[-–—]\s*([A-Za-zÀ-ỹ].{4,})/.exec(L[j]);if(m4){o.shop=m4[1].replace(/O/g,'0').replace(/S/g,'5').replace(/[Il]/g,'1').replace(/B/g,'8')+' - '+m4[2];break}}
+ return o}
 function kind(t){var b=bo(t);return /BIEN\s*NHAN|DAT\s*TRUOC|DICH\s*VU\s*TIEM/.test(b)?'b':/KHACH\s*MUA|KHACH\s*TIEM|LOAI\s*DON|LCV|TCQG|NGUON\s*DON/.test(b)?'d':'b'}
 function vNhap(){return '<div id="nhap"><div class="card"><h2>Nhập cọc</h2><div class="muted small">Quét <b>ảnh 1 (Biên nhận đặt trước)</b> và <b>ảnh 2 (Chi tiết đơn hàng trên app LC)</b>. Máy đọc chữ ngay trên điện thoại, <b>ảnh không gửi đi và không lưu</b>. Không quét được thì nhập tay.</div>'+
  '<div class="scan" style="margin-top:10px"><label>📷 Chụp ảnh<small>bằng camera</small><input type="file" accept="image/*" capture="environment" id="cam"></label><label>🖼 Chọn ảnh<small>ảnh chụp / ảnh màn hình</small><input type="file" accept="image/*" id="gal"></label></div>'+
@@ -384,10 +388,10 @@ function run(file){if(!file)return;MODE='QUET';setMsg('<div class="prog"><b id="
  .then(function(w){st('Đang đọc chữ…');pb(0);var O={blocks:true,text:true},ok=function(p){return nrec(p.sp)>=2*Math.max(1,p.sp.length)},
    fix=function(p,res,cv){if(ok(p))return Promise.resolve(p);return reread(w,cv,res).then(function(rows){if(rows&&rows.length&&nrec(rows)>nrec(p.sp)){p.sp=rows;p.crop=1}return p},function(){return p})};
   return w.recognize(c,{},O).then(function(r){
-   var k=kind(r.data.text);if(k!=='b')return [r,k,null];var pr=parse(r.data.text);
+   var k=kind(r.data.text);if(k==='d'){var pd=parse2(r.data.text);if(pd.lcv&&pd.shop&&pd.don)return [r,k,null];st('Đang đọc lại cho rõ hơn…');pb(0);var cd=prep(img);cd=binz(cd,thr(cd));return w.recognize(cd,{},O).then(function(r2){cd.width=cd.height=0;var p2=parse2(r2.data.text);['don','lcv','tcqg','shop','nguon','kh','be','sdt','ngay'].forEach(function(f){if(!pd[f]&&p2[f])pd[f]=p2[f]});return [r,k,pd]},function(){return [r,k,pd]})}if(k!=='b')return [r,k,null];var pr=parse(r.data.text);
    return fix(pr,r,c).then(function(p1){pr=p1;if(ok(pr))return [r,k,pr];
     st('Đang đọc lại cho rõ hơn…');pb(0);var c2=prep(img);c2=binz(c2,thr(c2));
-    return w.recognize(c2,{},O).then(function(r2){var p2=parse(r2.data.text);return fix(p2,r2,c2).then(function(p2b){c2.width=c2.height=0;var raw=r.data.text+'\n\n— đọc lại (đen trắng) —\n'+r2.data.text;if(nrec(p2b.sp)>nrec(pr.sp)||(!pr.sp.length&&p2b.sp.length)){p2b.raw=raw;pr=p2b}else pr.raw=raw;return [r,k,pr]})},function(){return [r,k,pr]})})})}).then(function(a){var r=a[0],k=a[1],bad=0;c.width=c.height=0;if(IMG[k])URL.revokeObjectURL(IMG[k]);IMG[k]=url;R[k]=k==='b'?a[2]:parse2(r.data.text);
+    return w.recognize(c2,{},O).then(function(r2){var p2=parse(r2.data.text);return fix(p2,r2,c2).then(function(p2b){c2.width=c2.height=0;var raw=r.data.text+'\n\n— đọc lại (đen trắng) —\n'+r2.data.text;if(nrec(p2b.sp)>nrec(pr.sp)||(!pr.sp.length&&p2b.sp.length)){p2b.raw=raw;pr=p2b}else pr.raw=raw;return [r,k,pr]})},function(){return [r,k,pr]})})})}).then(function(a){var r=a[0],k=a[1],bad=0;c.width=c.height=0;if(IMG[k])URL.revokeObjectURL(IMG[k]);IMG[k]=url;R[k]=k==='b'?a[2]:(a[2]||parse2(r.data.text));
   if(k==='b')R.b.sp.forEach(function(x){x.ten=cleanTen(x.ten);if(!group(x.ten)&&!suggest(x.ten)){x.ten='';bad++}});if(k==='b'&&!R.b.sp.length)bad++;
   setMsg('');formR();if(bad)setMsg('<div class="err">Máy chưa đọc chắc tên vaccine nên để trống. Anh/chị gõ tên vaccine theo biên nhận (vaccine không có trong ảnh thì để trống cũng được).</div>')})
  .catch(function(e){URL.revokeObjectURL(url);setMsg('<div class="err">Chưa đọc được ảnh này ('+esc(e&&e.message||e)+'). Chụp lại thẳng, đủ sáng, hoặc dùng ảnh chụp màn hình. Vẫn có thể nhập tay.</div>')})}
