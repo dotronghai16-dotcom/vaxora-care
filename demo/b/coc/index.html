@@ -94,6 +94,7 @@ details pre{white-space:pre-wrap;font-size:12px;background:var(--bg);padding:10p
 </style>
 </head>
 <body>
+<script>if(/[?&]embed=1/.test(location.search))document.documentElement.className+=' emb'</script><style>.emb #env,.emb header.top,.emb #tabs{display:none!important}</style>
 <div class="env" id="env">Bản dùng thử DATA Cọc · dùng chung tài khoản và dữ liệu thật của Vaxora</div>
 <header class="top"><a class="back" href="../">‹ Vaxora</a><h1>🗄️ DATA Cọc</h1><div class="who" id="who"></div></header>
 <nav class="tabs" id="tabs"></nav>
@@ -176,6 +177,7 @@ function hay(c){return bo([c.ma_coc,c.ten_kh,c.ten_tiem,c.so_don,c.ma_kh_lcv,D.s
 function tabs(){var r=ME.vai_tro;return r==='ASM'?[['tq','📊 Tổng quan KV19'],['ds','☰ Danh sách cọc']]:r==='QUAN_LY'?[['my','📋 Cọc của tôi'],['nhap','＋ Nhập cọc'],['ds','☰ Cọc của Shop'],['tq','📊 Tổng quan Shop']]:[['my','📋 Cọc của tôi'],['nhap','＋ Nhập cọc']]}
 function render(){var T=tabs();if(!S.tab){var hh=location.hash.slice(1);S.tab=T.some(function(t){return t[0]===hh})?hh:T[0][0];if(S.tab==='ds')S.f='all'}
  $('#tabs').innerHTML=T.map(function(t){return '<button class="tab'+(t[0]===S.tab?' on':'')+'" data-tab="'+t[0]+'">'+t[1]+'</button>'}).join('');
+ if(window.parent!==window){try{if(location.hash!=='#'+S.tab)history.replaceState(null,'','#'+S.tab)}catch(_){}try{parent.postMessage({cocTab:S.tab},location.origin)}catch(_){}}
  $('#who').innerHTML='<b>'+esc(ME.ho_ten)+'</b><br><small>'+esc({ASM:'ASM',QUAN_LY:'Quản lý',NHAN_VIEN:'Nhân viên'}[ME.vai_tro]||'')+(ME.id_shop?' · '+esc(shopName(ME.id_shop)):'')+'</small>';
  var m=$('#main');if(S.tab==='nhap'){if(!$('#nhap'))m.innerHTML=vNhap(),nhapInit();return}
  m.innerHTML=S.tab==='tq'?vTQ():vList();bindList()}
@@ -387,7 +389,7 @@ function kind(t){var b=bo(t),n=function(L){return L.filter(function(r){return r.
  var sb=n([/BIEN\s*NHAN/,/DAT\s*TRUOC/,/DICH\s*VU\s*TIEM/,/TEN\s*SAN\s*PHAM/,/PHI\s*QUAN\s*LY/,/TONG\s*TIEN/,/TIEN\s*DAT\s*COC/]),
   sd=n([/KHACH\s*MUA/,/KHACH\s*TIEM/,/LOAI\s*DON/,/LCV/,/TCQG/,/NGUON\s*DON/,/KENH\s*BAN/,/PHUONG\s*THUC/,/CHI\s*TIET\s*DON/,/\bL\s?P\s*\d{5,}/,/\bVX\s*[A-Z]{2,4}\b/]);
  return sd>sb?'d':'b'}
-function vNhap(){return '<div id="nhap"><div class="card"><h2>Nhập cọc</h2><div class="muted small">Quét <b>ảnh 1 (Biên nhận đặt trước)</b> và <b>ảnh 2 (Chi tiết đơn hàng trên app LC)</b>. Máy đọc chữ ngay trên điện thoại, <b>ảnh không gửi đi và không lưu</b>. Không quét được thì nhập tay. <span style="opacity:.6">(bản 04/12-e)</span></div>'+
+function vNhap(){return '<div id="nhap"><div class="card"><h2>Nhập cọc</h2><div class="muted small">Quét <b>ảnh 1 (Biên nhận đặt trước)</b> và <b>ảnh 2 (Chi tiết đơn hàng trên app LC)</b>. Máy đọc chữ ngay trên điện thoại, <b>ảnh không gửi đi và không lưu</b>. Không quét được thì nhập tay. <span style="opacity:.6">(bản 04/12-f)</span></div>'+
  '<div class="scan" style="margin-top:10px"><label>📷 Chụp ảnh<small>bằng camera</small><input type="file" accept="image/*" capture="environment" id="cam"></label><label>🖼 Chọn ảnh<small>ảnh chụp / ảnh màn hình</small><input type="file" accept="image/*" id="gal"></label></div>'+
  '<div class="row" style="margin-top:8px"><button class="btn w" id="tay">✍ Nhập tay (không quét)</button></div><div id="msgs"></div></div><div id="out"></div></div>'}
 function warm(){if(worker||WP||navigator.connection&&navigator.connection.saveData)return;setTimeout(function(){if(!worker&&!WP)getWorker(function(){}).catch(function(){})},800)}
