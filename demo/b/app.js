@@ -339,19 +339,18 @@ var ASM = (function () {
 
   /* ---------- khung ---------- */
   /* Data Cọc (04/12): nhóm riêng, mỗi mục mở đúng phần trong trang coc/ */
-  var COC = [['tq', 'Tổng quan cọc KV19', 'chart'], ['ds', 'Kho cọc toàn KV', 'list']];
-  function cocA(x) { return '<a class="nav cocnav" href="coc/?v=0412e#' + x[0] + '">' + ic(x[2]) + x[1] + '</a>' }
+  var COC = [['tq', 'Tổng quan cọc KV19', 'chart', 'TQ cọc'], ['ds', 'Kho cọc toàn KV', 'list', 'Kho cọc']];
+  function cocA(x, a) { return '<button class="nav ' + (S.page === 'coc_' + x[0] ? 'on' : '') + '" ' + (a || 'data-p') + '="coc_' + x[0] + '">' + ic(x[2]) + x[1] + '</button>' }
   function shell() {
     function b(x) { return '<button class="nav ' + (S.page === x[0] ? 'on' : '') + '" data-p="' + x[0] + '">' + ic(x[2]) + x[1] + '</button>' }
-    $('#side').innerHTML = '<div class="brand">' + LOGO + '</div><div class="grp">Điều phối</div>' + NAV.slice(0, 3).map(b).join('') + '<div class="grp">Data Cọc</div>' + COC.map(cocA).join('') + '<div class="grp">Dữ liệu</div>' + NAV.slice(3, 5).map(b).join('') + '<div class="grp">Nhân sự &amp; nội dung</div>' + NAV.slice(5, 8).map(b).join('') + '<div class="grp">Hệ thống</div>' + NAV.slice(8).map(b).join('') +
+    $('#side').innerHTML = '<div class="brand">' + LOGO + '</div><div class="grp">Điều phối</div>' + NAV.slice(0, 3).map(b).join('') + '<div class="grp">Data Cọc</div>' + COC.map(function (x) { return cocA(x) }).join('') + '<div class="grp">Dữ liệu</div>' + NAV.slice(3, 5).map(b).join('') + '<div class="grp">Nhân sự &amp; nội dung</div>' + NAV.slice(5, 8).map(b).join('') + '<div class="grp">Hệ thống</div>' + NAV.slice(8).map(b).join('') +
       '<div class="grp">Công cụ</div><button class="nav" id="lkside">' + ic('book') + 'Từ điển vaccine</button><div class="me"><div class="ava">' + esc(ini(ME.ho_ten)) + '</div><div><b>' + esc(ME.ho_ten) + '</b><small>ASM · Giám đốc kinh doanh KV</small></div></div><div class="vx" style="padding:8px 4px 0;font-size:11px">' + BRAND.line() + '</div>';
-    var mob = NAV.filter(function (x) { return MOBILE.indexOf(x[0]) >= 0 }), inMore = MOBILE.indexOf(S.page) < 0;
-    $('#tabs').style.setProperty('--n', mob.length + 2);
-    $('#tabs').innerHTML = mob.map(function (x) { return '<button class="tab ' + (S.page === x[0] ? 'on' : '') + '" data-p="' + x[0] + '">' + ic(x[2]) + x[1].replace('Nhân sự & tài khoản', 'Nhân sự').replace('Phân công Data', 'Phân công') + '</button>' }).join('') + '<button class="tab" id="tcoc" aria-label="Data Cọc">' + ic('scan') + 'Cọc</button><button class="tab ' + (inMore ? 'on' : '') + '" id="tmore">' + ic('more') + 'Thêm</button>';
+    var mob = NAV.filter(function (x) { return MOBILE.indexOf(x[0]) >= 0 }), inMore = MOBILE.indexOf(S.page) < 0 && !/^coc_/.test(S.page);
+    $('#tabs').style.setProperty('--n', mob.length + 1 + COC.length);
+    $('#tabs').innerHTML = mob.map(function (x) { return '<button class="tab ' + (S.page === x[0] ? 'on' : '') + '" data-p="' + x[0] + '">' + ic(x[2]) + x[1].replace('Nhân sự & tài khoản', 'Nhân sự').replace('Phân công Data', 'Phân công') + '</button>' }).join('') + COC.map(function (x) { return '<button class="tab ' + (S.page === 'coc_' + x[0] ? 'on' : '') + '" data-p="coc_' + x[0] + '">' + ic(x[2]) + x[3] + '</button>' }).join('') + '<button class="tab ' + (inMore ? 'on' : '') + '" id="tmore">' + ic('more') + 'Thêm</button>';
     document.querySelectorAll('[data-p]').forEach(function (e) { e.onclick = function () { S.page = e.dataset.p; ST.pg = 1; ST.sel = {}; render() } });
-    var tc = $('#tcoc'); if (tc) tc.onclick = function () { if (window.cocSheet) window.cocSheet() };
     var tm = $('#tmore'); if (tm) tm.onclick = function () {
-      var d = document.createElement('div'); d.className = 'modal'; d.innerHTML = '<div class="card" style="width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))"><h2 style="font-size:17px;margin:2px 4px 8px">Tất cả mục</h2>' + NAV.map(function (x) { return '<button class="nav ' + (S.page === x[0] ? 'on' : '') + '" data-mp="' + x[0] + '">' + ic(x[2]) + x[1] + '</button>' }).join('') + '<h2 style="font-size:15px;margin:12px 4px 6px">Data Cọc</h2>' + COC.map(cocA).join('') + '</div>';
+      var d = document.createElement('div'); d.className = 'modal'; d.innerHTML = '<div class="card" style="width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))"><h2 style="font-size:17px;margin:2px 4px 8px">Tất cả mục</h2>' + NAV.map(function (x) { return '<button class="nav ' + (S.page === x[0] ? 'on' : '') + '" data-mp="' + x[0] + '">' + ic(x[2]) + x[1] + '</button>' }).join('') + '<h2 style="font-size:15px;margin:12px 4px 6px">Data Cọc</h2>' + COC.map(function (x) { return cocA(x, 'data-mp') }).join('') + '</div>';
       document.body.appendChild(d); d.onclick = function (e) { if (e.target === d) d.remove() };
       [].slice.call(d.querySelectorAll('[data-mp]')).forEach(function (b) { b.onclick = function () { S.page = b.dataset.mp; ST.pg = 1; ST.sel = {}; d.remove(); render() } })
     }
@@ -802,7 +801,7 @@ var ASM = (function () {
 
   /* ---------- vẽ và gắn sự kiện ---------- */
   function render() {
-    document.body.setAttribute('data-role', 'asm'); shell(); var m = $('#main'), p = S.page; m.innerHTML = ({ a_tq: pgTq, a_kho: pgKho, a_pc: pgPc, a_nap: pgNap, a_bc: pgBc, acc: pgAcc }[p] || X.pages[p] || pgTq)(); stick(m); fitChart();
+    document.body.setAttribute('data-role', 'asm'); shell(); var m = $('#main'), p = S.page; if (/^coc_/.test(p) && window.cocShow) { cocShow(m, p.slice(4)); return } m.innerHTML = ({ a_tq: pgTq, a_kho: pgKho, a_pc: pgPc, a_nap: pgNap, a_bc: pgBc, acc: pgAcc }[p] || X.pages[p] || pgTq)(); stick(m); fitChart();
     var x, on = function (sel, ev, fn) { var el = $(sel); if (el) el[ev] = function (e) { return fn.call(el, el, e) } };
     document.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { S.page = b.dataset.go; render() } });
     on('#fshop', 'onchange', function (x) { ST.shop = x.value; ST.dtPg = 1; render() });
