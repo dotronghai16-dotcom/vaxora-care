@@ -493,7 +493,7 @@ function qPair(items){var bs=items.filter(function(x){return x.k==='b'}),ds=item
 function qDups(){var c={};Q.list.forEach(function(o){var n=nd(o.vals.don);if(n)c[n]=(c[n]||0)+1});return c}
 function qWarn(o,dups){var w=[];if(o.note)w.push(o.note);if(!o.b)w.push('Thiếu biên nhận (ảnh 1): chưa có vaccine.');if(!o.d)w.push('Thiếu chi tiết đơn (ảnh 2): chưa có SĐT.');
  var du=o.b&&o.b.data.duoi,s=o.d&&o.d.data.sdt;if(du&&s&&s.slice(-du.length)!==du)w.push('SĐT ảnh 2 không khớp đuôi '+du+' trên biên nhận.');
- if(o.b&&o.d&&!du)w.push('Biên nhận chưa đọc được đuôi SĐT nên chưa đối chiếu được SĐT.');if(o.b&&o.b.bad)w.push('Có vaccine máy chưa đọc chắc tên.');var n=nd(o.vals.don);if(n&&dups[n]>1)w.push('Trùng số đơn với phiếu khác trong đợt này.');return w}
+ if(o.b&&o.d&&!du&&!o.okPhone)w.push('Máy chưa đối chiếu được SĐT vì biên nhận không đọc được mấy số cuối. Xem SĐT ở trên đã đúng chưa, đúng thì bấm “✓ SĐT đúng”.');if(o.b&&o.b.bad)w.push('Có vaccine máy chưa đọc chắc tên.');var n=nd(o.vals.don);if(n&&dups[n]>1)w.push('Trùng số đơn với phiếu khác trong đợt này.');return w}
 function qReady(o,dups){if(o.state==='saved'||o.state==='saving')return false;if(qWarn(o,dups).length)return false;if(problems(o.vals,o.b&&o.b.data.duoi).length)return false;return o.vals.sp.every(function(x){return group(x.ten)})}
 function batchStart(files){files=files.filter(function(f){return /^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name)});if(!files.length)return;if(Q&&Q.busy)return;
  if(EDIT||R.b||R.d||$('#kh')){setMsg('<div class="err">Đang có một phiếu nhập dở. Lưu xong hoặc bấm “Làm lại từ đầu” rồi hãy chọn cả đợt ảnh.</div>');return}
@@ -512,7 +512,7 @@ function qCard(o,i,dups){var v=o.vals,rd=qReady(o,dups),w=qWarn(o,dups),pr=o.sta
  return '<div class="qc '+cls+'"><div class="qh"><b>Phiếu '+(i+1)+' · '+(v.don?'Đơn '+esc(v.don):'chưa có số đơn')+'</b><span class="qs">'+tag+'</span></div>'+
   '<div class="small">'+esc(v.kh||'(chưa đọc được tên)')+' · '+(v.sdt?esc(v.sdt):'chưa có SĐT')+(v.ngay?' · '+esc(v.ngay):'')+'<br>'+vx+'</div>'+
   (notes.length?'<div class="qw">⚠ '+notes.map(esc).join('<br>⚠ ')+'</div>':'')+
-  (o.state==='saved'||o.state==='saving'?'':'<div class="acts"><button class="btn sm" data-qopen="'+i+'" type="button">Mở để xem / sửa</button></div>')+'</div>'}
+  (o.state==='saved'||o.state==='saving'?'':'<div class="acts"><button class="btn sm" data-qopen="'+i+'" type="button">Mở để xem / sửa</button>'+(o.state!=='err'&&o.b&&o.d&&!o.b.data.duoi&&!o.okPhone&&/^0\d{9}$/.test(v.sdt)?'<button class="btn sm" data-qok="'+i+'" type="button">✓ SĐT đúng</button>':'')+'</div>')+'</div>'}
 function renderQ(){var out=$('#out');if(!out||!Q)return;var dups=qDups(),nR=0,nS=0,nC=0;Q.list.forEach(function(o){if(o.state==='saved')nS++;else if(qReady(o,dups))nR++;else nC++});
  var h='<div class="card"><h2>Kết quả đọc cả đợt</h2><div class="muted small">Đã đọc '+Q.items.length+'/'+Q.n+' ảnh'+(Q.sec!=null?' trong '+Q.sec+' giây':'')+' → <b>'+Q.list.length+' phiếu</b>: '+nS+' đã lưu · '+nR+' sẵn sàng · '+nC+' cần xem. Máy <b>không tự lưu</b> cho tới khi bấm nút lưu bên dưới.</div>';
  if(Q.cut)h+='<div class="note">Chỉ lấy '+QMAX+' ảnh đầu. Phần còn lại chọn lại ở đợt sau.</div>';
@@ -520,7 +520,7 @@ function renderQ(){var out=$('#out');if(!out||!Q)return;var dups=qDups(),nR=0,nS
  h+=Q.list.map(function(o,i){return qCard(o,i,dups)}).join('');
  h+='<div class="foot"><button class="btn" id="qreset" type="button">'+(nS&&!nR&&!nC?'＋ Quét đợt khác':'↺ Làm lại từ đầu')+'</button><button class="btn p w" id="qsave" type="button"'+(nR&&!Q.busy?'':' disabled')+'>Lưu '+nR+' phiếu sẵn sàng</button></div></div>';
  out.innerHTML=h;out.oninput=null;
- out.onclick=function(e){var b=e.target.closest('[data-qopen]');if(b){qOpen(+b.dataset.qopen);return}if(e.target.id==='qsave')qSaveAll();else if(e.target.id==='qreset'){if(Q.list.some(function(o){return o.state!=='saved'})&&!window.confirm('Bỏ cả đợt ảnh đã đọc (chưa lưu hết)?'))return;Q=null;reset()}}}
+ out.onclick=function(e){var k=e.target.closest('[data-qok]');if(k){var q=Q.list[+k.dataset.qok];if(q){q.okPhone=true;renderQ()}return}var b=e.target.closest('[data-qopen]');if(b){qOpen(+b.dataset.qopen);return}if(e.target.id==='qsave')qSaveAll();else if(e.target.id==='qreset'){if(Q.list.some(function(o){return o.state!=='saved'})&&!window.confirm('Bỏ cả đợt ảnh đã đọc (chưa lưu hết)?'))return;Q=null;reset()}}}
 function qOpen(i){var o=Q&&Q.list[i];if(!o||o.state==='saved'||o.state==='saving')return;drop();R={b:o.b?o.b.data:null,d:o.d?o.d.data:null};if(o.b)IMG.b=URL.createObjectURL(o.b.file);if(o.d)IMG.d=URL.createObjectURL(o.d.file);MODE='QUET';EDIT=o;formR();scrollTo(0,0)}
 function qBack(){drop();R={b:null,d:null};EDIT=null;$('#out').innerHTML='';scrollTo(0,0);renderQ()}
 function qSaveAll(){if(!Q||Q.busy)return;var dups=qDups(),todo=Q.list.filter(function(o){return qReady(o,dups)});if(!todo.length)return;Q.busy=true;var i=0,stop=false;
