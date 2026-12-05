@@ -2040,9 +2040,14 @@ var MSG = (function () {
 
   /* ---- Data Cọc (04/12-g): mốc và mẫu mặc định cho tin nhắn cọc. Mẫu trong Thư viện có nhóm COC + cùng bước sẽ đứng trước mẫu mặc định. ---- */
   var STEPS0 = STEPS, STEP_SUB0 = STEP_SUB, STEP_DOT0 = STEP_DOT;
-  var CSTEPS = [['M', 'KH mới'], ['L1', 'Lên lại 1'], ['L2', 'Lên lại 2'], ['L3', 'Lên lại 3']];
-  var CSUB = { M: 'KH mới', L1: 'Lên lại 1', L2: 'Lên lại 2', L3: 'Lên lại 3' }, CDOT = { M: '✦', L1: '1', L2: '2', L3: '3' };
-  /* Giọng theo app cũ "Chăm sóc cọc KV19": hỏi thăm theo mối quan tâm của khách, một việc duy nhất là gửi ngày giờ thuận tiện. Không nhắc tiền cọc, hạn. */
+  var CSTEPS = [['M', 'KH mới'], ['L1', 'Lên lại 1'], ['L2', 'Lên lại 2'], ['L3', 'Lên lại 3'], ['ST', 'Sau tiêm']];
+  var CSUB = { M: 'KH mới', L1: 'Lên lại 1', L2: 'Lên lại 2', L3: 'Lên lại 3', ST: 'Sau tiêm' }, CDOT = { M: '✦', L1: '1', L2: '2', L3: '3', ST: '✚' };
+  /* NGUỒN MẪU (Hải 05/12): mẫu tin cọc lấy từ KHO mẫu đã nạp ở Thư viện, không viết cứng trong app.
+   *  - KH mới / Lên lại 1-3: kho "Mẫu tin chung" (MAU_CHUNG), dòng có Mã tin COC-M, COC-L1, COC-L2, COC-L3 (đuôi tùy ý: COC-L1-02). Cột "Áp dụng cho" ghi đúng vaccine thì dòng đó đứng trước dòng "Tất cả".
+   *    Trong nội dung, dòng [[CUOI]] tách phần đầu và câu kết: nguy cơ + khuyến mãi tự chèn vào giữa hai phần.
+   *  - Sau tiêm: kho "Mẫu CSKH sau tiêm" theo vaccine, giống màn Data.
+   *  - Nguy cơ, đường lây, khuyến mãi: kho Nguy cơ và kho CTKM theo vaccine đang chọn.
+   *  Chưa có dòng COC-* trong kho thì dùng mẫu tạm bên dưới (có nhãn rõ trên màn hình) và hiện nút chép câu lệnh nhờ NotebookLM. */
   var CHAO = 'Em chào {{XUNG_HO}} {{TEN_NGUOI_LH}} ạ 💙\nEm là {{TEN_NV}} – {{TEN_CO_SO}} ạ.\n\n';
   var CTA = 'Nếu {{XUNG_HO}} muốn sắp xếp tiêm, nhắn em ngày giờ thuận tiện, em hỗ trợ đặt lịch cho mình ạ.';
   var CTPL = {
@@ -2051,9 +2056,51 @@ var MSG = (function () {
     L2: { ma: 'COC-L2', tieu_de: 'Lên lại · Mẫu 2 · Ngắn – sát hành động', noi_dung: CHAO + 'Mũi {{VACCINE_COC}} của mình hiện đã có thể sắp xếp tiêm. {{XUNG_HO_HOA}} xem giúp em thời gian nào tiện, em hỗ trợ đặt lịch trước để mình qua Trung tâm thuận tiện hơn ạ.' },
     L3: { ma: 'COC-L3', tieu_de: 'Lên lại · Mẫu 3 · Gợi nhớ lợi ích + CTA', noi_dung: CHAO + 'Em liên hệ lại về mũi {{VACCINE_COC}} mình đang quan tâm ạ.', tail: CTA }
   };
-  /* nguy cơ / đường lây của vaccine đầu tiên trên phiếu: chỉ cho tin KH mới và Lên lại mẫu 3 (có đoạn "lợi ích") */
-  function cocKit() { S.nc = {}; if (S.vac && (S.step === 'M' || S.step === 'L3')) { var P0 = profile(S.vac); if (P0.nc[0]) S.nc[P0.nc[0].id] = 1 } }
-  for (var ck0 in CTPL) { CTPL[ck0].nhom = 'COC'; CTPL[ck0].buoc = ck0; CTPL[ck0].trang_thai = 'DANG_DUNG' }
+  /* mẫu tin cọc trong kho cho 1 loại tin; dòng áp dụng riêng cho vaccine đang chọn đứng trước dòng "Tất cả", dòng của vaccine khác bị loại */
+  function cocKho(step) {
+    var V = S && S.vac, out = [];
+    libRows('MAU_CHUNG').forEach(function (r) {
+      var d = r.d, m = /^\s*COC[-_ ]?(M|L1|L2|L3)(?![A-Za-z0-9])/i.exec(String(d.ma_tin || '')); if (!m || m[1].toUpperCase() !== step) return;
+      var ap = nv(d.ap_dung || ''), gen = !ap.trim() || has(ap, 'tat ca') || has(ap, 'chung'), hit = !gen && !!V && (anyHas(ap, V.phr || []) || anyHas(ap, V.keys || [])); if (!gen && !hit) return;
+      var t = nl(String(d.noi_dung || '').replace(/<br\s*\/?>/gi, '\n')), i = t.indexOf('[[CUOI]]');
+      out.push({ ma: String(d.ma_tin).trim(), tieu_de: d.ten_ngan || String(d.ma_tin).trim(), noi_dung: i >= 0 ? t.slice(0, i).trim() : t, tail: i >= 0 ? t.slice(i + 8).trim() : '', src: 'KHO', sc: hit ? 0 : 1, ord: Number(d.thu_tu) || r.stt })
+    });
+    return out.sort(function (a, b) { return a.sc - b.sc || a.ord - b.ord })
+  }
+  function cocTplForStep(step) { var k = cocKho(step); return k.length ? k : (CTPL[step] ? [CTPL[step]] : []) }
+  function cocFind(ma) { var a = []; ['M', 'L1', 'L2', 'L3'].forEach(function (s) { a = a.concat(cocKho(s)) }); return a.filter(function (x) { return x.ma === ma })[0] || CTPL[String(ma).replace('COC-', '')] }
+  /* chọn tự động theo vaccine + loại tin: nguy cơ/đường lây và khuyến mãi của ĐÚNG vaccine. Mở màn: chỉ nguy cơ đầu tiên. Khi nhân viên chọn vaccine: đủ nguy cơ + khuyến mãi (như màn Data). Lên lại 1-2 giữ ngắn, không tự thêm. */
+  function cocKit() {
+    S.nc = {}; S.km = {}; S.pk = null; S.st = null; S.purpose = S.step === 'ST' ? 'ST' : 'TV'; var V = S.vac; if (!V) return; var P = profile(V);
+    if (S.step === 'ST') { var s0 = P.st[0] || P.stGen[0]; if (s0) S.st = pickK(s0); return }
+    if ((S.step === 'M' || S.step === 'L3') && !(S.pq && /-TC(?![A-Za-z0-9])/i.test(S.pq.ma))) { if (S.vacPicked) { P.nc.forEach(function (r) { S.nc[r.id] = 1 }); P.km.forEach(function (g) { S.km[g.nhom] = 1 }) } else if (P.nc[0]) S.nc[P.nc[0].id] = 1 }
+  }
+  /* chọn vaccine thì loại tin gợi ý theo đúng vaccine đó (MOI / KH cũ = KH mới, LEN_LAI = Lên lại theo lần xử lý) và mẫu chọn lại theo vaccine */
+  function cocSync(V) {
+    if (!S || !S.coc || !V) return;
+    if (S.stepAuto && V.cocRaw && S.coc.vst[V.cocRaw] && S.step !== 'ST') S.step = S.coc.vst[V.cocRaw];
+    S.pq = pickQT(tplForStep(S.step)[0]); S.t.coc.step = S.step
+  }
+  /* kho vừa tải xong: nếu đang dùng mẫu tạm mà kho đã có thì đổi sang mẫu kho (khi nhân viên chưa sửa tay) */
+  function cocRepick() { if (!S || !S.coc || !S.pq || !S.pq.fb || S.text !== S.base) return; var L = tplForStep(S.step); if (L[0] && !L[0].fb) { S.pq = pickQT(L[0]); S.base = compose(); S.text = S.base } }
+  function nblPrompt() {
+    return 'Hãy lập bảng "Mẫu tin chung" để nạp vào app Vaxora: tin nhắn Zalo/SMS cho khách ĐÃ ĐẶT CỌC vaccine tại Trung tâm tiêm chủng Long Châu. Chỉ dùng thông tin có trong tài liệu nguồn, không bịa.\n\n' +
+      'CỘT (đúng thứ tự, mỗi mẫu một dòng): Mã tin | Tên ngắn | Chủ đề | Áp dụng cho | Nội dung | Thứ tự\n' +
+      '- Chủ đề: luôn ghi "Cọc".\n' +
+      '- Mã tin: COC-M (KH mới, lần đầu đặt cọc vaccine này: gửi thông tin vaccine khách đang quan tâm); COC-L1 (KH cũ lên lại, Mẫu 1 tự nhiên – quan tâm nhu cầu, hỏi nhẹ đã sắp xếp được thời gian tiêm chưa); COC-L2 (Mẫu 2 ngắn – sát hành động, mời gửi thời gian để đặt lịch trước); COC-L3 (Mẫu 3 gợi nhớ lợi ích + lời mời đặt lịch). Mỗi loại viết 2-3 phương án, đánh mã COC-M-01, COC-M-02, COC-L1-01…\n' +
+      '- Áp dụng cho: ghi "Tất cả" nếu dùng chung mọi vaccine; nếu viết riêng cho 1 vaccine thì ghi tên vaccine đó (ví dụ Qdenga, Influvac, Shingrix).\n' +
+      '- Thứ tự: số 1, 2, 3 trong từng loại.\n\n' +
+      'GIỌNG VĂN: mềm mại, tự nhiên như nhân viên hỏi thăm theo mối quan tâm của khách. Mở đầu "Em chào {{XUNG_HO}} {{TEN_NGUOI_LH}} ạ 💙", rồi "Em là {{TEN_NV}} – {{TEN_CO_SO}} ạ.". Chỉ nhờ một việc: khách gửi ngày giờ thuận tiện để em hỗ trợ đặt lịch. TUYỆT ĐỐI KHÔNG viết: giữ chỗ, hiệu lực đến ngày, hạn cọc, số tiền cọc.\n' +
+      'BIẾN được dùng (giữ nguyên dấu {{ }}): {{XUNG_HO}}, {{XUNG_HO_HOA}}, {{TEN_NGUOI_LH}}, {{TEN_NV}}, {{TEN_CO_SO}}, {{VACCINE_COC}} (tên vaccine đang nói tới). Không viết sẵn SĐT, địa chỉ, tên người (app tự chèn chữ ký).\n' +
+      'KHÔNG viết đoạn nguy cơ, đường lây, khuyến mãi: app tự chèn từ kho Nguy cơ và kho CTKM theo đúng vaccine. Nếu muốn có câu kết đứng SAU phần tự chèn đó, viết một dòng [[CUOI]] rồi câu kết.\n' +
+      'Xuất dạng bảng để dán vào Excel.'
+  }
+  function copyNbl() {
+    var t = nblPrompt(), ok = function () { toast('Đã chép câu lệnh. Gửi ASM để nhờ NotebookLM tổng hợp, rồi nạp vào Thư viện (Mẫu tin chung).') };
+    var fb = function (x) { var a = document.createElement('textarea'); a.value = x; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy') } catch (e) { } a.remove(); ok() };
+    try { navigator.clipboard.writeText(t).then(ok, function () { fb(t) }) } catch (e) { fb(t) }
+  }
+  for (var ck0 in CTPL) { CTPL[ck0].buoc = ck0; CTPL[ck0].fb = true; CTPL[ck0].src = 'APP' }
   /* vaccine trên phiếu cọc -> đối tượng vaccine của màn soạn tin (khớp phác đồ theo tên thương mại, rồi bảng giá, không khớp thì giữ tên trên phiếu) */
   function cocVacs() {
     var out = [], seen = {};
@@ -2065,6 +2112,7 @@ var MSG = (function () {
         if (!V) { var g = bgIndex().g.filter(function (x) { return (x.brands || []).some(function (b) { return brandKey(b) === k }) })[0]; if (g) V = mkVbg(g) }
       } catch (e) { V = null }
       if (!V) V = { id: 'coc:' + k, name: nm, phr: phrasesOf(nm), keys: [k], groups: [], from: 'COC' };
+      V.cocRaw = nm; V.cocName = nm.split(' - ')[0].trim();
       if (!seen[V.id]) { seen[V.id] = 1; out.push(V) }
     });
     return out
@@ -2099,8 +2147,8 @@ var MSG = (function () {
   }
   function preview(text) { return fill(text, { XUNG_HO: 'mẹ', XUNG_HO_HOA: 'Mẹ', TEN_NGUOI_LH: 'Lan', TEN_BE: 'An', TUOI: '3 tháng tuổi', TEN_NV: 'Hiền', SDT_NV: '0900 000 222', TEN_VACCINE: 'Phế cầu', TEN_CO_SO: 'Shop mẫu', DIA_CHI: 'Địa chỉ Shop mẫu', GIO_MO_CUA: '7:30–21:00', HOTLINE: '0900 000 111' }) }
   function activeTpl() { return (D.tpl || []).filter(function (x) { return x.trang_thai === 'DANG_DUNG' }) }
-  function tplById(ma) { return (D.tpl || []).filter(function (x) { return x.ma === ma })[0] || (S && S.coc ? CTPL[String(ma).replace('COC-', '')] : undefined) }
-  function tplForStep(step) { if (S && S.coc) return activeTpl().filter(function (x) { return x.nhom === 'COC' && x.buoc === step }).concat(CTPL[step] ? [CTPL[step]] : []); return activeTpl().filter(function (x) { return x.nhom === 'KH_MOI' && x.buoc === step }) }
+  function tplById(ma) { return (D.tpl || []).filter(function (x) { return x.ma === ma })[0] || (S && S.coc ? cocFind(ma) : undefined) }
+  function tplForStep(step) { if (S && S.coc) return cocTplForStep(step); return activeTpl().filter(function (x) { return x.nhom === 'KH_MOI' && x.buoc === step }) }
   /* PHÁC ĐỒ TỪ EXCEL (khu PHAC_DO): khi đã nạp và duyệt thì THAY phác đồ mẫu nhập tay. Mỗi nhóm vaccine chuẩn (6 trong 1, Phế cầu, Rota…) là một mục; nhóm "đến tuổi" khi có ÍT NHẤT MỘT dòng vaccine
    * thuộc nhóm có tuổi bắt đầu ≤ tuổi bé ≤ tuổi kết thúc (để trống = không giới hạn). Nhóm trong PD_OFF (hoặc ô "Tự gợi ý theo tuổi" = Không) không tự gợi ý nhưng vẫn tra cứu và chọn tay được. */
   var PD_OFF = ['dai', 'uon van', 'thuong han', 'ta', 'zona', 'rsv', 'khac'], PDG = { k: '', v: [] };
@@ -2156,7 +2204,7 @@ var MSG = (function () {
       var by = {}; a.forEach(function (r) { (by[r.loai] = by[r.loai] || []).push({ id: r.id, stt: r.stt, d: r.data || {} }) }); LIB.rows = by; LIB.at = Date.now(); LIB.loading = false; LIB.err = null; PC = {}; afterLib()
     }, function (e) { LIB.loading = false; LIB.err = e || {}; afterLib() })
   }
-  function afterLib() { if (S && host) { autoVac(); draw(true) } if (lkHost) lkDraw(); var c = LIB.cbs.splice(0); c.forEach(function (f) { try { f() } catch (e) { } }) }
+  function afterLib() { if (S && host) { cocRepick(); autoVac(); draw(true) } if (lkHost) lkDraw(); var c = LIB.cbs.splice(0); c.forEach(function (f) { try { f() } catch (e) { } }) }
   function ensureLib(cb) { if (cb) LIB.cbs.push(cb); loadLib(); if (LIB.rows && !LIB.loading) { var c = LIB.cbs.splice(0); c.forEach(function (f) { try { f() } catch (e) { } }) } }
   function isBau(loai, d) {
     if (!AN_BAU) return false; var f = loai === 'MAU_TUOI' ? (d.nhom_tuoi || '') + ' ' + (d.buoc || '') : loai === 'MAU_CHUNG' ? (d.chu_de || '') + ' ' + (d.ap_dung || '') + ' ' + (d.ten_ngan || '') : loai === 'MAU_CHU_DE' ? (d.chu_de || '') + ' ' + (d.nhom_ap_dung || '') : loai === 'MAU_SAU_TIEM' ? (d.ten_mau || '') : '';
@@ -2235,11 +2283,11 @@ var MSG = (function () {
     else { var p = String(d.ten_mau || '').split(/\s+-\s+/), lt = /^([A-Z])\.\s*/.exec(p.slice(2).join(' - ')); o.ma = p[0] || 'ST-' + r.stt; o.role = ''; o.vac = (p[1] && !/^tat ca/.test(fk(p[1]))) ? p[1] : ''; o.aud = ''; o.audFit = ''; o.letter = lt ? lt[1] : ''; o.group = (p.slice(2).join(' - ') || 'Sau tiêm').replace(/^[A-Z]\.\s*/, ''); o.ten = o.vac ? shortName(o.vac) + ' · ' + o.ma : o.group + ' · ' + o.ma; o.topic = '' }
     o.fit = audFit(o.audFit, custDays(cust())); return o
   }
-  function itemsOf(tab) { var cfg = TABS.filter(function (t) { return t[0] === tab })[0]; return cfg ? libRows(cfg[2]).map(function (r) { return mkItem(tab, cfg[2], r) }) : [] }
+  function itemsOf(tab) { var cfg = TABS.filter(function (t) { return t[0] === tab })[0]; return cfg ? libRows(cfg[2]).filter(function (r) { return (S && S.coc) || !(cfg[2] === 'MAU_CHUNG' && /^\s*COC[-_ ]/i.test(String((r.d || {}).ma_tin || ''))) }).map(function (r) { return mkItem(tab, cfg[2], r) }) : [] }
   function tabName(tab) { var cfg = TABS.filter(function (t) { return t[0] === tab })[0]; return cfg ? cfg[1] : '' }
   function findItem(key) { var i = key.indexOf(':'), tab = key.slice(0, i), id = Number(key.slice(i + 1)); return itemsOf(tab).filter(function (o) { return o.id === id })[0] }
   function khoCount() { return TABS.reduce(function (n, t) { return n + libRows(t[2]).length }, 0) }
-  function pickQT(tp) { return tp ? { src: 'QT', ma: tp.ma, ten: tp.tieu_de, text: tp.noi_dung, tail: tp.tail, tag: 'Mẫu quy trình', role: '', fit: '' } : null }
+  function pickQT(tp) { return tp ? { src: 'QT', ma: tp.ma, ten: tp.tieu_de, text: tp.noi_dung, tail: tp.tail, fb: !!tp.fb, tag: tp.fb ? 'Mẫu tạm của app · kho chưa có' : tp.src === 'KHO' ? 'Kho mẫu chung' : 'Mẫu quy trình', role: '', fit: '' } : null }
   function pickK(o) { return { src: 'KHO', ma: o.ma, ten: o.ten, text: o.text, tag: tabName(o.tab), role: o.role, fit: o.fit, aud: o.aud, key: o.key } }
 
   /* ---------- CTKM hiện hành (kho CTKM, còn hạn theo ngày) và Nguy cơ ---------- */
@@ -2295,9 +2343,9 @@ var MSG = (function () {
   }
   function openCoc(o) {
     if (!o || !o.ma_coc) return; if (host) close();
-    var step = CTPL[o.step] ? o.step : 'C1';
+    var step = o.step && CSUB[o.step] ? o.step : 'M';
     PHL.VACCINE_COC = 'Vaccine trên phiếu cọc';
-    S = { t: { ma_luot: 'COC:' + o.ma_coc, ma_khach: 'COC:' + o.ma_coc, d_giao: new Date(), coc: { step: step } }, ci: 0, coc: { ma: o.ma_coc, link: { ho_ten: o.ten_kh || '', quan_he: '', sdt: o.sdt || '', ma_nlh: '' }, cus: { ho_ten: o.ten_tiem || o.ten_kh || '', ngay_sinh: o.ngay_sinh || null }, vars: o.vars || {}, nhan: o.nhan || 0, cnt: o.cnt || '', ai: o.ai || '', names: [].slice.call(o.vaccines || []), onSent: o.onSent }, mode: 'QT', step: step, pq: null, vac: null, purpose: 'TV', pk: null, st: null, km: {}, nc: {}, sig: true, dc: false, xh: '', fv: {}, view: 'main', pt: 'CD', pg: '', pq2: '', lim: 40, pm: true, pctx: 'tv', cf: '', cm: true, nq: '', vq: '', img: {}, iq: '', it: '', text: '', base: '', sending: false, snap: null, dirty: false };
+    S = { t: { ma_luot: 'COC:' + o.ma_coc, ma_khach: 'COC:' + o.ma_coc, d_giao: new Date(), coc: { step: step } }, ci: 0, coc: { ma: o.ma_coc, link: { ho_ten: o.ten_kh || '', quan_he: '', sdt: o.sdt || '', ma_nlh: '' }, cus: { ho_ten: o.ten_tiem || o.ten_kh || '', ngay_sinh: o.ngay_sinh || null }, vars: o.vars || {}, nhan: o.nhan || 0, cnt: o.cnt || '', ai: o.ai || '', names: [].slice.call(o.vaccines || []), vst: o.vst || {}, onSent: o.onSent }, mode: 'QT', step: step, stepAuto: true, vacPicked: false, pq: null, vac: null, purpose: 'TV', pk: null, st: null, km: {}, nc: {}, sig: true, dc: false, xh: '', fv: {}, view: 'main', pt: 'CD', pg: '', pq2: '', lim: 40, pm: true, pctx: 'tv', cf: '', cm: true, nq: '', vq: '', img: {}, iq: '', it: '', text: '', base: '', sending: false, snap: null, dirty: false };
     S.pq = pickQT(tplForStep(step)[0]);
     lkLock(true); host = document.createElement('div'); host.className = 'modal mm first'; host.onclick = function (e) { if (e.target === host) close() }; document.body.appendChild(host);
     document.addEventListener('keydown', onKey); setTimeout(function () { if (host) host.classList.remove('first') }, 450);
@@ -2307,13 +2355,13 @@ var MSG = (function () {
   function autoVac() {
     if (!S || S.vacAuto || S.vac || S.mode !== 'QT' || !LIB.rows || S.text !== S.base) return; S.vacAuto = true;
     var due = dueVacs(), dd = custDays(cust()); if (dd != null && dd > 60) { var nl = due.filter(function (v) { return nv(v.name).trim() !== 'lao' }); if (nl.length) due = nl }   /* Lao tiêm lúc sơ sinh: bé trên 2 tháng thì không tự chọn */
-    if (!due.length) return; var V = reg(due[0]); S.vac = V; S.purpose = 'TV'; applyKit(); S.km = {}; var k = Object.keys(S.nc); S.nc = {}; if (S.coc) cocKit(); else if (k[0]) S.nc[k[0]] = 1;
+    if (!due.length) return; var V = reg(due[0]); S.vac = V; S.purpose = 'TV'; if (S.coc) { cocSync(V); cocKit() } else { applyKit(); S.km = {}; var k = Object.keys(S.nc); S.nc = {}; if (k[0]) S.nc[k[0]] = 1 }
     S.base = compose(); S.text = S.base
   }
   function close() { document.removeEventListener('keydown', onKey); if (host) { host.remove(); lkLock(false) } host = null; S = null; if (window.__afterMsg) { var f = window.__afterMsg; window.__afterMsg = null; setTimeout(f, 250) } }
   function link() { if (S.coc) return S.coc.link; return (D.links[S.t.ma_khach] || [])[S.ci] || {} }
   function cust() { if (S && S.coc) return S.coc.cus; return D.cus[S && S.t ? S.t.ma_khach : ''] || {} }
-  function cxS() { var e = {}; if (S.coc) for (var k0 in S.coc.vars) e[k0] = S.coc.vars[k0]; for (var k in S.fv) e[k] = S.fv[k]; if (S.vac) e.TEN_VACCINE = S.vac.name; return ctx(cust(), link(), S.xh, e) }
+  function cxS() { var e = {}; if (S.coc) for (var k0 in S.coc.vars) e[k0] = S.coc.vars[k0]; if (S.coc) { var cn = S.vac ? (S.vac.cocName || shortName(S.vac.name)) : S.coc.vars.VACCINE_COC; if (cn) { e.VACCINE_COC = cn; e.TEN_VACCINE = cn } } for (var k in S.fv) e[k] = S.fv[k]; if (S.vac && !S.coc) e.TEN_VACCINE = S.vac.name; return ctx(cust(), link(), S.xh, e) }
   function sigText(cx) { if (S && S.coc) return '📞 Em ' + given(ME.ho_ten) + (cx.SDT_NV ? ': ' + cx.SDT_NV : '') + (cx.DIA_CHI ? '\n📍 ' + cx.DIA_CHI : ''); return 'Người chăm sóc: ' + strip(ME.ho_ten) + ' · ' + cx.TEN_CO_SO + (cx.SDT_NV ? '\nSĐT/Zalo: ' + cx.SDT_NV : '') }
   function sigNeeded(txt) { var d = String(ME.sdt || ''); return !(d && txt.replace(/\D/g, '').indexOf(d) >= 0) }
   function compose() {
@@ -2333,7 +2381,7 @@ var MSG = (function () {
       if (!S.km[g.nhom]) return; var tn = fk(g.title), host = -1; if (tn.length >= 8) for (var i = 0; i < nBase; i++) if (fk(parts[i]).indexOf(tn) >= 0) { host = i; break }
       if (host >= 0) parts[host] = parts[host] + '\n' + ctkmLines(g); else parts.push(ctkmText(g))
     });
-    if (S.coc && S.pq && S.pq.tail) parts.push(f(S.pq.tail));
+    if (S.coc && S.mode === 'QT' && S.pq && S.pq.tail) parts.push(f(S.pq.tail));
     if (S.dc) parts.push('Địa chỉ: ' + cx.DIA_CHI + (cx.GIO_MO_CUA ? '. Giờ mở cửa: ' + cx.GIO_MO_CUA : '') + (cx.HOTLINE ? '. Hotline: ' + cx.HOTLINE : '') + '.');
     var txt = parts.join('\n\n'); if (S.sig && sigNeeded(txt)) txt = (txt ? txt + '\n\n' : '') + sigText(cx); return txt
   }
@@ -2361,7 +2409,7 @@ var MSG = (function () {
     var km = profile(V).km[0]; if (km) { var tt = oneLine(km.title), m2 = tt.slice(1).indexOf(tt.slice(0, 6)); if (m2 > 10) tt = tt.slice(0, m2 + 1).trim() + ' (và các gói khác)'; if (tt.length <= 80) parts.push('Ưu đãi: ' + tt) }
     parts.push('{{XUNG_HO_HOA}} cần em tư vấn thêm thì nhắn lại em nhé ạ.'); return parts
   }
-  function canCompact() { return !!(S && S.mode === 'KHO' && S.vac && S.purpose !== 'ST') }
+  function canCompact() { return !!(S && !S.coc && S.mode === 'KHO' && S.vac && S.purpose !== 'ST') }
   function toggleCompact() { if (!guard()) return; S.compact = !S.compact; regen() }
   function openFull() {
     if (!host || !S || host.querySelector('.mfull')) return; var len = S.text.length, segs = Math.ceil(len / 67), d = document.createElement('div'); d.className = 'mfull';
@@ -2372,15 +2420,15 @@ var MSG = (function () {
   function regen() { S.base = compose(); S.text = S.base; draw() }
   /* chọn tự động theo vaccine + mục đích: tư vấn, nguy cơ, CTKM (hoặc sau tiêm) của ĐÚNG vaccine đó */
   function applyKit() {
-    S.km = {}; S.nc = {}; S.pk = null; S.st = null; if (S.coc) { cocKit(); return } var V = S.vac; if (!V) return; var P = profile(V);
+    S.km = {}; S.nc = {}; S.pk = null; S.st = null; if (S.coc && S.mode !== 'KHO') { cocKit(); return } var V = S.vac; if (!V) return; var P = profile(V);
     if (S.purpose === 'ST') { var s = P.st[0] || P.stGen[0]; if (s) S.st = pickK(s); return }
     if (S.mode === 'KHO' && P.tv[0]) S.pk = pickK(P.tv[0]);
     P.nc.forEach(function (r) { S.nc[r.id] = 1 }); P.km.forEach(function (g) { S.km[g.nhom] = 1 })
   }
-  function setVaccine(V) { if (!guard()) return; S.vac = V; if (!V) S.compact = false; S.purpose = 'TV'; S.view = 'main'; applyKit(); regen() }
+  function setVaccine(V) { if (!guard()) return; S.vac = V; if (S.coc) { S.vacPicked = !!V; cocSync(V) } if (!V) S.compact = false; S.purpose = 'TV'; S.view = 'main'; applyKit(); regen() }
   function setMode(m) {
     if (m === S.mode) return; if (!guard()) return; S.mode = m;
-    if (m === 'KHO') { loadLib(); if (S.vac && S.purpose === 'TV' && !S.pk) { var P = profile(S.vac); if (P.tv[0]) S.pk = pickK(P.tv[0]) } } else { S.pk = null; if (!S.pq) S.pq = pickQT(tplForStep(S.step)[0]) }
+    if (m === 'KHO') { loadLib(); if (S.coc) { S.purpose = 'TV'; applyKit() } if (S.vac && S.purpose === 'TV' && !S.pk) { var P = profile(S.vac); if (P.tv[0]) S.pk = pickK(P.tv[0]) } } else { S.pk = null; if (!S.pq) S.pq = pickQT(tplForStep(S.step)[0]); if (S.coc) cocKit() }
     regen()
   }
   function lenInfo(n) { return { txt: n + ' ký tự' + (n > LONG ? ' · SMS ≈ ' + Math.ceil(n / 67) + ' tin' : ''), cls: n > MAXLEN ? 'over' : n > LONG ? 'longw' : '' } }
@@ -2400,15 +2448,16 @@ var MSG = (function () {
   function qtBlock() {
     var STEPS = S.coc ? CSTEPS : STEPS0, STEP_SUB = S.coc ? CSUB : STEP_SUB0, STEP_DOT = S.coc ? CDOT : STEP_DOT0;
     var now = stepNow(S.t), L = tplForStep(S.step), sel = S.pq && S.pq.ma, alts = L.filter(function (x) { return x.ma !== sel }), cx = cxS();
-    var h = '<section><div class="mh">' + (S.coc ? 'Loại tin · mẫu' : 'Mốc chăm sóc') + '</div><div class="stp">' + STEPS.map(function (s) { var k = s[0]; return '<button class="' + (S.step === k ? 'on' : '') + '" data-s="' + k + '" aria-pressed="' + (S.step === k) + '"><i>' + (k === 'TRE' ? ic('clock') : STEP_DOT[k]) + (k === now ? '<u class="sg" title="Gợi ý"></u>' : '') + '</i><span>' + STEP_SUB[k] + '</span></button>' }).join('') + '</div><div class="mnote"><u class="sg2"></u><span>' + (S.coc ? 'Cọc mới gửi thông tin vắc xin. Cọc lên lại có 3 mẫu như app Chăm sóc cọc, chọn tay được.' : 'Gợi ý theo số ngày kể từ khi giao. Chọn tay "Trễ lịch" khi khách đã lỡ mũi.') + '</span></div></section>';
-    h += '<section><div class="mh">Mẫu quy trình</div>' + (S.pq ? tcard(S.pq, null) : '<div class="mwarn"><b>Chưa có mẫu cho mốc này.</b> Chuyển sang "Theo vaccine" hoặc tự viết bên dưới.</div>');
+    var h = '<section><div class="mh">' + (S.coc ? 'Loại tin · mẫu' : 'Mốc chăm sóc') + '</div><div class="stp">' + STEPS.map(function (s) { var k = s[0]; return '<button class="' + (S.step === k ? 'on' : '') + '" data-s="' + k + '" aria-pressed="' + (S.step === k) + '"><i>' + (k === 'TRE' ? ic('clock') : STEP_DOT[k]) + (k === now ? '<u class="sg" title="Gợi ý"></u>' : '') + '</i><span>' + STEP_SUB[k] + '</span></button>' }).join('') + '</div><div class="mnote"><u class="sg2"></u><span>' + (S.coc ? 'Chọn loại tin: KH mới, Lên lại 1-3 (theo app Chăm sóc cọc) hoặc Sau tiêm. Mẫu lấy từ kho đã nạp; đổi vaccine thì tên vaccine, nguy cơ, khuyến mãi đổi theo.' : 'Gợi ý theo số ngày kể từ khi giao. Chọn tay "Trễ lịch" khi khách đã lỡ mũi.') + '</span></div></section>';
+    var emp = S.coc && S.step === 'ST' ? (S.st ? tcard(S.st, null) : '<div class="mwarn">' + (S.vac ? '<b>Kho Sau tiêm chưa có mẫu riêng cho ' + esc(S.vac.cocName || S.vac.name) + '.</b>' : '<b>Chọn vaccine ở mục bên dưới</b> để lấy tin chăm sóc sau tiêm đúng vaccine từ kho.') + '</div>') : '<div class="mwarn"><b>Chưa có mẫu cho mốc này.</b> Chuyển sang "Theo vaccine" hoặc tự viết bên dưới.</div>';
+    h += '<section><div class="mh">' + (S.coc ? 'Mẫu tin cọc' : 'Mẫu quy trình') + '</div>' + (S.pq ? tcard(S.pq, null) : emp) + (S.coc && S.pq && S.pq.fb ? '<div class="mwarn" style="margin-top:8px"><b>Kho chưa có mẫu cọc cho loại tin này,</b> đang dùng mẫu tạm của app. <button class="mlink" id="nbl">Chép câu lệnh nhờ NotebookLM</button></div>' : '');
     if (alts.length) h += '<div class="mh mh2">Mẫu khác cùng mốc</div><div class="mlist">' + alts.slice(0, 3).map(function (a) { return '<button class="mrow" data-t="' + esc(a.ma) + '"><div><b>' + esc(a.tieu_de) + '</b><span>' + esc(fill(a.noi_dung, cx).replace(/\s+/g, ' ').slice(0, 100)) + '</span></div>' + ic('chev') + '</button>' }).join('') + '</div>';
     return h + '</section>' + vacChips()
   }
   /* QT: dải chọn vaccine gọn (tùy chọn) */
   function vacChips() {
     if (LIB.loading && !LIB.rows) return ''; var due = dueVacs(); if (S.vac && !due.some(function (v) { return v.id === S.vac.id })) due = due.concat([S.vac]);
-    return '<section><div class="mh">Gắn vaccine · tự điền nguy cơ, khuyến mãi (tùy chọn)</div><div class="mchips vch">' + due.map(function (v) { reg(v); return '<button class="' + (S.vac && S.vac.id === v.id ? 'on' : '') + '" data-vac="' + esc(v.id) + '">' + esc(v.name) + '</button>' }).join('') + '<button id="vmore">Vaccine khác…</button></div>' + (S.vac ? '<div class="mnote"><span>Đang gắn ' + esc(S.vac.name) + '.</span><button class="mlink" id="vlook">Xem hồ sơ vaccine</button></div>' : '<div class="mnote"><span>' + (S.coc ? 'Vaccine trên phiếu cọc. Muốn thêm khuyến mãi thì bật ở mục bên dưới.' : 'Chọn vaccine bé đã đến tuổi theo phác đồ: app tự thêm nguy cơ và khuyến mãi đúng vaccine đó.') + '</span></div>') + '</section>'
+    return '<section><div class="mh">Gắn vaccine · tự điền nguy cơ, khuyến mãi (tùy chọn)</div><div class="mchips vch">' + due.map(function (v) { reg(v); return '<button class="' + (S.vac && S.vac.id === v.id ? 'on' : '') + '" data-vac="' + esc(v.id) + '">' + esc(v.name) + '</button>' }).join('') + '<button id="vmore">Vaccine khác…</button></div>' + (S.vac ? '<div class="mnote"><span>Đang gắn ' + esc(S.vac.name) + '.</span><button class="mlink" id="vlook">Xem hồ sơ vaccine</button></div>' : '<div class="mnote"><span>' + (S.coc ? 'Chọn vaccine trên phiếu: tên vaccine, nguy cơ, đường lây, khuyến mãi đổi theo. Chạm lại để bỏ chọn (tin nói chung cả phiếu).' : 'Chọn vaccine bé đã đến tuổi theo phác đồ: app tự thêm nguy cơ và khuyến mãi đúng vaccine đó.') + '</span></div>') + '</section>'
   }
   function vacCard(V, dim) {
     reg(V); var P = profile(V), sel = S.vac && S.vac.id === V.id, z = function (n, t) { return '<span class="mp ' + (n ? 'gr' : 'zero') + '">' + t + ' ' + (n || 'chưa có') + '</span>' };
@@ -2443,7 +2492,7 @@ var MSG = (function () {
     rows += kitRow('shield', 'nc', 'Nguy cơ & đường lây', ncSub, nc > 0, !!(V && P.nc.length) || nc > 0, V && !P.nc.length && !nc);
     var km = nSel(S.km), kmSub = km ? km + ' nhóm ưu đãi đã chọn' + (V && P.km.length ? ' · ' + nm : '') : V ? (P.km.length ? P.km.length + ' nhóm ưu đãi còn hiệu lực cho ' + nm : 'Chưa có khuyến mãi còn hiệu lực cho ' + nm) : ctkmGroups().length + ' nhóm ưu đãi còn hiệu lực · chạm để chọn';
     rows += kitRow('gift', 'km', 'Khuyến mãi', kmSub, km > 0, !!(V && P.km.length) || km > 0, V && !P.km.length && !km);
-    if (S.mode === 'KHO') rows += kitRow('chat', 'st', 'CSKH sau tiêm', S.st ? esc(S.st.ten) : V ? (P.st.length ? P.st.length + ' mẫu riêng cho ' + nm : 'Chưa có mẫu riêng · dùng tin chung sau tiêm') : 'Chọn vaccine ở trên để tự điền', !!S.st, !!V || !!S.st);
+    if (S.mode === 'KHO' || (S.coc && S.step === 'ST')) rows += kitRow('chat', 'st', 'CSKH sau tiêm', S.st ? esc(S.st.ten) : V ? (P.st.length ? P.st.length + ' mẫu riêng cho ' + nm : 'Chưa có mẫu riêng · dùng tin chung sau tiêm') : 'Chọn vaccine ở trên để tự điền', !!S.st, !!V || !!S.st);
     var noPhone = !ME.sdt;
     rows += kitRow('user', 'sig', 'Chữ ký người chăm sóc', S.sig ? (noPhone ? 'Chưa có SĐT của anh/chị: tin sẽ thiếu số liên hệ' : esc(strip(ME.ho_ten)) + ' · ' + esc(cx.TEN_CO_SO) + ' · ' + esc(cx.SDT_NV)) : 'Đang tắt: tin không có tên nhân viên, Shop, SĐT', S.sig, true, S.sig && noPhone);
     if (noPhone) rows += '<div class="sdtbox"><input id="mysdt" type="tel" inputmode="tel" placeholder="Nhập SĐT của anh/chị, ví dụ 0912345678" autocomplete="tel" aria-label="SĐT của anh/chị"><button class="abt p" id="sdtsave" style="min-height:44px;flex:none;padding:0 16px"><b>Lưu SĐT</b></button></div>';
@@ -2477,14 +2526,14 @@ var MSG = (function () {
     q('#mx').onclick = close;
     all('[data-mode]').forEach(function (b) { b.onclick = function () { setMode(b.dataset.mode) } });
     all('[data-ci]').forEach(function (b) { b.onclick = function () { if (!guard()) return; S.ci = Number(b.dataset.ci); regen() } });
-    all('.stp [data-s]').forEach(function (b) { b.onclick = function () { if (!guard()) return; S.step = b.dataset.s; S.pq = pickQT(tplForStep(S.step)[0]); if (S.coc) cocKit(); regen() } });
+    all('.stp [data-s]').forEach(function (b) { b.onclick = function () { if (!guard()) return; S.step = b.dataset.s; S.pq = pickQT(tplForStep(S.step)[0]); if (S.coc) { S.stepAuto = false; cocKit() } regen() } });
     all('.mrow[data-t]').forEach(function (b) { b.onclick = function () { if (!guard()) return; S.pq = pickQT(tplById(b.dataset.t)); regen() } });
     all('[data-vac]').forEach(function (b) { b.onclick = function () { var V = VM[b.dataset.vac]; if (!V) return; if (S.vac && S.vac.id === V.id && b.closest('.vch')) { if (!guard()) return; S.vac = null; applyKit(); regen(); return } setVaccine(V) } });
     var vm = q('#vmore'); if (vm) vm.onclick = function () { S.vq = ''; S.view = 'vac'; draw() };
     var vl = q('#vlook'); if (vl) vl.onclick = function () { lookup({ q: S.vac.name }) }; var vc = q('#vchg'); if (vc) vc.onclick = function () { if (!guard()) return; S.vac = null; applyKit(); regen() };
     all('[data-pur]').forEach(function (b) { b.onclick = function () { if (S.purpose === b.dataset.pur || !guard()) return; S.purpose = b.dataset.pur; applyKit(); regen() } });
     var chg = q('#chg'); if (chg) chg.onclick = function () { openPick('tv') }; var bro = q('#bro'); if (bro) bro.onclick = function () { S.pm = false; openPick('tv') };
-    var lr = q('#lretry'); if (lr) lr.onclick = function () { loadLib(true); draw(true) };
+    var nb = q('#nbl'); if (nb) nb.onclick = copyNbl; var lr = q('#lretry'); if (lr) lr.onclick = function () { loadLib(true); draw(true) };
     var tx = q('#tx'); tx.oninput = function () { S.text = tx.value; var ed = S.text !== S.base, bd = q('#bd'), over = S.text.length > MAXLEN; bd.className = 'badge ' + (ed ? 'b-ed' : 'b-ok'); bd.textContent = ed ? 'Đã sửa tay' : 'Đúng theo mẫu'; var cc = q('#cc'); var li = lenInfo(S.text.length); cc.textContent = li.txt; cc.className = li.cls; var can = !!S.text.trim() && !over; all('[data-go]').forEach(function (g) { g.disabled = !can }) };
     q('#rs').onclick = function () { S.text = S.base; draw(true) };
     var mf = q('#mfull'); if (mf) mf.onclick = openFull; var cp = q('#cmp'); if (cp) cp.onclick = toggleCompact;
