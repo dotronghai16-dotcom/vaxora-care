@@ -426,7 +426,7 @@ function cocItems(){if(ME.vai_tro==='ASM')return [['tq','Tổng quan cọc KV19'
 function cocA(x){return '<button class="nav '+(S.page==='coc_'+x[0]?'on':'')+'" data-p="coc_'+x[0]+'">'+ic(x[2])+x[1]+'</button>'}
 function cocT(x){return '<button class="tab '+(S.page==='coc_'+x[0]?'on':'')+'" data-p="coc_'+x[0]+'">'+ic(x[2])+x[3]+'</button>'}
 /* Data Cọc hiện ngay trong màn hình chính (khung nhúng trang coc/, ẩn đầu trang và hàng tab của trang đó) */
-function cocShow(m,t){var f=m.querySelector('iframe.cocf');if(f&&f.dataset.coc!==t){f.dataset.coc=t;try{f.contentWindow.location.hash=t}catch(_){f=null}}if(!f){window.scrollTo(0,0);m.innerHTML='<iframe class="cocf" data-coc="'+t+'" title="Data Cọc" src="coc/?v=0512b&embed=1#'+t+'"></iframe>'}cocFit()}
+function cocShow(m,t){var f=m.querySelector('iframe.cocf');if(f&&f.dataset.coc!==t){f.dataset.coc=t;try{f.contentWindow.location.hash=t}catch(_){f=null}}if(!f){window.scrollTo(0,0);m.innerHTML='<iframe class="cocf" data-coc="'+t+'" title="Data Cọc" src="coc/?v=0512c&embed=1#'+t+'"></iframe>'}cocFit()}
 function cocFit(){var f=document.querySelector('iframe.cocf');if(!f)return;var tb=$('#tabs'),r=tb&&!tb.hidden?tb.getBoundingClientRect():null,bot=r&&r.height&&r.top>innerHeight/2?innerHeight-r.top:0;f.style.height=Math.max(320,innerHeight-f.getBoundingClientRect().top-bot-8)+'px'}
 addEventListener('resize',cocFit);
 addEventListener('message',function(e){if(e.origin!==location.origin||!e.data||!e.data.cocTab||!ME)return;var f=document.querySelector('iframe.cocf');if(!f||f.contentWindow!==e.source)return;var t=String(e.data.cocTab);if(!/^(my|nhap|ds|tq)$/.test(t)||S.page==='coc_'+t)return;f.dataset.coc=t;S.page='coc_'+t;render()});
