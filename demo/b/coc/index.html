@@ -225,9 +225,10 @@ function msgText(c){var v=(D.vx[c.ma_coc]||[]).map(function(x){return x.ten}).jo
 function pMSG(){try{return window.parent!==window&&parent.MSG&&parent.MSG.openCoc?parent.MSG:null}catch(_){return null}}
 var CSTEP={M:'KH mới',L1:'Lên lại · Mẫu 1',L2:'Lên lại · Mẫu 2',L3:'Lên lại · Mẫu 3'};
 function cocStep(c,i){return c.phan_loai==='LEN_LAI'?'L'+Math.min(3,i.lan+1):'M'}
+function vstOf(c,i){var o={};(D.vx[c.ma_coc]||[]).forEach(function(v){o[v.ten]=v.phan_loai==='LEN_LAI'?'L'+Math.min(3,i.lan+1):'M'});return o}
 function soanCoc(c){var M=pMSG();if(!c)return;if(!M){toast('Không mở được màn soạn tin, tải lại trang rồi thử lại.',0,1);return}
  var i=info(c),r=curRound(c),mx=cfg('max_vong',3),vs=(D.vx[c.ma_coc]||[]).map(function(v){return v.ten}),ai=c.ten_tiem&&c.ten_tiem!==c.ten_kh?c.ten_tiem:'';
- M.openCoc({ma_coc:c.ma_coc,ten_kh:c.ten_kh,ten_tiem:c.ten_tiem||'',ngay_sinh:c.ngay_sinh||null,sdt:D.sdt[c.ma_coc]||'',vaccines:vs,step:cocStep(c,i),nhan:r.nhan?1:0,cnt:'Lần '+(i.lan+1)+'/'+mx+' · '+(r.nhan?'đã nhắn':'chưa nhắn'),ai:ai,
+ M.openCoc({ma_coc:c.ma_coc,ten_kh:c.ten_kh,ten_tiem:c.ten_tiem||'',ngay_sinh:c.ngay_sinh||null,sdt:D.sdt[c.ma_coc]||'',vaccines:vs,vst:vstOf(c,i),step:cocStep(c,i),nhan:r.nhan?1:0,cnt:'Lần '+(i.lan+1)+'/'+mx+' · '+(r.nhan?'đã nhắn':'chưa nhắn'),ai:ai,
   vars:{VACCINE_COC:vs.map(function(n){return String(n).split(' - ')[0].trim()}).join(', ')},
   onSent:function(kind){tap(c.ma_coc,kind)}})}
 function detail(c){var i=info(c),me=mine(c),sdt=D.sdt[c.ma_coc],tel=sdt||'',canDo=me&&i.mo,r=curRound(c),mx=cfg('max_vong',3);
@@ -399,7 +400,7 @@ function kind(t){var b=bo(t),n=function(L){return L.filter(function(r){return r.
  var sb=n([/BIEN\s*NHAN/,/DAT\s*TRUOC/,/DICH\s*VU\s*TIEM/,/TEN\s*SAN\s*PHAM/,/PHI\s*QUAN\s*LY/,/TONG\s*TIEN/,/TIEN\s*DAT\s*COC/]),
   sd=n([/KHACH\s*MUA/,/KHACH\s*TIEM/,/LOAI\s*DON/,/LCV/,/TCQG/,/NGUON\s*DON/,/KENH\s*BAN/,/PHUONG\s*THUC/,/CHI\s*TIET\s*DON/,/\bL\s?P\s*\d{5,}/,/\bVX\s*[A-Z]{2,4}\b/]);
  return sd>sb?'d':'b'}
-function vNhap(){return '<div id="nhap"><div class="card"><h2>Nhập cọc</h2><div class="muted small">Quét <b>ảnh 1 (Biên nhận đặt trước)</b> và <b>ảnh 2 (Chi tiết đơn hàng trên app LC)</b>. Máy đọc chữ ngay trên điện thoại, <b>ảnh không gửi đi và không lưu</b>. Không quét được thì nhập tay. <span style="opacity:.6">(bản 04/12-i)</span></div>'+
+function vNhap(){return '<div id="nhap"><div class="card"><h2>Nhập cọc</h2><div class="muted small">Quét <b>ảnh 1 (Biên nhận đặt trước)</b> và <b>ảnh 2 (Chi tiết đơn hàng trên app LC)</b>. Máy đọc chữ ngay trên điện thoại, <b>ảnh không gửi đi và không lưu</b>. Không quét được thì nhập tay. <span style="opacity:.6">(bản 05/12-a)</span></div>'+
  '<div class="scan" style="margin-top:10px"><label>📷 Chụp ảnh<small>bằng camera</small><input type="file" accept="image/*" capture="environment" id="cam"></label><label>🖼 Chọn ảnh<small>ảnh chụp / ảnh màn hình</small><input type="file" accept="image/*" id="gal"></label></div>'+
  '<div class="row" style="margin-top:8px"><button class="btn w" id="tay">✍ Nhập tay (không quét)</button></div><div id="msgs"></div></div><div id="out"></div></div>'}
 function warm(){if(worker||WP||navigator.connection&&navigator.connection.saveData)return;setTimeout(function(){if(!worker&&!WP)getWorker(function(){}).catch(function(){})},800)}
