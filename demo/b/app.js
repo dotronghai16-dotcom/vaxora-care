@@ -1726,18 +1726,18 @@ var ASMIMG = (function () {
   ];
   var CF_FLAGS = [['mien_nhan', 'Miễn nhắn'], ['ghi_chu_bb', 'Bắt buộc ghi chú'], ['can_hen', 'Cần ngày hẹn'], ['can_vaccine', 'Cần vaccine'], ['can_ngay_tiem', 'Cần ngày tiêm'], ['can_noi_tiem', 'Cần nơi tiêm'], ['can_ly_do', 'Cần lý do']];
   var CF_GRP = { chua: 'Chưa liên lạc được', duoc: 'Đã liên lạc được', cuoi: 'Kết thúc lượt' };
-  /* THÔNG TIN TRUNG TÂM: địa chỉ, điểm nhận diện, hotline, giờ mở cửa, link bản đồ của từng Shop. Dùng xuyên suốt mọi loại tin vaccine (biến {{DIA_CHI}}, {{HOTLINE}}, {{GIO_MO_CUA}}, {{LINK_GOOGLE_MAPS}}). Chỉ ASM sửa (hàm u_asm_shop_info_save, SQL 027). */
+  /* THÔNG TIN TRUNG TÂM (tối đa 2): tên, địa chỉ, điểm nhận diện, hotline bác sĩ, giờ mở cửa, link Google Maps, nội dung cố định. Cấu hình MỘT lần, mọi nhà thuốc vệ tinh dùng chung; NV chọn hoặc dùng mặc định. Chỉ ASM sửa (hàm u_asm_tt_save, SQL 027). */
   function ttCard() {
-    var L = U.shops(), has27 = L.some(function (s) { return 'ban_do' in s });
-    var h = '<div class="card"><h2>Thông tin trung tâm</h2><div class="meta" style="margin-bottom:8px">Nhập một lần, app tự điền vào mọi tin nhắn vaccine (tin Data, tin cọc, tin sau tiêm). Shop nào để trống thì dùng dòng "TT-TRUNGTAM" trong Thư viện (nếu có).</div>';
-    if (!has27) return h + '<div class="meta" style="color:var(--bad,#b42318)">Chưa bật tính năng này trên máy chủ (cần chạy SQL 027). Trong lúc chờ, dùng dòng TT-TRUNGTAM trong Thư viện.</div></div>';
-    h += '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>Dùng chung cho tất cả Shop</b><div class="meta">Hotline và giờ mở cửa thường giống nhau. Bấm áp dụng sẽ GHI ĐÈ hotline và giờ của mọi Shop đang hoạt động.</div>' +
-      '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px"><input id="tt-all-hl" placeholder="Hotline (ví dụ 1800 6928)" maxlength="40" style="flex:1;min-width:160px"><input id="tt-all-gio" placeholder="Giờ mở cửa (ví dụ 7h30 - 18h)" maxlength="60" style="flex:1;min-width:160px"><button class="btn b2" id="tt-all">Áp dụng cho tất cả Shop</button></div></div>';
-    L.forEach(function (s) {
-      var f = function (k, ph, n) { return '<input class="tt-f" data-tt="' + k + '" placeholder="' + ph + '" maxlength="' + n + '" value="' + esc(s[k] || '') + '" style="width:100%;margin:3px 0">' };
-      h += '<details class="tt-s" data-ma="' + esc(s.ma_shop) + '" style="padding:8px 0;border-bottom:1px solid var(--line)"><summary><b>' + esc(s.ma_shop) + '</b> · ' + esc(String(s.ten_shop || '').replace(/\s*\([^)]*\)/g, '').trim()) + ' ' + (s.dia_chi && s.hotline ? '<span class="meta">✓ đã nhập</span>' : '<span class="meta">chưa đủ</span>') + '</summary>' +
-        f('dia_chi', 'Địa chỉ', 200) + f('diem_nhan_dien', 'Điểm nhận diện (ví dụ: đối diện cổng chợ…)', 200) + f('hotline', 'Hotline', 40) + f('gio_mo_cua', 'Giờ mở cửa', 60) + f('ban_do', 'Link Google Maps (https://…)', 300) +
-        '<button class="btn b1 tt-save" style="margin-top:4px">Lưu Shop này</button></details>'
+    var T = window.VXTT, st = T && T.st, h = '<div class="card tt-card"><h2>Thông tin trung tâm (dùng chung toàn hệ thống)</h2><div class="meta" style="margin-bottom:8px">Nhập một lần cho tối đa 2 trung tâm. Mọi tin nhắn vaccine (Data, cọc, sau tiêm) của tất cả nhà thuốc tự lấy thông tin này. Nhân viên chọn trung tâm khi soạn tin, hoặc dùng trung tâm mặc định.</div>';
+    if (!T) return h + '<div class="meta">Chưa tải được.</div></div>';
+    if (!st.rows) { T.load(false, function () { if (document.querySelector('.tt-card')) render() }); return h + '<div class="meta">Đang tải…</div></div>' }
+    if (st.err) return h + '<div class="meta" style="color:var(--bad,#b42318)">Chưa bật tính năng này trên máy chủ (cần chạy SQL 027). Trong lúc chờ, dùng dòng TT-TRUNGTAM trong Thư viện.</div></div>';
+    var f = function (r, k, ph, n) { return '<input class="tt-f" data-tt="' + k + '" placeholder="' + ph + '" maxlength="' + n + '" value="' + esc(r[k] || '') + '" style="width:100%;margin:3px 0">' };
+    st.rows.forEach(function (r, i) {
+      h += '<div class="tt-s" data-ma="' + esc(r.ma) + '" style="padding:10px 0;border-top:1px solid var(--line)"><b>Trung tâm ' + (i + 1) + '</b> ' + (r.dang_dung ? '<span class="meta">đang dùng' + (r.mac_dinh ? ' · mặc định' : '') + '</span>' : '<span class="meta">chưa dùng</span>') +
+        f(r, 'ten', 'Tên trung tâm (ví dụ: Trung tâm tiêm chủng Long Châu …)', 120) + f(r, 'dia_chi', 'Địa chỉ', 200) + f(r, 'diem_nhan_dien', 'Điểm nhận diện (ví dụ: đối diện cổng chợ…)', 200) + f(r, 'hotline_bs', 'Hotline bác sĩ', 40) + f(r, 'gio_mo_cua', 'Giờ mở cửa', 60) + f(r, 'ban_do', 'Link Google Maps (https://…)', 300) +
+        '<textarea class="tt-f" data-tt="noi_dung_co_dinh" placeholder="Nội dung cố định về trung tâm (nếu có), tự chèn vào tin khi bật Địa chỉ trung tâm hoặc dùng biến THONG_TIN_TRUNG_TAM" maxlength="1000" style="width:100%;min-height:70px;margin:3px 0">' + esc(r.noi_dung_co_dinh || '') + '</textarea>' +
+        '<div class="row" style="gap:14px;flex-wrap:wrap;align-items:center;margin-top:4px"><label class="meta"><input type="checkbox" class="tt-dd"' + (r.dang_dung ? ' checked' : '') + '> Đang dùng</label><label class="meta"><input type="checkbox" class="tt-md"' + (r.mac_dinh ? ' checked' : '') + '> Mặc định</label><button class="btn b1 tt-save">Lưu trung tâm này</button></div></div>'
     });
     return h + '</div>'
   }
@@ -1764,19 +1764,14 @@ var ASMIMG = (function () {
       b.onclick = function () {
         var box = b.closest('.tt-s'), g = function (k) { return box.querySelector('.tt-f[data-tt="' + k + '"]').value.trim() }, mp = g('ban_do');
         if (mp && !/^https:\/\//i.test(mp)) { toast('Link bản đồ phải bắt đầu bằng https://', 0, 1); return }
+        var dd = box.querySelector('.tt-dd').checked, md = box.querySelector('.tt-md').checked;
+        if (dd && !g('ten') && !g('dia_chi')) { toast('Trung tâm đang dùng cần có tên hoặc địa chỉ.', 0, 1); return }
+        if (md && !dd) { toast('Trung tâm mặc định phải đang dùng.', 0, 1); return }
         b.disabled = true;
-        rpc('u_asm_shop_info_save', { p_ma_shop: box.getAttribute('data-ma'), p_dia_chi: g('dia_chi'), p_diem: g('diem_nhan_dien'), p_hotline: g('hotline'), p_gio: g('gio_mo_cua'), p_ban_do: mp })
-          .then(function () { done('Đã lưu thông tin Shop ' + box.getAttribute('data-ma')) }, function (e) { b.disabled = false; toast((e && e.message) || 'Không lưu được.', 0, 1) })
+        rpc('u_asm_tt_save', { p_ma: box.getAttribute('data-ma'), p_ten: g('ten'), p_dia_chi: g('dia_chi'), p_diem: g('diem_nhan_dien'), p_hotline: g('hotline_bs'), p_gio: g('gio_mo_cua'), p_ban_do: mp, p_noi_dung: g('noi_dung_co_dinh'), p_dang_dung: dd, p_mac_dinh: md })
+          .then(function () { window.VXTT.load(true, function () { toast('Đã lưu thông tin trung tâm'); render() }) }, function (e) { b.disabled = false; toast((e && e.message) || 'Không lưu được.', 0, 1) })
       }
-    });
-    var ab = document.getElementById('tt-all');
-    if (ab) ab.onclick = function () {
-      var hl = document.getElementById('tt-all-hl').value.trim(), gio = document.getElementById('tt-all-gio').value.trim();
-      if (!hl && !gio) { toast('Nhập hotline hoặc giờ mở cửa trước.', 0, 1); return }
-      if (!window.confirm('Ghi đè ' + (hl ? 'hotline' : '') + (hl && gio ? ' và ' : '') + (gio ? 'giờ mở cửa' : '') + ' của TẤT CẢ Shop đang hoạt động?')) return;
-      ab.disabled = true;
-      rpc('u_asm_shop_info_all', { p_hotline: hl, p_gio: gio }).then(function () { done('Đã áp dụng cho tất cả Shop') }, function (e) { ab.disabled = false; toast((e && e.message) || 'Không lưu được.', 0, 1) })
-    }
+    })
   });
   X.binders.push(function () {
     [].forEach.call(document.querySelectorAll('.cf-ns'), function (b) {
@@ -2182,13 +2177,6 @@ var MSG = (function () {
   function shopOf() { return (D.shops && D.shops[ME.id_shop]) || {} }
   /* THÔNG TIN TRUNG TÂM do ASM nạp một lần: dòng kho "Mẫu tin chung" có Mã tin TT-TRUNGTAM (hoặc TT-TRUNG-TAM), Nội dung mỗi dòng dạng "Tên mục: giá trị" (Địa chỉ, Điểm nhận diện, Hotline, Giờ mở cửa, Bản đồ, Tên trung tâm). "Áp dụng cho" = Tất cả, hoặc mã Shop để riêng từng Shop (dòng của Shop mình đứng trước). Giá trị bỏ trống hoặc để trong [ ] thì bỏ qua. */
   var TTRE = /^\s*TT[-_ ]?(TRUNG|TAM)/i;
-  /* thông tin do ASM nhập thẳng trong Cấu hình > Thông tin trung tâm (cột của bảng Shop): ưu tiên hơn dòng kho */
-  function shopTT(sh) {
-    var o = {}; if (!sh) return o;
-    if (sh.dia_chi) o.DIA_CHI = oneLine(sh.dia_chi) + (sh.diem_nhan_dien ? ' (' + oneLine(sh.diem_nhan_dien) + ')' : '');
-    if (sh.hotline) o.HOTLINE = sh.hotline; if (sh.gio_mo_cua) o.GIO_MO_CUA = sh.gio_mo_cua; if (sh.ban_do) o.LINK_GOOGLE_MAPS = sh.ban_do;
-    return o
-  }
   function ttInfo() {
     var sh = shopOf(), code = String(sh.ma_shop || ''), best = null;
     libRows('MAU_CHUNG').forEach(function (r) {
@@ -2212,7 +2200,7 @@ var MSG = (function () {
   function ctx(c, link, xhOverride, extra) {
     var xh = xhOverride || xungOf(link), sh = shopOf(), o = { XUNG_HO: xh, XUNG_HO_HOA: cap(xh), TEN_NGUOI_LH: given(link && link.ho_ten), TEN_BE: given(c && c.ho_ten) || 'bé', TUOI: tuoiTxt(c), TEN_NV: given(ME.ho_ten), SDT_NV: fph(ME.sdt), TEN_CO_SO: strip(sh.ten_shop) || 'Trung tâm tiêm chủng Long Châu', DIA_CHI: oneLine(sh.dia_chi) || oneLine(sh.ten_shop), GIO_MO_CUA: sh.gio_mo_cua || '', HOTLINE: sh.hotline || '', LINK_GOOGLE_MAPS: '' };
     var tt = ttInfo(); for (var k1 in tt) if (tt[k1]) o[k1] = tt[k1];
-    var st = shopTT(sh); for (var k2 in st) if (st[k2]) o[k2] = st[k2];
+    var ct = ctTT(); for (var k2 in ct) if (ct[k2]) o[k2] = ct[k2];
     if (extra) for (var k in extra) if (extra[k] != null && extra[k] !== '') o[k] = extra[k];
     return o
   }
@@ -2268,8 +2256,30 @@ var MSG = (function () {
   }
 
   /* ---------- KHO MẪU EXCEL (lib_rows đang dùng): tải lại nếu quá 30 giây ---------- */
+  /* TRUNG TÂM: tối đa 2 trung tâm, ASM cấu hình MỘT lần (Cấu hình ghi nhận > Thông tin trung tâm). Mọi nhà thuốc vệ tinh dùng chung; NV chọn trung tâm hoặc dùng mặc định. Bảng trung_tam (SQL 027). */
+  var TTC = { rows: null, loading: false, err: null, cbs: [] };
+  function loadTT(force) {
+    if (TTC.loading || (!force && TTC.rows)) return; TTC.loading = true;
+    rest('trung_tam?select=*&order=thu_tu.asc').then(function (a) { TTC.rows = a || []; TTC.err = null; TTC.loading = false; afterTT() }, function (e) { TTC.rows = []; TTC.err = e || {}; TTC.loading = false; afterTT() })
+  }
+  function afterTT() { if (S && host) { if (S.text === S.base) { S.base = compose(); S.text = S.base } draw(true) } var c = TTC.cbs.splice(0); c.forEach(function (f) { try { f() } catch (e) { } }) }
+  window.VXTT = { st: TTC, load: function (force, cb) { if (cb) TTC.cbs.push(cb); if (!TTC.loading && TTC.rows && !force) { var c = TTC.cbs.splice(0); c.forEach(function (f) { try { f() } catch (e) { } }); return } loadTT(force) } };
+  function ttActive() { return (TTC.rows || []).filter(function (r) { return r.dang_dung && (r.ten || r.dia_chi) }) }
+  function ttPick() {
+    var L = ttActive(); if (!L.length) return null; var c = S && S.tt, r = L.filter(function (x) { return x.ma === c })[0];
+    if (!r) { var ls = ''; try { ls = localStorage.getItem('vx_tt') || '' } catch (e) { } r = L.filter(function (x) { return x.ma === ls })[0] || L.filter(function (x) { return x.mac_dinh })[0] || L[0] }
+    return r
+  }
+  function ctTT() {
+    var c = ttPick(), o = {}; if (!c) return o;
+    if (c.ten) o.TEN_CO_SO = oneLine(c.ten);
+    if (c.dia_chi) o.DIA_CHI = oneLine(c.dia_chi) + (c.diem_nhan_dien ? ' (' + oneLine(c.diem_nhan_dien) + ')' : '');
+    if (c.hotline_bs) o.HOTLINE = c.hotline_bs; if (c.gio_mo_cua) o.GIO_MO_CUA = c.gio_mo_cua; if (c.ban_do) o.LINK_GOOGLE_MAPS = c.ban_do; if (c.noi_dung_co_dinh) o.THONG_TIN_TRUNG_TAM = c.noi_dung_co_dinh;
+    return o
+  }
   var LIB = { rows: null, at: 0, loading: false, err: null, cbs: [] };
   function loadLib(force) {
+    loadTT();
     if (LIB.loading || (!force && LIB.rows && Date.now() - LIB.at < 30000)) return; LIB.loading = true;
     rest('lib_rows?select=id,loai,stt,data&trang_thai=eq.DANG_DUNG&loai=in.(' + LIBT.join(',') + ')&order=loai.asc,stt.asc&limit=2000').then(function (a) {
       var by = {}; a.forEach(function (r) { (by[r.loai] = by[r.loai] || []).push({ id: r.id, stt: r.stt, d: r.data || {} }) }); LIB.rows = by; LIB.at = Date.now(); LIB.loading = false; LIB.err = null; PC = {}; afterLib()
@@ -2438,7 +2448,7 @@ var MSG = (function () {
   function compose() { var t = compose0(); return S && S.coc ? cocClean(t) : t }
   /* tin cọc gửi thẳng cho khách: bỏ dòng còn biến thông tin trung tâm chưa có dữ liệu (ASM chưa nạp), và gộp tên trung tâm bị lặp liền nhau */
   function cocClean(t) {
-    var L = String(t).split('\n').filter(function (x) { return !/\{\{(DIA_CHI|HOTLINE|LINK_GOOGLE_MAPS|GIO_MO_CUA|DIEM_NHAN_DIEN)\}\}/.test(x) });
+    var L = String(t).split('\n').filter(function (x) { return !/\{\{(DIA_CHI|HOTLINE|LINK_GOOGLE_MAPS|GIO_MO_CUA|DIEM_NHAN_DIEN|THONG_TIN_TRUNG_TAM)\}\}/.test(x) });
     t = L.join('\n').replace(/(Trung tâm tiêm chủng Long Châu)(\s+Trung tâm tiêm chủng Long Châu)+/gi, '$1').replace(/\n{3,}/g, '\n\n').trim();
     var m = /\n📍 (.+)$/.exec(t); if (m && t.slice(0, m.index).indexOf(m[1]) >= 0) t = t.slice(0, m.index).trim();
     return t
@@ -2447,7 +2457,7 @@ var MSG = (function () {
     var cx = cxS(), parts = [], f = function (t) { return fill(nl(t), cx) };
     if (S.compact && canCompact()) {
       compactParts(S.vac).forEach(function (x) { parts.push(f(x)) });
-      if (S.dc) parts.push('Địa chỉ: ' + cx.DIA_CHI + (cx.HOTLINE ? '. Hotline: ' + cx.HOTLINE : '') + '.');
+      if (S.dc && parts.join('\n').indexOf(cx.DIA_CHI) < 0) parts.push('Địa chỉ: ' + cx.DIA_CHI + (cx.HOTLINE ? '. Hotline: ' + cx.HOTLINE : '') + '.' + (cx.LINK_GOOGLE_MAPS ? '\nBản đồ: ' + cx.LINK_GOOGLE_MAPS : '') + (cx.THONG_TIN_TRUNG_TAM ? '\n' + cx.THONG_TIN_TRUNG_TAM : ''));
       var t2 = parts.join('\n\n'); if (S.sig && sigNeeded(t2)) t2 = t2 + '\n\n' + sigText(cx); return t2
     }
     if (S.mode === 'QT' && S.pq) parts.push(f(S.pq.text));
@@ -2461,7 +2471,7 @@ var MSG = (function () {
       if (host >= 0) parts[host] = parts[host] + '\n' + ctkmLines(g); else parts.push(ctkmText(g))
     });
     if (S.coc && S.mode === 'QT' && S.pq && S.pq.tail) parts.push(f(S.pq.tail));
-    if (S.dc) parts.push('Địa chỉ: ' + cx.DIA_CHI + (cx.GIO_MO_CUA ? '. Giờ mở cửa: ' + cx.GIO_MO_CUA : '') + (cx.HOTLINE ? '. Hotline: ' + cx.HOTLINE : '') + '.');
+    if (S.dc && parts.join('\n').indexOf(cx.DIA_CHI) < 0) parts.push('Địa chỉ: ' + cx.DIA_CHI + (cx.GIO_MO_CUA ? '. Giờ mở cửa: ' + cx.GIO_MO_CUA : '') + (cx.HOTLINE ? '. Hotline: ' + cx.HOTLINE : '') + '.' + (cx.LINK_GOOGLE_MAPS ? '\nBản đồ: ' + cx.LINK_GOOGLE_MAPS : '') + (cx.THONG_TIN_TRUNG_TAM ? '\n' + cx.THONG_TIN_TRUNG_TAM : ''));
     var txt = parts.join('\n\n'); if (S.sig && sigNeeded(txt)) txt = (txt ? txt + '\n\n' : '') + sigText(cx); return txt
   }
 
@@ -2575,7 +2585,9 @@ var MSG = (function () {
     var noPhone = !ME.sdt;
     rows += kitRow('user', 'sig', 'Chữ ký người chăm sóc', S.sig ? (noPhone ? 'Chưa có SĐT của anh/chị: tin sẽ thiếu số liên hệ' : esc(strip(ME.ho_ten)) + ' · ' + esc(cx.TEN_CO_SO) + ' · ' + esc(cx.SDT_NV)) : 'Đang tắt: tin không có tên nhân viên, Shop, SĐT', S.sig, true, S.sig && noPhone);
     if (noPhone) rows += '<div class="sdtbox"><input id="mysdt" type="tel" inputmode="tel" placeholder="Nhập SĐT của anh/chị, ví dụ 0912345678" autocomplete="tel" aria-label="SĐT của anh/chị"><button class="abt p" id="sdtsave" style="min-height:44px;flex:none;padding:0 16px"><b>Lưu SĐT</b></button></div>';
-    rows += '<label class="li"><span class="ico">' + ic('pin') + '</span><span class="lt"><b>Địa chỉ Shop</b><small>' + esc(cx.DIA_CHI) + '</small></span><span class="tg"><input type="checkbox" id="swd" ' + (S.dc ? 'checked' : '') + '><i></i></span></label>';
+    var ttL = ttActive(), ttP = ttPick();
+    if (ttL.length > 1) rows += '<div class="li"><span class="ico">' + ic('pin') + '</span><span class="lt"><b>Trung tâm</b><small>Tên, địa chỉ, hotline, bản đồ trong tin theo trung tâm này</small></span><select id="ttsel" aria-label="Trung tâm">' + ttL.map(function (r) { return '<option value="' + esc(r.ma) + '"' + (ttP && r.ma === ttP.ma ? ' selected' : '') + '>' + esc(r.ten || r.ma) + '</option>' }).join('') + '</select></div>';
+    rows += '<label class="li"><span class="ico">' + ic('pin') + '</span><span class="lt"><b>Địa chỉ trung tâm</b><small>' + esc(cx.DIA_CHI) + '</small></span><span class="tg"><input type="checkbox" id="swd" ' + (S.dc ? 'checked' : '') + '><i></i></span></label>';
     rows += '<div class="li"><span class="ico">' + ic('user') + '</span><span class="lt"><b>Xưng hô</b></span><select id="xh" aria-label="Xưng hô">' + XH.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === S.xh ? ' selected' : '') + '>' + esc(o[1]) + '</option>' }).join('') + '</select></div>';
     return '<section><div class="mh">' + (V ? 'Tự điền theo ' + nm : 'Thêm vào tin') + '</div><div class="ls">' + rows + '</div></section>'
   }
@@ -2619,6 +2631,7 @@ var MSG = (function () {
     /* các dòng tự điền theo vaccine */
     all('[data-kit]').forEach(function (b) { b.onclick = function () { var k = b.dataset.kit; if (k === 'tv') openPick('tv'); else if (k === 'st') openPick('st'); else if (k === 'nc') { S.nq = ''; enterCheck('nc') } else if (k === 'km') { S.cm = !!(S.vac && profile(S.vac).km.length); enterCheck('ctkm') } else if (k === 'sig') { if (!guard()) return; S.sig = !S.sig; regen() } } });
     all('[data-tg]').forEach(function (b) { b.onchange = function () { if (!guard()) { draw(true); return } toggleKit(b.dataset.tg, b.checked); regen() } });
+    var ts = q('#ttsel'); if (ts) ts.onchange = function (e) { if (!guard()) { draw(true); return } S.tt = e.target.value; try { localStorage.setItem('vx_tt', S.tt) } catch (x) { } regen() };
     var sw = q('#swd'); if (sw) sw.onchange = function (e) { if (!guard()) { draw(true); return } S.dc = e.target.checked; regen() };
     q('#xh').onchange = function (e) { if (!guard()) { draw(true); return } S.xh = e.target.value; regen() };
     var sv = q('#sdtsave'); if (sv) sv.onclick = saveMyPhone; var si2 = q('#mysdt'); if (si2) si2.onkeydown = function (e) { if (e.key === 'Enter') saveMyPhone() };
