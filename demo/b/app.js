@@ -1726,8 +1726,24 @@ var ASMIMG = (function () {
   ];
   var CF_FLAGS = [['mien_nhan', 'Miễn nhắn'], ['ghi_chu_bb', 'Bắt buộc ghi chú'], ['can_hen', 'Cần ngày hẹn'], ['can_vaccine', 'Cần vaccine'], ['can_ngay_tiem', 'Cần ngày tiêm'], ['can_noi_tiem', 'Cần nơi tiêm'], ['can_ly_do', 'Cần lý do']];
   var CF_GRP = { chua: 'Chưa liên lạc được', duoc: 'Đã liên lạc được', cuoi: 'Kết thúc lượt' };
+  /* THÔNG TIN TRUNG TÂM: địa chỉ, điểm nhận diện, hotline, giờ mở cửa, link bản đồ của từng Shop. Dùng xuyên suốt mọi loại tin vaccine (biến {{DIA_CHI}}, {{HOTLINE}}, {{GIO_MO_CUA}}, {{LINK_GOOGLE_MAPS}}). Chỉ ASM sửa (hàm u_asm_shop_info_save, SQL 027). */
+  function ttCard() {
+    var L = U.shops(), has27 = L.some(function (s) { return 'ban_do' in s });
+    var h = '<div class="card"><h2>Thông tin trung tâm</h2><div class="meta" style="margin-bottom:8px">Nhập một lần, app tự điền vào mọi tin nhắn vaccine (tin Data, tin cọc, tin sau tiêm). Shop nào để trống thì dùng dòng "TT-TRUNGTAM" trong Thư viện (nếu có).</div>';
+    if (!has27) return h + '<div class="meta" style="color:var(--bad,#b42318)">Chưa bật tính năng này trên máy chủ (cần chạy SQL 027). Trong lúc chờ, dùng dòng TT-TRUNGTAM trong Thư viện.</div></div>';
+    h += '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>Dùng chung cho tất cả Shop</b><div class="meta">Hotline và giờ mở cửa thường giống nhau. Bấm áp dụng sẽ GHI ĐÈ hotline và giờ của mọi Shop đang hoạt động.</div>' +
+      '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px"><input id="tt-all-hl" placeholder="Hotline (ví dụ 1800 6928)" maxlength="40" style="flex:1;min-width:160px"><input id="tt-all-gio" placeholder="Giờ mở cửa (ví dụ 7h30 - 18h)" maxlength="60" style="flex:1;min-width:160px"><button class="btn b2" id="tt-all">Áp dụng cho tất cả Shop</button></div></div>';
+    L.forEach(function (s) {
+      var f = function (k, ph, n) { return '<input class="tt-f" data-tt="' + k + '" placeholder="' + ph + '" maxlength="' + n + '" value="' + esc(s[k] || '') + '" style="width:100%;margin:3px 0">' };
+      h += '<details class="tt-s" data-ma="' + esc(s.ma_shop) + '" style="padding:8px 0;border-bottom:1px solid var(--line)"><summary><b>' + esc(s.ma_shop) + '</b> · ' + esc(String(s.ten_shop || '').replace(/\s*\([^)]*\)/g, '').trim()) + ' ' + (s.dia_chi && s.hotline ? '<span class="meta">✓ đã nhập</span>' : '<span class="meta">chưa đủ</span>') + '</summary>' +
+        f('dia_chi', 'Địa chỉ', 200) + f('diem_nhan_dien', 'Điểm nhận diện (ví dụ: đối diện cổng chợ…)', 200) + f('hotline', 'Hotline', 40) + f('gio_mo_cua', 'Giờ mở cửa', 60) + f('ban_do', 'Link Google Maps (https://…)', 300) +
+        '<button class="btn b1 tt-save" style="margin-top:4px">Lưu Shop này</button></details>'
+    });
+    return h + '</div>'
+  }
   function pgCf() {
     var h = head('Cấu hình ghi nhận', 'Quy tắc khi nhân viên ghi kết quả gọi và nhắn. Thay đổi có hiệu lực ngay cho mọi nhân viên (nhân viên cần tải lại trang).', '');
+    h += ttCard();
     h += '<div class="card"><h2>Quy tắc chung</h2>' + CF_KEYS.map(function (k) {
       return '<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:220px"><b>' + k[1] + '</b><div class="meta">' + k[2] + '</div></div><input type="number" class="cf-n" data-k="' + k[0] + '" min="' + k[3] + '" max="' + k[4] + '" value="' + cfgN(k[0], 0) + '" style="width:90px"><button class="btn b2 cf-ns" data-k="' + k[0] + '">Lưu</button></div>'
     }).join('') + '</div>';
@@ -1743,6 +1759,25 @@ var ASMIMG = (function () {
     return h
   }
   X.pages.a_cf = pgCf;
+  X.binders.push(function () {
+    [].forEach.call(document.querySelectorAll('.tt-save'), function (b) {
+      b.onclick = function () {
+        var box = b.closest('.tt-s'), g = function (k) { return box.querySelector('.tt-f[data-tt="' + k + '"]').value.trim() }, mp = g('ban_do');
+        if (mp && !/^https:\/\//i.test(mp)) { toast('Link bản đồ phải bắt đầu bằng https://', 0, 1); return }
+        b.disabled = true;
+        rpc('u_asm_shop_info_save', { p_ma_shop: box.getAttribute('data-ma'), p_dia_chi: g('dia_chi'), p_diem: g('diem_nhan_dien'), p_hotline: g('hotline'), p_gio: g('gio_mo_cua'), p_ban_do: mp })
+          .then(function () { done('Đã lưu thông tin Shop ' + box.getAttribute('data-ma')) }, function (e) { b.disabled = false; toast((e && e.message) || 'Không lưu được.', 0, 1) })
+      }
+    });
+    var ab = document.getElementById('tt-all');
+    if (ab) ab.onclick = function () {
+      var hl = document.getElementById('tt-all-hl').value.trim(), gio = document.getElementById('tt-all-gio').value.trim();
+      if (!hl && !gio) { toast('Nhập hotline hoặc giờ mở cửa trước.', 0, 1); return }
+      if (!window.confirm('Ghi đè ' + (hl ? 'hotline' : '') + (hl && gio ? ' và ' : '') + (gio ? 'giờ mở cửa' : '') + ' của TẤT CẢ Shop đang hoạt động?')) return;
+      ab.disabled = true;
+      rpc('u_asm_shop_info_all', { p_hotline: hl, p_gio: gio }).then(function () { done('Đã áp dụng cho tất cả Shop') }, function (e) { ab.disabled = false; toast((e && e.message) || 'Không lưu được.', 0, 1) })
+    }
+  });
   X.binders.push(function () {
     [].forEach.call(document.querySelectorAll('.cf-ns'), function (b) {
       b.onclick = function () {
@@ -2147,6 +2182,13 @@ var MSG = (function () {
   function shopOf() { return (D.shops && D.shops[ME.id_shop]) || {} }
   /* THÔNG TIN TRUNG TÂM do ASM nạp một lần: dòng kho "Mẫu tin chung" có Mã tin TT-TRUNGTAM (hoặc TT-TRUNG-TAM), Nội dung mỗi dòng dạng "Tên mục: giá trị" (Địa chỉ, Điểm nhận diện, Hotline, Giờ mở cửa, Bản đồ, Tên trung tâm). "Áp dụng cho" = Tất cả, hoặc mã Shop để riêng từng Shop (dòng của Shop mình đứng trước). Giá trị bỏ trống hoặc để trong [ ] thì bỏ qua. */
   var TTRE = /^\s*TT[-_ ]?(TRUNG|TAM)/i;
+  /* thông tin do ASM nhập thẳng trong Cấu hình > Thông tin trung tâm (cột của bảng Shop): ưu tiên hơn dòng kho */
+  function shopTT(sh) {
+    var o = {}; if (!sh) return o;
+    if (sh.dia_chi) o.DIA_CHI = oneLine(sh.dia_chi) + (sh.diem_nhan_dien ? ' (' + oneLine(sh.diem_nhan_dien) + ')' : '');
+    if (sh.hotline) o.HOTLINE = sh.hotline; if (sh.gio_mo_cua) o.GIO_MO_CUA = sh.gio_mo_cua; if (sh.ban_do) o.LINK_GOOGLE_MAPS = sh.ban_do;
+    return o
+  }
   function ttInfo() {
     var sh = shopOf(), code = String(sh.ma_shop || ''), best = null;
     libRows('MAU_CHUNG').forEach(function (r) {
@@ -2170,6 +2212,7 @@ var MSG = (function () {
   function ctx(c, link, xhOverride, extra) {
     var xh = xhOverride || xungOf(link), sh = shopOf(), o = { XUNG_HO: xh, XUNG_HO_HOA: cap(xh), TEN_NGUOI_LH: given(link && link.ho_ten), TEN_BE: given(c && c.ho_ten) || 'bé', TUOI: tuoiTxt(c), TEN_NV: given(ME.ho_ten), SDT_NV: fph(ME.sdt), TEN_CO_SO: strip(sh.ten_shop) || 'Trung tâm tiêm chủng Long Châu', DIA_CHI: oneLine(sh.dia_chi) || oneLine(sh.ten_shop), GIO_MO_CUA: sh.gio_mo_cua || '', HOTLINE: sh.hotline || '', LINK_GOOGLE_MAPS: '' };
     var tt = ttInfo(); for (var k1 in tt) if (tt[k1]) o[k1] = tt[k1];
+    var st = shopTT(sh); for (var k2 in st) if (st[k2]) o[k2] = st[k2];
     if (extra) for (var k in extra) if (extra[k] != null && extra[k] !== '') o[k] = extra[k];
     return o
   }
