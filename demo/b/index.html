@@ -458,10 +458,14 @@ function today(){var M=D.turns.filter(mine_),ql=ME.vai_tro==='QUAN_LY',now=new D
 var AG_M=[1,3,7],AG_EXP=3;
 function agY(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function agDiff(a,b){return Math.round((Date.parse(String(a).slice(0,10)+'T00:00:00Z')-Date.parse(String(b).slice(0,10)+'T00:00:00Z'))/864e5)}
+/* Bỏ hãng/xuất xứ khỏi tên vaccine ở các dòng Hôm nay (anh Hải 05/12). Chỉ đổi cách HIỂN THỊ, không đổi dữ liệu. Tên đọc từ ảnh có thể còn ký tự lạ: không sửa được ở đây. */
+var VX_NUOC='Hoa Kỳ|Pháp|Mỹ|Hà Lan|Đức|Bỉ|Anh|Nhật Bản|Nhật|Hàn Quốc|Ấn Độ|Thái Lan|Việt Nam|Úc|Ý|Ba Lan|Cuba|Indonesia|Trung Quốc|Singapore|Canada|Thụy Sĩ|Đan Mạch|Hungary|Tây Ban Nha|Thụy Điển|Áo|Nga|Brazil',VX_RE=new RegExp('(?:^|[\\s\\-\\u2013\\u2014\\u00b7.,(])(?:'+VX_NUOC+')\\s*\\)?\\s*$','i');
+function vxClean(t){var s=String(t==null?'':t).trim().split(/\s+[-\u2013\u2014\u00b7.\u2022|]\s+/)[0];for(var i=0;i<2;i++)s=s.replace(VX_RE,'');return s.replace(/[\s\-\u2013\u2014\u00b7.,(]+$/,'').trim()||String(t).trim()}
+function vxAdd(a,t){var n=vxClean(t);if(n&&a.indexOf(n)<0)a.push(n)}
 function cocEnsure(){if(S.cocBusy||!ME)return;S.cocBusy=1;var q=encodeURIComponent(ME.ma_tk);
  Promise.all([rest('coc_phieu?select=ma_coc,ten_kh,ten_tiem,ngay_sinh,ngay_phieu,han,trang_thai,nguoi_nhap,nhap_luc&nguoi_nhap=eq.'+q+'&order=nhap_luc.desc&limit=3000'),rest('coc_ghi?select=ma_coc,vong,ma_kq,thoi_gian,ngay_hen,huy_luc&order=thoi_gian.asc&limit=20000'),rest('coc_vaccine?select=ma_coc,ten&order=stt.asc&limit=20000')]).then(function(a){
   var ph=a[0].filter(function(c){return c.nguoi_nhap===ME.ma_tk}),set={};ph.forEach(function(c){set[c.ma_coc]=c;c.g=[];c.vx=[]});
-  a[1].forEach(function(g){if(set[g.ma_coc]&&!g.huy_luc)set[g.ma_coc].g.push(g)});a[2].forEach(function(v){if(set[v.ma_coc])set[v.ma_coc].vx.push(String(v.ten).split(' - ')[0])});
+  a[1].forEach(function(g){if(set[g.ma_coc]&&!g.huy_luc)set[g.ma_coc].g.push(g)});a[2].forEach(function(v){if(set[v.ma_coc])vxAdd(set[v.ma_coc].vx,v.ten)});
   S.coc=ph;S.cocErr=0;S.cocBusy=0;S.cocAt=Date.now();if(S.page==='today'&&!document.querySelector('.modal'))render()},function(){S.coc=S.coc||[];S.cocErr=1;S.cocBusy=0;S.cocAt=Date.now()})}
 function agData(){var td=agY(new Date()),md=td.slice(5),yr=+td.slice(0,4),o={exp:[],care:[],bd:[]},P=S.coc||[],seen={};
  var bdY=function(s){var m=/^(\d{4})-(\d{2}-\d{2})/.exec(String(s||''));return m&&m[2]===md&&+m[1]>1900&&+m[1]<yr?yr-+m[1]:null};
