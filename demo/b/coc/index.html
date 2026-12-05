@@ -180,12 +180,13 @@ function hay(c){return bo([c.ma_coc,c.ten_kh,c.ten_tiem,c.so_don,c.ma_kh_lcv,D.s
 
 /* ===== Khung ===== */
 function tabs(){var r=ME.vai_tro;return r==='ASM'?[['tq','📊 Tổng quan KV19'],['ds','☰ Danh sách cọc']]:r==='QUAN_LY'?[['my','📋 Cọc của tôi'],['nhap','＋ Nhập cọc'],['ds','☰ Cọc của Shop'],['tq','📊 Tổng quan Shop']]:[['my','📋 Cọc của tôi'],['nhap','＋ Nhập cọc']]}
-function render(){var T=tabs();if(!S.tab){var hh=location.hash.slice(1);S.tab=T.some(function(t){return t[0]===hh})?hh:T[0][0];if(S.tab==='ds')S.f='all'}
+function render(){var T=tabs();if(!S.tab){var hp=location.hash.slice(1).split(':'),hh=hp[0];if(/^DC-\w+$/.test(hp[1]||''))S.goMa=hp[1];S.tab=T.some(function(t){return t[0]===hh})?hh:T[0][0];if(S.tab==='ds')S.f='all'}
  $('#tabs').innerHTML=T.map(function(t){return '<button class="tab'+(t[0]===S.tab?' on':'')+'" data-tab="'+t[0]+'">'+t[1]+'</button>'}).join('');
  if(window.parent!==window){try{if(location.hash!=='#'+S.tab)history.replaceState(null,'','#'+S.tab)}catch(_){}try{parent.postMessage({cocTab:S.tab},location.origin)}catch(_){}}
  $('#who').innerHTML='<b>'+esc(ME.ho_ten)+'</b><br><small>'+esc({ASM:'ASM',QUAN_LY:'Quản lý',NHAN_VIEN:'Nhân viên'}[ME.vai_tro]||'')+(ME.id_shop?' · '+esc(shopName(ME.id_shop)):'')+'</small>';
  var m=$('#main');if(S.tab==='nhap'){if(!$('#nhap'))m.innerHTML=vNhap(),nhapInit();return}
- m.innerHTML=S.tab==='tq'?vTQ():vList();bindList()}
+ m.innerHTML=S.tab==='tq'?vTQ():vList();bindList();
+ if(S.goMa){var gm=S.goMa;S.goMa=null;if(byMa(gm)&&S.tab!=='tq'){S.f='all';if(innerWidth>=960){S.sel=gm;m.innerHTML=vList();bindList()}else openDetail(gm)}}}
 document.addEventListener('click',function(e){var t=e.target.closest('[data-tab]');if(t){S.tab=t.dataset.tab;S.sel=null;S.f=S.tab==='ds'?'all':'can';try{history.replaceState(null,'','#'+S.tab)}catch(_){}render();scrollTo(0,0)}});
 addEventListener('hashchange',function(){var hh=location.hash.slice(1);if(!ME||hh===S.tab||!tabs().some(function(t){return t[0]===hh}))return;S.tab=hh;S.sel=null;S.f=hh==='ds'?'all':'can';render();scrollTo(0,0)});
 
