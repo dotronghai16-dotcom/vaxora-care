@@ -2145,10 +2145,31 @@ var MSG = (function () {
   function stepNow(t) { if (t && t.coc) return t.coc.step; var a = ageDays(t.d_giao); return a < 1 ? 'D' : a < 3 ? 'D1' : a < 7 ? 'D3' : 'D7' }
   function fill(text, cx) { return String(text || '').replace(/\{\{([A-Z_]+)\}\}/g, function (m, k) { return cx[k] != null && cx[k] !== '' ? cx[k] : m }) }
   function shopOf() { return (D.shops && D.shops[ME.id_shop]) || {} }
+  /* THÔNG TIN TRUNG TÂM do ASM nạp một lần: dòng kho "Mẫu tin chung" có Mã tin TT-TRUNGTAM (hoặc TT-TRUNG-TAM), Nội dung mỗi dòng dạng "Tên mục: giá trị" (Địa chỉ, Điểm nhận diện, Hotline, Giờ mở cửa, Bản đồ, Tên trung tâm). "Áp dụng cho" = Tất cả, hoặc mã Shop để riêng từng Shop (dòng của Shop mình đứng trước). Giá trị bỏ trống hoặc để trong [ ] thì bỏ qua. */
+  var TTRE = /^\s*TT[-_ ]?(TRUNG|TAM)/i;
+  function ttInfo() {
+    var sh = shopOf(), code = String(sh.ma_shop || ''), best = null;
+    libRows('MAU_CHUNG').forEach(function (r) {
+      var d = r.d || {}; if (!TTRE.test(String(d.ma_tin || ''))) return;
+      var ap = nv(d.ap_dung || ''), gen = !ap.trim() || has(ap, 'tat ca') || has(ap, 'chung'), mine = !gen && !!code && ap.split(/[^a-z0-9]+/).indexOf(code.toLowerCase()) >= 0;
+      if (!gen && !mine) return; var sc = mine ? 0 : 1, ord = Number(d.thu_tu) || r.stt;
+      if (!best || sc < best.sc || (sc === best.sc && ord < best.ord)) best = { sc: sc, ord: ord, d: d }
+    });
+    var o = {}; if (!best) return o;
+    String(best.d.noi_dung || '').replace(/<br\s*\/?>/gi, '\n').split(/\r?\n/).forEach(function (ln) {
+      var m = /^\s*([^:：\n]{2,40}?)\s*[:：]\s*(.+?)\s*$/.exec(ln); if (!m) return; var v = m[2];
+      if (/^\[.*\]$/.test(v) || /^[.…\s]+$/.test(v)) return;
+      var k = nv(m[1]), key = has(k, 'nhan dien') ? 'DIEM_NHAN_DIEN' : has(k, 'dia chi') ? 'DIA_CHI' : (has(k, 'hotline') || has(k, 'tong dai')) ? 'HOTLINE' : (has(k, 'ban do') || has(k, 'maps')) ? 'LINK_GOOGLE_MAPS' : has(k, 'gio') ? 'GIO_MO_CUA' : (has(k, 'ten trung tam') || has(k, 'ten co so') || k.trim() === 'ten') ? 'TEN_CO_SO' : '';
+      if (key) o[key] = v
+    });
+    if (o.DIEM_NHAN_DIEN && o.DIA_CHI) o.DIA_CHI = o.DIA_CHI + ' (' + o.DIEM_NHAN_DIEN + ')';
+    return o
+  }
   function fk(x) { return window.LIBSCAN ? LIBSCAN.fold(x || '') : String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd') }
   /* Biến tự điền: tên NV, SĐT NV (từ tài khoản), Shop; extra = vaccine đã chọn + chỗ nhân viên đã điền tay. Biến thiếu giá trị thì GIỮ NGUYÊN {{…}} để app nhắc điền. */
   function ctx(c, link, xhOverride, extra) {
     var xh = xhOverride || xungOf(link), sh = shopOf(), o = { XUNG_HO: xh, XUNG_HO_HOA: cap(xh), TEN_NGUOI_LH: given(link && link.ho_ten), TEN_BE: given(c && c.ho_ten) || 'bé', TUOI: tuoiTxt(c), TEN_NV: given(ME.ho_ten), SDT_NV: fph(ME.sdt), TEN_CO_SO: strip(sh.ten_shop) || 'Trung tâm tiêm chủng Long Châu', DIA_CHI: oneLine(sh.dia_chi) || oneLine(sh.ten_shop), GIO_MO_CUA: sh.gio_mo_cua || '', HOTLINE: sh.hotline || '', LINK_GOOGLE_MAPS: '' };
+    var tt = ttInfo(); for (var k1 in tt) if (tt[k1]) o[k1] = tt[k1];
     if (extra) for (var k in extra) if (extra[k] != null && extra[k] !== '') o[k] = extra[k];
     return o
   }
@@ -2290,7 +2311,7 @@ var MSG = (function () {
     else { var p = String(d.ten_mau || '').split(/\s+-\s+/), lt = /^([A-Z])\.\s*/.exec(p.slice(2).join(' - ')); o.ma = p[0] || 'ST-' + r.stt; o.role = ''; o.vac = (p[1] && !/^tat ca/.test(fk(p[1]))) ? p[1] : ''; o.aud = ''; o.audFit = ''; o.letter = lt ? lt[1] : ''; o.group = (p.slice(2).join(' - ') || 'Sau tiêm').replace(/^[A-Z]\.\s*/, ''); o.ten = o.vac ? shortName(o.vac) + ' · ' + o.ma : o.group + ' · ' + o.ma; o.topic = '' }
     o.fit = audFit(o.audFit, custDays(cust())); return o
   }
-  function itemsOf(tab) { var cfg = TABS.filter(function (t) { return t[0] === tab })[0]; return cfg ? libRows(cfg[2]).filter(function (r) { return (S && S.coc) || !(cfg[2] === 'MAU_CHUNG' && /^\s*COC[-_ ]/i.test(String((r.d || {}).ma_tin || ''))) }).map(function (r) { return mkItem(tab, cfg[2], r) }) : [] }
+  function itemsOf(tab) { var cfg = TABS.filter(function (t) { return t[0] === tab })[0]; return cfg ? libRows(cfg[2]).filter(function (r) { var mt = String((r.d || {}).ma_tin || ''); return cfg[2] === 'MAU_CHUNG' && TTRE.test(mt) ? false : (S && S.coc) || !(cfg[2] === 'MAU_CHUNG' && /^\s*COC[-_ ]/i.test(mt)) }).map(function (r) { return mkItem(tab, cfg[2], r) }) : [] }
   function tabName(tab) { var cfg = TABS.filter(function (t) { return t[0] === tab })[0]; return cfg ? cfg[1] : '' }
   function findItem(key) { var i = key.indexOf(':'), tab = key.slice(0, i), id = Number(key.slice(i + 1)); return itemsOf(tab).filter(function (o) { return o.id === id })[0] }
   function khoCount() { return TABS.reduce(function (n, t) { return n + libRows(t[2]).length }, 0) }
@@ -2371,7 +2392,15 @@ var MSG = (function () {
   function cxS() { var e = {}; if (S.coc) for (var k0 in S.coc.vars) e[k0] = S.coc.vars[k0]; if (S.coc) { var cn = S.vac ? (S.vac.cocName || shortName(S.vac.name)) : S.coc.vars.VACCINE_COC; if (cn) { e.VACCINE_COC = cn; e.TEN_VACCINE = cn } } for (var k in S.fv) e[k] = S.fv[k]; if (S.vac && !S.coc) e.TEN_VACCINE = S.vac.name; return ctx(cust(), link(), S.xh, e) }
   function sigText(cx) { if (S && S.coc) return '📞 Em ' + given(ME.ho_ten) + (cx.SDT_NV ? ': ' + cx.SDT_NV : '') + (cx.DIA_CHI ? '\n📍 ' + cx.DIA_CHI : ''); return 'Người chăm sóc: ' + strip(ME.ho_ten) + ' · ' + cx.TEN_CO_SO + (cx.SDT_NV ? '\nSĐT/Zalo: ' + cx.SDT_NV : '') }
   function sigNeeded(txt) { var d = String(ME.sdt || ''); return !(d && txt.replace(/\D/g, '').indexOf(d) >= 0) }
-  function compose() {
+  function compose() { var t = compose0(); return S && S.coc ? cocClean(t) : t }
+  /* tin cọc gửi thẳng cho khách: bỏ dòng còn biến thông tin trung tâm chưa có dữ liệu (ASM chưa nạp), và gộp tên trung tâm bị lặp liền nhau */
+  function cocClean(t) {
+    var L = String(t).split('\n').filter(function (x) { return !/\{\{(DIA_CHI|HOTLINE|LINK_GOOGLE_MAPS|GIO_MO_CUA|DIEM_NHAN_DIEN)\}\}/.test(x) });
+    t = L.join('\n').replace(/(Trung tâm tiêm chủng Long Châu)(\s+Trung tâm tiêm chủng Long Châu)+/gi, '$1').replace(/\n{3,}/g, '\n\n').trim();
+    var m = /\n📍 (.+)$/.exec(t); if (m && t.slice(0, m.index).indexOf(m[1]) >= 0) t = t.slice(0, m.index).trim();
+    return t
+  }
+  function compose0() {
     var cx = cxS(), parts = [], f = function (t) { return fill(nl(t), cx) };
     if (S.compact && canCompact()) {
       compactParts(S.vac).forEach(function (x) { parts.push(f(x)) });
