@@ -2062,7 +2062,7 @@ var MSG = (function () {
     libRows('MAU_CHUNG').forEach(function (r) {
       var d = r.d, m = /^\s*COC[-_ ]?(M|L1|L2|L3)(?![A-Za-z0-9])/i.exec(String(d.ma_tin || '')); if (!m || m[1].toUpperCase() !== step) return;
       var ap = nv(d.ap_dung || ''), gen = !ap.trim() || has(ap, 'tat ca') || has(ap, 'chung'), hit = !gen && !!V && (anyHas(ap, V.phr || []) || anyHas(ap, V.keys || [])); if (!gen && !hit) return;
-      var t = nl(String(d.noi_dung || '').replace(/<br\s*\/?>/gi, '\n')), i = t.indexOf('[[CUOI]]');
+      var t = nl(String(d.noi_dung || '').replace(/<br\s*\/?>/gi, '\n').replace(/\{\{([A-Z_]+)\}\}|\{([A-Z_]+)\}/g, function (m0, a0, b0) { return '{{' + (a0 || b0) + '}}' }).replace(/\uF499/g, '\uD83D\uDC99')), i = t.indexOf('[[CUOI]]');
       out.push({ ma: String(d.ma_tin).trim(), tieu_de: d.ten_ngan || String(d.ma_tin).trim(), noi_dung: i >= 0 ? t.slice(0, i).trim() : t, tail: i >= 0 ? t.slice(i + 8).trim() : '', src: 'KHO', sc: hit ? 0 : 1, ord: Number(d.thu_tu) || r.stt })
     });
     return out.sort(function (a, b) { return a.sc - b.sc || a.ord - b.ord })
