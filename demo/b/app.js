@@ -2057,13 +2057,18 @@ var MSG = (function () {
     L3: { ma: 'COC-L3', tieu_de: 'Lên lại · Mẫu 3 · Gợi nhớ lợi ích + CTA', noi_dung: CHAO + 'Em liên hệ lại về mũi {{VACCINE_COC}} mình đang quan tâm ạ.', tail: CTA }
   };
   /* mẫu tin cọc trong kho cho 1 loại tin; dòng áp dụng riêng cho vaccine đang chọn đứng trước dòng "Tất cả", dòng của vaccine khác bị loại */
-  /* cùng họ nhưng khác số (Prevenar 13 / Prevenar 20, Gardasil / Gardasil 9): mẫu ghi số nào thì phiếu phải có đúng số đó, nếu không dùng mẫu chung để không nói sai tên vaccine */
-  function cocNumOk(ap, V) { var n = String(ap).match(/\d+/g) || [], vn = (String(V.name || '') + ' ' + String(V.cocRaw || '')).match(/\d+/g) || []; return n.every(function (x) { return vn.indexOf(x) >= 0 }) }
+  /* mẫu riêng cho vaccine chỉ áp dụng khi TÊN HÃNG trong cột "Áp dụng cho" có trong tên vaccine trên phiếu, và số (13, 20, 9...) phải trùng. Không dùng từ khóa cùng nhóm bệnh: tránh phiếu Prevenar 20 nhận mẫu Prevenar 13 hay Synflorix. Không khớp thì dùng mẫu "Tất cả". */
+  function cocNameOk(ap, V) {
+    var nm = nv(String(V.name || '') + ' ' + String(V.cocRaw || '')), tk = String(ap).trim().split(' ').filter(function (x) { return x }), brand = '', nums = [];
+    tk.forEach(function (x) { if (/^\d+$/.test(x)) nums.push(x); else if (!brand) brand = x });
+    if (!brand || !has(nm, brand)) return false;
+    var vn = nm.match(/\d+/g) || []; return nums.every(function (x) { return vn.indexOf(x) >= 0 })
+  }
   function cocKho(step) {
     var V = S && S.vac, out = [];
     libRows('MAU_CHUNG').forEach(function (r) {
       var d = r.d, m = /^\s*COC[-_ ]?(M|L1|L2|L3)(?![A-Za-z0-9])/i.exec(String(d.ma_tin || '')); if (!m || m[1].toUpperCase() !== step) return;
-      var ap = nv(d.ap_dung || ''), gen = !ap.trim() || has(ap, 'tat ca') || has(ap, 'chung'), hit = !gen && !!V && (anyHas(ap, V.phr || []) || anyHas(ap, V.keys || [])) && cocNumOk(ap, V); if (!gen && !hit) return;
+      var ap = nv(d.ap_dung || ''), gen = !ap.trim() || has(ap, 'tat ca') || has(ap, 'chung'), hit = !gen && !!V && cocNameOk(ap, V); if (!gen && !hit) return;
       var t = nl(String(d.noi_dung || '').replace(/<br\s*\/?>/gi, '\n').replace(/\{\{([A-Z_]+)\}\}|\{([A-Z_]+)\}/g, function (m0, a0, b0) { return '{{' + (a0 || b0) + '}}' }).replace(/\uF499/g, '\uD83D\uDC99')), i = t.indexOf('[[CUOI]]');
       out.push({ ma: String(d.ma_tin).trim(), tieu_de: d.ten_ngan || String(d.ma_tin).trim(), noi_dung: i >= 0 ? t.slice(0, i).trim() : t, tail: i >= 0 ? t.slice(i + 8).trim() : '', src: 'KHO', sc: hit ? 0 : 1, ord: Number(d.thu_tu) || r.stt })
     });
