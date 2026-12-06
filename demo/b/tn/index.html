@@ -57,6 +57,7 @@ textarea,.in{width:100%;border:1px solid var(--line);border-radius:12px;padding:
 .modal{position:fixed;inset:0;background:rgba(8,20,30,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 @media (min-width:700px){.modal{align-items:center}.sheet{border-radius:22px}}
+.gl{border:1px solid var(--line);border-radius:12px;max-height:46vh;overflow:auto;background:var(--card);margin-top:8px}.gh{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--tint);color:var(--teal-d);font-weight:700;font-size:13px;padding:6px 10px;min-height:44px}.gr{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 12px;border-bottom:1px solid var(--line);cursor:pointer}.gr input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--teal)}.gr:has(input:checked){background:var(--tint)}.gn{flex:1;min-width:0;font-weight:600}.gs{font-size:12px;color:var(--muted);white-space:nowrap}.gr.dis{opacity:.5;cursor:default}.gsum{gap:6px;margin:8px 0 0}.gsum #g_sum{flex:1 1 100%;min-width:0}
 .sheet .sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.sheet .sh b{font-size:16px}.x{border:0;background:var(--new-bg);border-radius:10px;width:36px;height:36px;font-size:18px}
 .dots{display:flex;gap:6px;align-items:center;margin:4px 0 10px;font-size:13px}.dots i{width:22px;height:6px;border-radius:9px;background:var(--line)}.dots i.on{background:var(--teal)}
 .grp{font-size:12.5px;font-weight:700;color:var(--muted);margin:10px 0 6px;text-transform:uppercase;letter-spacing:.3px}
@@ -291,7 +292,7 @@ function formXL(){var rows=[];
 
 /* ================= ASM: ĐỀ & GIAO BÀI ================= */
 function vDe(){return Promise.all([rest('qz_de?select=*&order=tao_luc.desc&limit=500'),rest('qz_giao?select=*&huy_luc=is.null&order=giao_luc.desc&limit=2000'),rest('qz_de_cau?select=ma_de&limit=20000'),rest('shops?select=id_shop,ten_shop,ma_shop&order=ma_shop.asc'),rest('accounts?select=ma_tk,ho_ten,vai_tro,id_shop,trang_thai&vai_tro=eq.NHAN_VIEN&trang_thai=eq.HOAT_DONG&order=ho_ten.asc&limit=2000')]).then(function(a){
- var DE=a[0],G=a[1],nc={},sh={},ac={};a[2].forEach(function(x){nc[x.ma_de]=(nc[x.ma_de]||0)+1});a[3].forEach(function(s){sh[s.id_shop]=(s.ma_shop?s.ma_shop+' · ':'')+s.ten_shop});a[4].forEach(function(x){ac[x.ma_tk]=x});D.shops=a[3];D.nvs=a[4];
+ var DE=a[0],G=a[1],nc={},sh={},ac={};a[2].forEach(function(x){nc[x.ma_de]=(nc[x.ma_de]||0)+1});a[3].forEach(function(s){sh[s.id_shop]=(s.ma_shop?s.ma_shop+' · ':'')+s.ten_shop});a[4].forEach(function(x){ac[x.ma_tk]=x});D.shops=a[3];D.nvs=a[4];D.G=G;
  var h='<div class="card"><h2>Đề trắc nghiệm</h2><div class="muted small">Lập đề từ các câu đã duyệt, rồi giao cho Shop, từng nhân viên hoặc cả KV.</div><div class="acts"><button class="btn p" id="dn">＋ Lập đề mới</button></div></div>';
  if(!DE.length)h+='<div class="card empty" style="margin-top:10px">Chưa có đề nào.</div>';
  DE.forEach(function(d){var gs=G.filter(function(g){return g.ma_de===d.ma_de});
@@ -302,12 +303,70 @@ function vDe(){return Promise.all([rest('qz_de?select=*&order=tao_luc.desc&limit
  $$('[data-gv]',m).forEach(function(b){b.onclick=function(){formGiao(b.dataset.gv)}});$$('[data-kq]',m).forEach(function(b){b.onclick=function(){S.kqDe=b.dataset.kq;S.tab='kq';render()}});
  $$('[data-dg]',m).forEach(function(b){b.onclick=function(){rpc('u_qz_de_dong',{p_ma_de:b.dataset.dg,p_dong:b.dataset.v==='1',p_req:rid()}).then(vDe,fail)}});
  $$('[data-hg]',m).forEach(function(b){b.onclick=function(e){e.preventDefault();if(confirm('Hủy lượt giao này? Nhân viên sẽ không thấy bài nữa (kết quả đã làm vẫn giữ).'))rpc('u_qz_giao_huy',{p_id:+b.dataset.hg,p_req:rid()}).then(vDe,fail)}})})}
-function formGiao(ma){var d=sheet('<div class="sh"><b>Giao bài</b><button class="x" data-x>✕</button></div><div class="form"><div class="f full"><label>Giao cho</label><select id="g_dt"><option value="KV">Cả khu vực</option><option value="SHOP">Một Shop</option><option value="NV">Một nhân viên</option></select></div>'
- +'<div class="f full" id="g_sh" hidden><label>Shop</label><select id="g_s">'+D.shops.map(function(s){return '<option value="'+esc(s.id_shop)+'">'+esc((s.ma_shop?s.ma_shop+' · ':'')+s.ten_shop)+'</option>'}).join('')+'</select></div>'
- +'<div class="f full" id="g_nv" hidden><label>Nhân viên</label><select id="g_n">'+D.nvs.map(function(x){return '<option value="'+esc(x.ma_tk)+'">'+esc(x.ho_ten)+'</option>'}).join('')+'</select></div>'
- +'<div class="f full"><label>Hạn nộp (có thể để trống)</label><input type="datetime-local" id="g_h"></div></div><div id="g_err"></div><div class="foot"><button class="btn" data-x>Hủy</button><button class="btn p" id="g_ok">Giao bài</button></div>');
- $('#g_dt').onchange=function(){$('#g_sh').hidden=this.value!=='SHOP';$('#g_nv').hidden=this.value!=='NV'};
- $('#g_ok').onclick=function(){var dt=$('#g_dt').value,h=$('#g_h').value;this.disabled=true;rpc('u_qz_giao',{p_ma_de:ma,p_doi_tuong:dt,p_id_shop:dt==='SHOP'?$('#g_s').value:null,p_ma_tk:dt==='NV'?$('#g_n').value:null,p_han:h?new Date(h).toISOString():null,p_req:rid()}).then(function(){closeSheet();toast('Đã giao bài.');vDe()},function(e){$('#g_ok').disabled=false;$('#g_err').innerHTML='<div class="err">'+esc(e.message||'Lỗi')+'</div>'})}}
+function fold(s){return String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[đĐ]/g,'d').toLowerCase()}
+function tenGoi(n){var p=String(n||'').trim().split(/\s+/);return p[p.length-1]||''}
+function formGiao(ma){
+ var G=(D.G||[]).filter(function(g){return g.ma_de===ma}),kvAll=G.some(function(g){return g.doi_tuong==='KV'}),gS={},gN={},shopOf={},nvOf={};
+ G.forEach(function(g){if(g.doi_tuong==='SHOP')gS[g.id_shop]=1;if(g.doi_tuong==='NV')gN[g.ma_tk]=1});
+ D.shops.forEach(function(s){shopOf[s.id_shop]=s});D.nvs.forEach(function(x){nvOf[x.ma_tk]=x});
+ var st={dt:'NV',shop:null,sel:{},q:'',fs:'',kvOk:0};
+ function shN(id){var s=shopOf[id];return s?(s.ma_shop?s.ma_shop+' · ':'')+s.ten_shop:'Chưa gán Shop'}
+ function doneNv(x){return !!(kvAll||gS[x.id_shop]||gN[x.ma_tk])}
+ function doneSh(id){return !!(kvAll||gS[id])}
+ function match(x){if(st.fs&&x.id_shop!==st.fs)return false;var q=fold(st.q).trim();if(!q)return true;var s=shopOf[x.id_shop]||{};return fold(x.ho_ten+' '+x.ma_tk+' '+(s.ma_shop||'')+' '+(s.ten_shop||'')).indexOf(q)>=0}
+ sheet('<div class="sh"><b>Giao bài</b><button class="x" data-x>✕</button></div>'
+  +'<div class="chips" id="g_seg"><button class="chip on" data-dt="NV">Nhân viên</button><button class="chip" data-dt="SHOP">Một Shop</button><button class="chip" data-dt="KV">Cả khu vực</button></div>'
+  +'<div id="g_body"></div>'
+  +'<div class="form" style="margin-top:10px"><div class="f full"><label>Hạn nộp (có thể để trống)</label><input type="datetime-local" id="g_h"></div></div>'
+  +'<div id="g_err"></div><div class="foot"><button class="btn" data-x>Hủy</button><button class="btn p" id="g_ok">Giao bài</button></div>');
+ function selTxt(){var k=Object.keys(st.sel);if(!k.length)return 'Chưa chọn ai. Bấm vào tên để chọn, chọn được nhiều người.';return 'Đã chọn '+k.length+': '+k.slice(0,5).map(function(t){return tenGoi((nvOf[t]||{}).ho_ten)||t}).join(', ')+(k.length>5?'…':'')}
+ function sum(){var e=$('#g_sum'),k=Object.keys(st.sel).length;if(e)e.textContent=selTxt();
+  $('#g_ok').textContent=st.dt==='NV'?(k?'Giao cho '+k+' người':'Giao bài'):st.dt==='KV'&&st.kvOk?'Bấm lần nữa để giao cả KV':'Giao bài'}
+ function rows(){
+  if(st.dt==='SHOP'){var q=fold(st.q).trim();var ss=D.shops.filter(function(s){return !q||fold((s.ma_shop||'')+' '+s.ten_shop).indexOf(q)>=0});
+   return ss.length?ss.map(function(s){var n=D.nvs.filter(function(x){return x.id_shop===s.id_shop}).length,dn=doneSh(s.id_shop);
+    return '<label class="gr'+(dn?' dis':'')+'"><input type="radio" name="g_sh" value="'+esc(s.id_shop)+'"'+(st.shop===s.id_shop?' checked':'')+(dn?' disabled':'')+'><span class="gn">'+esc(shN(s.id_shop))+'</span><span class="gs">'+(dn?'đã giao':n+' NV')+'</span></label>'}).join(''):'<div class="empty">Không thấy Shop nào khớp.</div>'}
+  var arr=D.nvs.filter(match);if(!arr.length)return '<div class="empty">Không thấy nhân viên nào khớp. Thử gõ ít chữ hơn, không cần dấu.</div>';
+  var by={},ord=[],h='';arr.forEach(function(x){var k=x.id_shop||'';if(!by[k]){by[k]=[];ord.push(k)}by[k].push(x)});
+  ord.sort(function(a,b){return shN(a).localeCompare(shN(b),'vi',{numeric:true})});
+  ord.forEach(function(k){var L=by[k].slice().sort(function(a,b){return tenGoi(a.ho_ten).localeCompare(tenGoi(b.ho_ten),'vi')||String(a.ho_ten).localeCompare(String(b.ho_ten),'vi')});
+   var fr=L.filter(function(x){return !doneNv(x)}),all=fr.length&&fr.every(function(x){return st.sel[x.ma_tk]});
+   h+='<div class="gh"><span>'+esc(shN(k))+' · '+L.length+' NV</span>'+(fr.length?'<button type="button" class="btn sm" data-gs="'+esc(k)+'">'+(all?'Bỏ chọn Shop':'Chọn cả Shop')+'</button>':'')+'</div>';
+   L.forEach(function(x){var dn=doneNv(x);h+='<label class="gr'+(dn?' dis':'')+'"><input type="checkbox" data-tk="'+esc(x.ma_tk)+'"'+(st.sel[x.ma_tk]?' checked':'')+(dn?' disabled':'')+'><span class="gn">'+esc(x.ho_ten)+'</span><span class="gs">'+(dn?'đã giao':esc(x.ma_tk))+'</span></label>'})});
+  return h}
+ function list(keep){var l=$('#g_list');if(!l)return;var sc=l.scrollTop;l.innerHTML=rows();if(keep)l.scrollTop=sc}
+ function body(){var b=$('#g_body');
+  if(st.dt==='KV'){b.innerHTML='<div class="info">Giao cho tất cả <b>'+D.nvs.length+'</b> nhân viên đang hoạt động trong khu vực.'+(kvAll?' Đề này đã được giao cho cả KV rồi.':'')+'</div>';sum();return}
+  b.innerHTML='<div class="f full"><label>'+(st.dt==='SHOP'?'Tìm Shop':'Tìm nhân viên')+'</label><input type="search" id="g_q" placeholder="'+(st.dt==='SHOP'?'Gõ mã hoặc tên Shop':'Gõ tên hoặc mã Shop, không cần dấu')+'" autocomplete="off"></div>'
+   +(st.dt==='NV'?'<div class="f full" style="margin-top:8px"><select id="g_fs"><option value="">Tất cả Shop</option>'+D.shops.map(function(s){return '<option value="'+esc(s.id_shop)+'">'+esc(shN(s.id_shop))+'</option>'}).join('')+'</select></div>'
+    +'<div class="row gsum"><span id="g_sum" class="small muted"></span><button type="button" class="btn sm" id="g_all">Chọn hết đang hiện</button><button type="button" class="btn sm" id="g_none">Bỏ chọn</button></div>':'')
+   +'<div id="g_list" class="gl"></div>';
+  $('#g_q').value=st.q;$('#g_q').oninput=function(){st.q=this.value;list()};
+  if(st.dt==='NV'){$('#g_fs').value=st.fs;$('#g_fs').onchange=function(){st.fs=this.value;list()};
+   $('#g_all').onclick=function(){D.nvs.forEach(function(x){if(match(x)&&!doneNv(x))st.sel[x.ma_tk]=1});list(1);sum()};
+   $('#g_none').onclick=function(){st.sel={};list(1);sum()}}
+  var l=$('#g_list');
+  l.onchange=function(e){var t=e.target;if(t.dataset&&t.dataset.tk){if(t.checked)st.sel[t.dataset.tk]=1;else delete st.sel[t.dataset.tk];sum()}else if(t.name==='g_sh')st.shop=t.value};
+  l.onclick=function(e){var gb=e.target.closest&&e.target.closest('[data-gs]');if(!gb)return;e.preventDefault();var k=gb.dataset.gs;
+   var fr=D.nvs.filter(function(x){return (x.id_shop||'')===k&&match(x)&&!doneNv(x)}),all=fr.every(function(x){return st.sel[x.ma_tk]});
+   fr.forEach(function(x){if(all)delete st.sel[x.ma_tk];else st.sel[x.ma_tk]=1});list(1);sum()};
+  list();sum()}
+ $$('[data-dt]',$('#g_seg')).forEach(function(c){c.onclick=function(){st.dt=c.dataset.dt;st.q='';st.kvOk=0;$('#g_err').innerHTML='';$$('[data-dt]',$('#g_seg')).forEach(function(x){x.classList.toggle('on',x===c)});body()}});
+ body();
+ $('#g_ok').onclick=function(){var b=this,er=$('#g_err'),hv=$('#g_h').value,han=hv?new Date(hv).toISOString():null,jobs;er.innerHTML='';
+  if(st.dt==='KV'){if(kvAll){er.innerHTML='<div class="err">Đề này đã được giao cho cả KV rồi.</div>';return}
+   if(!st.kvOk){st.kvOk=1;sum();return}jobs=[{dt:'KV',shop:null,tk:null,nm:'cả KV'}]}
+  else if(st.dt==='SHOP'){if(!st.shop){er.innerHTML='<div class="err">Chọn một Shop trong danh sách.</div>';return}jobs=[{dt:'SHOP',shop:st.shop,tk:null,nm:shN(st.shop)}]}
+  else{var ks=Object.keys(st.sel);if(!ks.length){er.innerHTML='<div class="err">Chưa chọn nhân viên nào. Bấm vào tên trong danh sách để chọn.</div>';return}
+   jobs=ks.map(function(tk){return {dt:'NV',shop:null,tk:tk,nm:(nvOf[tk]||{}).ho_ten||tk}})}
+  b.disabled=true;var i=0,ok=0,bad=[];
+  (function next(){
+   if(i>=jobs.length){
+    if(!bad.length){closeSheet();toast(jobs.length>1?'Đã giao bài cho '+ok+' nhân viên.':'Đã giao bài cho '+jobs[0].nm+'.');vDe();return}
+    b.disabled=false;st.kvOk=0;sum();if(ok){list(1);vDe()}
+    er.innerHTML='<div class="err">Đã giao '+ok+'/'+jobs.length+'. Chưa giao được: '+esc(bad.map(function(x){return x.nm+' ('+x.m+')'}).join('; '))+'</div>';return}
+   var j=jobs[i++];b.textContent=jobs.length>1?'Đang giao '+i+'/'+jobs.length+'…':'Đang giao…';
+   rpc('u_qz_giao',{p_ma_de:ma,p_doi_tuong:j.dt,p_id_shop:j.shop,p_ma_tk:j.tk,p_han:han,p_req:rid()}).then(function(){ok++;if(j.tk){delete st.sel[j.tk];gN[j.tk]=1}next()},function(e){bad.push({nm:j.nm,m:(e&&e.message)||'Lỗi'});next()})})()}}
 function formDe(){rest('qz_cau?select=ma_cau,chu_de,vaccine,noi_dung&trang_thai=eq.DA_DUYET&order=chu_de.asc,ma_cau.asc&limit=3000').then(function(C){
  if(!C.length){toast('Chưa có câu nào ở trạng thái "Đã duyệt". Hãy duyệt câu hỏi trước.',1);return}
  var cds=[];C.forEach(function(c){if(c.chu_de&&cds.indexOf(c.chu_de)<0)cds.push(c.chu_de)});var sel={},cd='';
