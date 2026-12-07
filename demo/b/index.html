@@ -488,7 +488,7 @@ function cocItems(){if(ME.vai_tro==='ASM')return [['tq','Tổng quan cọc KV19'
 function cocA(x){return '<button class="nav '+(S.page==='coc_'+x[0]?'on':'')+'" data-p="coc_'+x[0]+'">'+ic(x[2])+x[1]+'</button>'}
 function cocT(x){return '<button class="tab '+(S.page==='coc_'+x[0]?'on':'')+'" data-p="coc_'+x[0]+'">'+ic(x[2])+x[3]+'</button>'}
 /* Data Cọc hiện ngay trong màn hình chính (khung nhúng trang coc/, ẩn đầu trang và hàng tab của trang đó) */
-function cocShow(m,t){var f=m.querySelector('iframe.cocf');if(f&&/^tn:/.test(f.dataset.coc))f=null;if(f&&f.dataset.coc!==t){f.dataset.coc=t;try{f.contentWindow.location.hash=t}catch(_){f=null}}if(!f){window.scrollTo(0,0);m.innerHTML='<iframe class="cocf" data-coc="'+t+'" title="Data Cọc" src="coc/?v=0712a&embed=1#'+t+'"></iframe>'}cocFit()}
+function cocShow(m,t){var f=m.querySelector('iframe.cocf');if(f&&/^tn:/.test(f.dataset.coc))f=null;if(f&&f.dataset.coc!==t){f.dataset.coc=t;try{f.contentWindow.location.hash=t}catch(_){f=null}}if(!f){window.scrollTo(0,0);m.innerHTML='<iframe class="cocf" data-coc="'+t+'" title="Data Cọc" src="coc/?v=0712b&embed=1#'+t+'"></iframe>'}cocFit()}
 /* Trắc nghiệm (06/12): khung nhúng trang tn/, cùng cách với Data Cọc */
 function tnShow(m,t){var f=m.querySelector('iframe.cocf');if(f&&/^tn:/.test(f.dataset.coc)){cocFit();return}window.scrollTo(0,0);m.innerHTML='<iframe class="cocf" data-coc="tn:'+t+'" title="Trắc nghiệm" src="tn/?v=0612b&embed=1#'+t+'"></iframe>';cocFit()}
 window.tnShow=tnShow;
@@ -724,7 +724,7 @@ function ghiSheet(t,pre){
  var old=$('#ghi');if(old)old.remove();
  var MX=cfgN('max_vong',3),MXD=cfgN('max_vong_ngay',1),MING=cfgN('min_giay_goi',15),BB=cfgN('bat_buoc_bam_goi',1)===1;
  var n=roundsOf(t).length,last=n+1>=MX,blockDay=!last&&MXD>0&&handledToday(t)&&roundsOf(t).filter(function(x){return x.d&&x.d.toDateString()===new Date().toDateString()}).length>=MXD;
- var cur=D.rr.filter(function(o){return o.dang_dung!==false&&(last?o.la_cuoi:o.nhom!=='cuoi')}),pick=pre?D.rr.filter(function(o){return o.ma===pre})[0]:null,F={},l=(D.links[t.ma_khach]||[])[0]||{},c=D.cus[t.ma_khach]||{};
+ var cur=D.rr.filter(function(o){return o.dang_dung!==false&&o.ma!=='DA_TIEM_KHAC_TIEP'&&(last?o.la_cuoi:o.nhom!=='cuoi')}),pick=pre?D.rr.filter(function(o){return o.ma===pre})[0]:null,F={},l=(D.links[t.ma_khach]||[])[0]||{},c=D.cus[t.ma_khach]||{};
  var d=document.createElement('div');d.id='ghi';d.className='modal ghm';document.body.appendChild(d);
  var tel=String(l.sdt||'').replace(/\s/g,'');
  function tp(){return TAP[t.ma_luot]&&TAP[t.ma_luot].at>lastRoundAt(t)?TAP[t.ma_luot]:null}
