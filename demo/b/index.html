@@ -18,7 +18,9 @@ BRAND.vtext=function(){return 'v'+BRAND.ver+' · '+BRAND.ngay};
 BRAND.line=function(){return '<b>'+BRAND.app+'</b> · '+BRAND.kv+'<br>Biên soạn: '+BRAND.tacgia+' · '+BRAND.vtext()};
 </script>
 
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="preconnect" href="https://wtipqzmbxifbuzbdnxud.supabase.co" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <style>
 /* Đợt C 27/11: biến bo góc (giữ nguyên số đo cũ, đổi một chỗ là đổi cả app) */
 :root{--r-xs:10px;--r-sm:12px;--r-md:14px;--r-lg:16px;--r-card:18px;--r-xl:22px;--r-2xl:24px;--r-sheet:26px;--r-pill:99px}
@@ -448,8 +450,8 @@ var PERF=window.__perf=[];
 function http(method,path,body,token){var h={apikey:KEY,'Content-Type':'application/json'};if(token)h.Authorization='Bearer '+token;var t0=performance.now();
  return fetch(URL_+path,{method:method,headers:h,body:body===undefined?undefined:JSON.stringify(body)}).then(function(r){return r.text().then(function(t){PERF.push({p:path.split('?')[0],ms:Math.round(performance.now()-t0),s:r.status});var j=null;try{j=t?JSON.parse(t):null}catch(e){}return {status:r.status,json:j}})})}
 function sess(){try{return JSON.parse(localStorage.getItem(SK)||'null')}catch(e){return null}}function setSess(s){try{s?localStorage.setItem(SK,JSON.stringify(s)):localStorage.removeItem(SK)}catch(e){}}
-function tok(){var s=sess();if(!s)return Promise.reject({code:'AUTH'});if(s.exp-Date.now()>60000)return Promise.resolve(s.access);
- return http('POST','/auth/v1/token?grant_type=refresh_token',{refresh_token:s.refresh}).then(function(r){if(r.status!==200){setSess(null);throw {code:'AUTH'}}s={access:r.json.access_token,refresh:r.json.refresh_token,exp:Date.now()+r.json.expires_in*1000,uid:s.uid};setSess(s);return s.access})}
+var TOKP=null;function tok(){var s=sess();if(!s)return Promise.reject({code:'AUTH'});if(s.exp-Date.now()>60000)return Promise.resolve(s.access);if(TOKP)return TOKP;
+ return TOKP=http('POST','/auth/v1/token?grant_type=refresh_token',{refresh_token:s.refresh}).then(function(r){if(r.status!==200){setSess(null);throw {code:'AUTH'}}s={access:r.json.access_token,refresh:r.json.refresh_token,exp:Date.now()+r.json.expires_in*1000,uid:s.uid};setSess(s);TOKP=null;return s.access},function(e){TOKP=null;throw e})}
 function rest(p){return tok().then(function(t){return http('GET','/rest/v1/'+p,undefined,t)}).then(function(r){if(r.status===401)throw {code:'AUTH'};if(r.status>=400)throw {code:'LOAD',message:'Không tải được dữ liệu ('+r.status+').'};return r.json||[]})}
 function rpc(n,b){return tok().then(function(t){return http('POST','/rest/v1/rpc/'+n,b,t)}).then(function(r){if(r.status===401)throw {code:'AUTH'};if(r.status>=400){var m=String((r.json&&r.json.message)||'Lỗi hệ thống.'),i=m.indexOf(': ');var c=i>0&&/^[A-Z_]+$/.test(m.slice(0,i))?m.slice(0,i):'INTERNAL';throw {code:c,message:i>0&&c!=='INTERNAL'?m.slice(i+2):m}}return r.json})}
 var ME=null,D=null,loadedAt=0,loading=null;
@@ -486,7 +488,7 @@ function cocItems(){if(ME.vai_tro==='ASM')return [['tq','Tổng quan cọc KV19'
 function cocA(x){return '<button class="nav '+(S.page==='coc_'+x[0]?'on':'')+'" data-p="coc_'+x[0]+'">'+ic(x[2])+x[1]+'</button>'}
 function cocT(x){return '<button class="tab '+(S.page==='coc_'+x[0]?'on':'')+'" data-p="coc_'+x[0]+'">'+ic(x[2])+x[3]+'</button>'}
 /* Data Cọc hiện ngay trong màn hình chính (khung nhúng trang coc/, ẩn đầu trang và hàng tab của trang đó) */
-function cocShow(m,t){var f=m.querySelector('iframe.cocf');if(f&&/^tn:/.test(f.dataset.coc))f=null;if(f&&f.dataset.coc!==t){f.dataset.coc=t;try{f.contentWindow.location.hash=t}catch(_){f=null}}if(!f){window.scrollTo(0,0);m.innerHTML='<iframe class="cocf" data-coc="'+t+'" title="Data Cọc" src="coc/?v=0512f&embed=1#'+t+'"></iframe>'}cocFit()}
+function cocShow(m,t){var f=m.querySelector('iframe.cocf');if(f&&/^tn:/.test(f.dataset.coc))f=null;if(f&&f.dataset.coc!==t){f.dataset.coc=t;try{f.contentWindow.location.hash=t}catch(_){f=null}}if(!f){window.scrollTo(0,0);m.innerHTML='<iframe class="cocf" data-coc="'+t+'" title="Data Cọc" src="coc/?v=0712a&embed=1#'+t+'"></iframe>'}cocFit()}
 /* Trắc nghiệm (06/12): khung nhúng trang tn/, cùng cách với Data Cọc */
 function tnShow(m,t){var f=m.querySelector('iframe.cocf');if(f&&/^tn:/.test(f.dataset.coc)){cocFit();return}window.scrollTo(0,0);m.innerHTML='<iframe class="cocf" data-coc="tn:'+t+'" title="Trắc nghiệm" src="tn/?v=0612b&embed=1#'+t+'"></iframe>';cocFit()}
 window.tnShow=tnShow;
@@ -643,7 +645,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&BL.open)blC
 /* Rời trang Trắc nghiệm thì đọc lại danh sách bài (vừa làm xong thì chuông cập nhật ngay) */
 function blNav(p){if(S.blPg&&/^tn_/.test(S.blPg)&&!/^tn_/.test(p)&&ME&&ME.vai_tro==='NHAN_VIEN'){S.tnAt=0;tnEnsure()}S.blPg=p}
 /* Dữ liệu cọc về: cập nhật chuông; chỉ vẽ lại Hôm nay khi có thay đổi, và giữ nguyên ô tìm kiếm đang gõ */
-function agRe(ch){blUpd();if(!ch||S.page!=='today'||document.querySelector('.modal'))return;var a=document.activeElement,id=a&&a.id,pos=null;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){if(id!=='gq')return;pos=a.selectionStart}render();if(id==='gq'){var q=$('#gq');if(q){q.focus();try{q.setSelectionRange(pos,pos)}catch(_){}}}}
+function agRe(ch){blUpd();if(!ch||!D||S.page!=='today'||document.querySelector('.modal'))return;var a=document.activeElement,id=a&&a.id,pos=null;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){if(id!=='gq')return;pos=a.selectionStart}render();if(id==='gq'){var q=$('#gq');if(q){q.focus();try{q.setSelectionRange(pos,pos)}catch(_){}}}}
 /* Tự làm mới khi app đang mở: bài trắc nghiệm 2 phút, cọc 5 phút, CTKM 10 phút; tạm dừng khi ẩn app */
 setInterval(function(){if(!ME||ME.vai_tro==='ASM'||!D||document.hidden)return;var n=Date.now();if(ME.vai_tro==='NHAN_VIEN'&&(!S.tnAt||n-S.tnAt>120000))tnEnsure();if(!S.cocAt||n-S.cocAt>300000)cocEnsure();if(!S.ctkmAt||n-S.ctkmAt>600000)ctkmEnsure();blUpd()},30000);
 document.addEventListener('visibilitychange',function(){if(document.hidden||!ME||ME.vai_tro==='ASM'||!D)return;if(ME.vai_tro==='NHAN_VIEN'&&Date.now()-(S.tnAt||0)>30000)tnEnsure();blUpd()});
@@ -760,7 +762,8 @@ function ghiSheet(t,pre){
   q('#g-ok').onclick=function(){if(why())return;var o=pick,b=q('#g-ok'),x=tp();b.disabled=true;
    var body={p_ma_luot:t.ma_luot,p_ma_kq:o.ma,p_ghi_chu:(F.note||'').trim()||null,p_ngay_hen:F.hen?new Date(F.hen).toISOString():null,p_ten_vaccine:F.vac||null,p_ly_do:F.ly||null,p_noi_tiem:(F.noi||'').trim()||null,p_ngay_tiem:F.ngay||null,p_ma_nlh:l.ma_nlh||'',p_roi_giay:x?x.away:0,p_req:rid()};
    rpc('u_turn_ghi',body).then(function(r){close();delete TAP[t.ma_luot];saveTap();var nx=o.la_cuoi?D.turns.filter(function(y){return mine_(y)&&open_(y)&&catOf(y)==='need'&&y.ma_luot!==t.ma_luot}).sort(function(a,b){return a.d_giao-b.d_giao})[0]:null;if(o.la_cuoi){S.sel=nx?nx.ma_luot:null;S.open=innerWidth<960&&!!nx}
-    return load(true).then(function(){render();toast('Đã ghi nhận lần '+r.vong+'/'+r.tong_vong+(r.hoan_thanh?' · khách đã xong':''));var u=$('#undo');if(u){u.hidden=false;u.onclick=function(){u.hidden=true;rpc('u_turn_huy',{p_ma_luot:t.ma_luot,p_req:rid()}).then(function(){toast('Đã hủy lần ghi nhận vừa rồi');return load(true)}).then(render,fail)};clearTimeout(timer);timer=setTimeout(function(){$('#toast').classList.remove('on');u.hidden=true},cfgN('huy_giay',120)>20?12000:6000)}})},
+    toast('Đã ghi nhận lần '+r.vong+'/'+r.tong_vong+(r.hoan_thanh?' · khách đã xong':''));var u=$('#undo');if(u){u.hidden=false;u.onclick=function(){u.hidden=true;rpc('u_turn_huy',{p_ma_luot:t.ma_luot,p_req:rid()}).then(function(){toast('Đã hủy lần ghi nhận vừa rồi');return load(true)}).then(render,fail)};clearTimeout(timer);timer=setTimeout(function(){$('#toast').classList.remove('on');u.hidden=true},cfgN('huy_giay',120)>20?12000:6000)}
+    return load(true).then(function(){render()})},
    function(e){b.disabled=false;fail(e)})}}
  paint()}
 function finish(t,code){var kl={DONG_Y:'NGHE',TU_CHOI:'NGHE',SAI_SO:'KHONG_NGHE',HEN_LAI:'HEN_LAI',KHONG_NGHE:'KHONG_NGHE',BAN:'BAN'}[code],final=['DONG_Y','TU_CHOI','SAI_SO'].indexOf(code)>=0;
@@ -808,7 +811,7 @@ var LFN=null;function showLogin(msg){document.body.removeAttribute('data-role');
 function logout(){blClose();BL.k='';BL.items=[];BL.n=0;document.title=document.title.replace(/^\(\d+\+?\)\s*/,'');S.tn=null;S.tnAt=0;S.coc=null;S.cocAt=0;S.cocSig=null;S.ssig='';var mb=$('#mbar');if(mb){mb.hidden=true;mb.dataset.u='';mb.innerHTML=''}mbarH();setSess(null);showLogin('')}
 function start(){var s=sess();if(!s){showLogin('');return}
  var lf=$('#lf');if(lf){LFN=lf;lf.remove()}$('#login').hidden=true;$('#shell').hidden=false;$('#tabs').hidden=false;$('#main').innerHTML='<div class="mtop">'+LOGO+'</div><div class="skel"></div><div class="skel"></div><div class="skel"></div>';
- rest('accounts?select=*&auth_uid=eq.'+s.uid).then(function(r){if(!r.length)throw {code:'AUTH'};ME=r[0];return load(true)}).then(function(){S.page=ME.vai_tro==='ASM'?'a_tq':'today';S.sel=null;render()},function(e){if(e&&e.code==='AUTH')showLogin('Phiên đăng nhập đã hết.');else{$('#main').innerHTML='<div class="card empty">'+esc((e&&e.message)||'Lỗi kết nối.')+'<br><br><button class="btn b1" onclick="start()">Thử lại</button></div>'}})}
+ tok().then(function(){var L=load(true);L.catch(function(){});return rest('accounts?select=*&auth_uid=eq.'+s.uid).then(function(r){if(!r.length)throw {code:'AUTH'};ME=r[0];if(ME.vai_tro!=='ASM'){if(ME.vai_tro==='NHAN_VIEN')tnEnsure();cocEnsure();ctkmEnsure()}return L})}).then(function(){S.page=ME.vai_tro==='ASM'?'a_tq':'today';S.sel=null;render()},function(e){if(e&&e.code==='AUTH')showLogin('Phiên đăng nhập đã hết.');else{$('#main').innerHTML='<div class="card empty">'+esc((e&&e.message)||'Lỗi kết nối.')+'<br><br><button class="btn b1" onclick="start()">Thử lại</button></div>'}})}
 $('#lf').onsubmit=function(ev){ev.preventDefault();var b=$('#lbtn');b.disabled=true;b.textContent='Đang đăng nhập…';
  http('POST','/auth/v1/token?grant_type=password',{email:$('#em').value.trim().toLowerCase(),password:$('#pw').value}).then(function(r){b.disabled=false;b.textContent='Đăng nhập';if(r.status!==200){var e=$('#lerr');e.hidden=false;e.textContent='Email hoặc mã PIN không đúng.';return}
   setSess({access:r.json.access_token,refresh:r.json.refresh_token,exp:Date.now()+r.json.expires_in*1000,uid:r.json.user.id});$('#pw').value='';start()},function(){b.disabled=false;b.textContent='Đăng nhập';var e=$('#lerr');e.hidden=false;e.textContent='Không kết nối được. Kiểm tra mạng rồi thử lại.'})};
