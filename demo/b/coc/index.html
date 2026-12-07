@@ -294,7 +294,8 @@ function bindDetail(root){var det=$('.det[data-ma]',root);if(!det)return;var ma=
 function ghiSheet(c){var i=info(c),mx=cfg('max_vong',3),n=i.lan+1,last=n===mx,ll=c.phan_loai==='LEN_LAI',F={},r=curRound(c);
  if(!ll&&cfg('bat_buoc_bam_goi',1)===1&&!r.goi){toast('Chưa bấm Gọi. Bấm 📞 Gọi trong app, gọi xong + nhắn tin rồi ghi nhận.',0,1,6000);return}
  var G={chua:[],duoc:[],cuoi:[]};D.rr.forEach(function(x){if(x.ma===TIEP)return;(G[x.nhom]=G[x.nhom]||[]).push(x)});
- function effF(){var o={};for(var k in F)o[k]=F[k];if(o.ma==='DA_TIEM_LC'&&o.vac==='__khac'){o.vac=(o.vk||'').trim();o.khac=1;if(o.tiep)o.ma=TIEP}return o}
+ function effF(){var o={};for(var k in F)o[k]=F[k];if(o.ma==='DA_TIEM_LC'&&o.vac==='__khac'){o.vac=(o.vks||[]).concat(o.vko?[(o.vk||'').trim()]:[]).filter(Boolean).join(', ');o.khac=1;if(o.tiep)o.ma=TIEP}return o}
+function vxGrp(t){var b=bo(t);for(var i=0;i<VX.length;i++)if(VX[i][0].test(b))return VX[i][1];return ''}
  var d=document.createElement('div');d.className='modal';d.id='gm';
  function ok(x){if(last)return x.la_cuoi;return x.nhom!=='cuoi'}
  function body(){var x=F.ma?rr(F.ma):null,vs=(D.vx[c.ma_coc]||[]).map(function(v){return v.ten});
@@ -304,7 +305,8 @@ function ghiSheet(c){var i=info(c),mx=cfg('max_vong',3),n=i.lan+1,last=n===mx,ll
   if(x){if(x.can_hen)h+='<label class="fl">Ngày giờ hẹn <em>*</em><input class="in" type="datetime-local" id="g-hen" value="'+esc(F.hen||'')+'"></label>';
    if(x.can_vaccine){var tk=x.ma==='DA_TIEM_LC';h+='<label class="fl">'+(tk?'Mũi đã tiêm':'Vaccine')+' <em>*</em><select class="in" id="g-vac"><option value="">Chọn…</option>'+vs.map(function(v){return '<option'+(F.vac===v?' selected':'')+'>'+esc(v)+'</option>'}).join('')+(tk?'<option value="__khac"'+(F.vac==='__khac'?' selected':'')+'>Mũi khác (không có trên phiếu)…</option>':'')+'</select></label>';
     if(tk&&F.vac==='__khac'){var canT=!last&&D.rr.some(function(o){return o.ma===TIEP}),vsT=vs.join(', ');
-     h+='<label class="fl">Tên mũi khách đã tiêm <em>*</em><input class="in" id="g-vk" list="vxlist" autocomplete="off" placeholder="Ví dụ: Prevenar 13" value="'+esc(F.vk||'')+'"></label>'+vxList();
+     var pg={};vs.forEach(function(v){var g=vxGrp(v);if(g)pg[g]=1});var sel=F.vks||[];
+     h+='<div class="fl">Mũi khách đã tiêm <em>*</em> <span class="soft">(chọn một hoặc nhiều)</span><div class="opts">'+VX.map(function(r){return r[1]}).filter(function(g){return !pg[g]}).map(function(g){return '<button type="button" class="opt'+(sel.indexOf(g)>=0?' on':'')+'" data-vg="'+esc(g)+'">'+(sel.indexOf(g)>=0?'✓ ':'')+esc(g)+'</button>'}).join('')+'<button type="button" class="opt'+(F.vko?' on':'')+'" data-vg="__o">'+(F.vko?'✓ ':'')+'Mũi khác…</button></div>'+(F.vko?'<input class="in" id="g-vk" autocomplete="off" style="margin-top:6px" placeholder="Gõ tên mũi không có trong danh sách" value="'+esc(F.vk||'')+'">':'')+'</div>';
      h+='<div class="fl">Cọc '+esc(vsT)+' <em>*</em><div class="opts"><button type="button" class="opt'+(!F.tiep?' on':'')+'" data-tiep="0">Hoàn tất cọc luôn</button><button type="button" class="opt'+(F.tiep?' on':'')+'" data-tiep="1"'+(canT?'':' disabled')+'>Tiếp tục chăm sóc '+esc(vsT)+'</button></div><div class="muted small" style="margin-top:4px">'+(canT?'Cả hai cách đều tính KPI <b>Đã tiêm</b>. Tiếp tục: cọc vẫn mở, vẫn nhắc theo mốc và hạn.':last?'Lần '+n+'/'+mx+' là lần cuối nên phải hoàn tất cọc.':'Lựa chọn "Tiếp tục chăm sóc" chưa bật trên máy chủ (chờ chạy SQL 029).')+'</div></div>'}}
    if(x.can_ngay_tiem)h+='<label class="fl">Ngày đã tiêm <em>*</em><input class="in" type="date" id="g-ngay" max="'+TODAY+'" value="'+esc(F.ngay||'')+'"></label>';
    if(x.can_noi_tiem)h+='<label class="fl">Nơi tiêm <em>*</em><input class="in" id="g-noi" value="'+esc(F.noi||'')+'"></label>';
@@ -320,10 +322,11 @@ function ghiSheet(c){var i=info(c),mx=cfg('max_vong',3),n=i.lan+1,last=n===mx,ll
   $$('[data-ly]',d).forEach(function(b){b.onclick=function(){keep();F.ly=b.dataset.ly;paint()}});
   $$('[data-lld]',d).forEach(function(b){b.onclick=function(){keep();F.lld=b.dataset.lld;paint()}});
   $$('[data-tiep]',d).forEach(function(b){b.onclick=function(){keep();F.tiep=b.dataset.tiep==='1';paint()}});
-  var gv=$('#g-vac',d);if(gv)gv.onchange=function(){keep();if(F.vac!=='__khac')F.tiep=false;paint();if(F.vac==='__khac'){var k=$('#g-vk',d);if(k)k.focus()}};
+  $$('[data-vg]',d).forEach(function(b){b.onclick=function(){keep();var g=b.dataset.vg;if(g==='__o'){F.vko=!F.vko;paint();if(F.vko){var k=$('#g-vk',d);if(k)k.focus()}return}var a=(F.vks||[]).slice(),i=a.indexOf(g);if(i>=0)a.splice(i,1);else a.push(g);F.vks=a;paint()}});
+  var gv=$('#g-vac',d);if(gv)gv.onchange=function(){keep();if(F.vac!=='__khac')F.tiep=false;paint()};
   $('#g-save',d).onclick=save}
- function save(){keep();var F=effF(),x=rr(F.ma),e=[];if(F.khac&&!F.vac)e.push('Nhập tên mũi khách đã tiêm');if(F.khac&&F.vac&&(D.vx[c.ma_coc]||[]).some(function(v){return bo(v.ten)===bo(F.vac)}))e.push('Mũi này có trên phiếu: chọn ngay trong danh sách Mũi đã tiêm');if(F.ma===TIEP&&!D.rr.some(function(o){return o.ma===TIEP}))e.push('Máy chủ chưa bật lựa chọn Tiếp tục chăm sóc (chờ SQL 029)');
-  if(x.can_hen&&!F.hen)e.push('Chọn ngày giờ hẹn');if(x.can_vaccine&&!F.vac)e.push('Chọn vaccine');if(x.can_ngay_tiem&&!F.ngay)e.push('Chọn ngày tiêm');if(x.can_noi_tiem&&!(F.noi||'').trim())e.push('Nhập nơi tiêm');
+ function save(){keep();var F=effF(),x=rr(F.ma),e=[];if(F.khac&&!F.vac)e.push('Chọn mũi khách đã tiêm');if(F.khac&&F.vko&&!(F.vk||'').trim())e.push('Gõ tên mũi khác hoặc bỏ chọn "Mũi khác…"');if(F.khac&&F.vac&&(D.vx[c.ma_coc]||[]).some(function(v){return bo(v.ten)===bo(F.vac)}))e.push('Mũi này có trên phiếu: chọn ngay trong danh sách Mũi đã tiêm');if(F.ma===TIEP&&!D.rr.some(function(o){return o.ma===TIEP}))e.push('Máy chủ chưa bật lựa chọn Tiếp tục chăm sóc (chờ SQL 029)');
+  if(x.can_hen&&!F.hen)e.push('Chọn ngày giờ hẹn');if(x.can_vaccine&&!F.vac&&!F.khac)e.push('Chọn vaccine');if(x.can_ngay_tiem&&!F.ngay)e.push('Chọn ngày tiêm');if(x.can_noi_tiem&&!(F.noi||'').trim())e.push('Nhập nơi tiêm');
   if(x.can_ly_do&&!F.ly)e.push('Chọn lý do');if(x.ghi_chu_bb&&(F.note||'').trim().length<5)e.push('Ghi chú tối thiểu 5 ký tự');if(ll&&!F.lld&&!c.ly_do_len_lai)e.push('Chọn lý do lên lại');
   if(!x.mien_nhan&&!curRound(c).nhan)e.push('Chưa nhắn tin trong lần này (Zalo / SMS / Chép tin)');
   if(e.length){$('#g-err',d).innerHTML='<div class="err">'+e.map(esc).join('<br>')+'</div>';return}
