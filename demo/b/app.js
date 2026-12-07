@@ -2775,15 +2775,18 @@ var MSG = (function () {
     if (S.sig && !ME.sdt && !confirm('Anh/chị chưa có SĐT trong tài khoản nên tin thiếu số liên hệ. Vẫn gửi?')) return;
     S.sending = true; var edited = S.text !== S.base, pk = S.mode === 'QT' ? S.pq : (S.pk || S.st), tpl = pk ? pk.ma : '', step = S.mode === 'QT' ? S.step : '', nlh = l.ma_nlh, vtag = S.vac ? S.vac.name : '';
     copy(text);
-    if (kind === 'ZALO') window.open('https://zalo.me/' + tel, '_blank', 'noopener');
+    /* 07/12: điện thoại (Chrome iPhone/Android) mở Zalo NGAY trong tab hiện tại để hệ điều hành chuyển thẳng sang app Zalo; mở tab mới thì Chrome iPhone để lại tab trống about:blank. Máy tính vẫn mở tab mới. */
+    var zu = kind === 'ZALO' ? 'https://zalo.me/' + tel : '', zMob = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    var goZ = function () { if (!zu) return; if (zMob) { try { (window.top || window).location.href = zu } catch (_) { location.href = zu } } else window.open(zu, '_blank', 'noopener') };
     if (kind === 'SMS') { var a = document.createElement('a'); a.href = 'sms:' + tel + (/iPhone|iPad|iPod/.test(navigator.userAgent) ? '&' : '?') + 'body=' + encodeURIComponent(text); document.body.appendChild(a); a.click(); a.remove() }
-    if (S.coc) { var cb = S.coc.onSent, inf = { mau: tpl, buoc: step, sua: edited, vac: vtag }, m2 = { ZALO: 'Đã chép tin và mở Zalo tới ' + tel + '. Dán tin vào ô chat để gửi.', SMS: 'Đã mở tin nhắn SMS tới ' + tel + ' (tin cũng đã được chép sẵn).', SAO_CHEP: 'Đã chép tin. Dán vào ứng dụng tin nhắn để gửi.' }[kind]; close(); toast(m2 + ' Đã ghi Nhắn cho cọc này.'); try { if (cb) cb(kind, text, inf) } catch (e) { } return }
+    if (S.coc) { var cb = S.coc.onSent, inf = { mau: tpl, buoc: step, sua: edited, vac: vtag }, m2 = { ZALO: 'Đã chép tin và mở Zalo tới ' + tel + '. Dán tin vào ô chat để gửi.', SMS: 'Đã mở tin nhắn SMS tới ' + tel + ' (tin cũng đã được chép sẵn).', SAO_CHEP: 'Đã chép tin. Dán vào ứng dụng tin nhắn để gửi.' }[kind]; close(); toast(m2 + ' Đã ghi Nhắn cho cọc này.'); try { if (cb) cb(kind, text, inf) } catch (e) { } goZ(); return }
     var chan = { ZALO: 'ZALO', SMS: 'NHAN_SMS', SAO_CHEP: 'NHAN_CHEP' }[kind], loai = byMa('LOAI_TUONG_TAC', chan), prevSt = t.trang_thai, fake = null;
     if (loai) { fake = { ma_luot: t.ma_luot, ma_tk: ME.ma_tk, loai_tuong_tac: loai.ma_dm, ket_qua_lien_lac: 'DM-KL6', ghi_chu: '', d: new Date(), sdt_lien_he: tel }; D.tt.push(fake); relast(t.ma_luot); if (t.trang_thai === 'DA_GIAO') t.trang_thai = 'DANG_XU_LY' }
     var msg = { ZALO: 'Đã chép tin và mở Zalo tới ' + tel + '. Dán tin vào ô chat để gửi hoặc kết bạn.', SMS: 'Đã mở tin nhắn SMS tới ' + tel + ' (tin cũng đã được chép sẵn).', SAO_CHEP: 'Đã chép tin. Dán vào ứng dụng tin nhắn để gửi.' }[kind];
     close(); toast(msg + ' Đã ghi 1 lần Nhắn.'); render();
     rpc('u_msg_log', { p_ma_luot: t.ma_luot, p_kenh: kind, p_ma_nlh: nlh || '', p_ma_mau: tpl || '', p_buoc: step ? (vtag ? step + ' · ' + vtag : step) : (vtag ? 'Vaccine ' + vtag : ''), p_da_sua: edited, p_noi_dung: text.slice(0, 2000), p_req: rid() })
-      .then(function () { return load(true) }).then(render, function (e) { if (fake) { var i = D.tt.indexOf(fake); if (i >= 0) D.tt.splice(i, 1); t.trang_thai = prevSt; relast(t.ma_luot); render() } fail(e) })
+      .then(function () { return load(true) }).then(render, function (e) { if (fake) { var i = D.tt.indexOf(fake); if (i >= 0) D.tt.splice(i, 1); t.trang_thai = prevSt; relast(t.ma_luot); render() } fail(e) });
+    goZ()
   }
 
   /* ---------- TỪ ĐIỂN VACCINE (Hải 24-25/11): MỘT nút tra cứu mọi thứ về vaccine, lấy từ Thư viện đã duyệt ----------
