@@ -488,7 +488,7 @@ function cocItems(){if(ME.vai_tro==='ASM')return [['tq','Tổng quan cọc KV19'
 function cocA(x){return '<button class="nav '+(S.page==='coc_'+x[0]?'on':'')+'" data-p="coc_'+x[0]+'">'+ic(x[2])+x[1]+'</button>'}
 function cocT(x){return '<button class="tab '+(S.page==='coc_'+x[0]?'on':'')+'" data-p="coc_'+x[0]+'">'+ic(x[2])+x[3]+'</button>'}
 /* Data Cọc hiện ngay trong màn hình chính (khung nhúng trang coc/, ẩn đầu trang và hàng tab của trang đó) */
-function cocShow(m,t){var f=m.querySelector('iframe.cocf');if(f&&/^tn:/.test(f.dataset.coc))f=null;if(f&&f.dataset.coc!==t){f.dataset.coc=t;try{f.contentWindow.location.hash=t}catch(_){f=null}}if(!f){window.scrollTo(0,0);m.innerHTML='<iframe class="cocf" data-coc="'+t+'" title="Data Cọc" src="coc/?v=0712b&embed=1#'+t+'"></iframe>'}cocFit()}
+function cocShow(m,t){var f=m.querySelector('iframe.cocf');if(f&&/^tn:/.test(f.dataset.coc))f=null;if(f&&f.dataset.coc!==t){f.dataset.coc=t;try{f.contentWindow.location.hash=t}catch(_){f=null}}if(!f){window.scrollTo(0,0);m.innerHTML='<iframe class="cocf" data-coc="'+t+'" title="Data Cọc" src="coc/?v=0712c&embed=1#'+t+'"></iframe>'}cocFit()}
 /* Trắc nghiệm (06/12): khung nhúng trang tn/, cùng cách với Data Cọc */
 function tnShow(m,t){var f=m.querySelector('iframe.cocf');if(f&&/^tn:/.test(f.dataset.coc)){cocFit();return}window.scrollTo(0,0);m.innerHTML='<iframe class="cocf" data-coc="tn:'+t+'" title="Trắc nghiệm" src="tn/?v=0612b&embed=1#'+t+'"></iframe>';cocFit()}
 window.tnShow=tnShow;
