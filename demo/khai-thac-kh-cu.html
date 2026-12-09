@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Demo Khai thác KH cũ · màn ASM (dữ liệu giả)</title>
+<style>
+:root{--t:#04959B;--td:#067A84;--navy:#022383;--ink:#0B2A3E;--mut:#455768;--tint:#E3F5F6;--or:#EF7422;--bg:#F3F5F7;--line:#E0E5EB;--card:#fff;--bad:#B3261E;--c0:#9AA8B5;--c1:#8FD3D6;--c2:#067A84;--c3:#EF7422}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums}
+button,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--td);outline-offset:2px}
+.env{background:var(--navy);color:#fff;text-align:center;font-size:12.5px;padding:6px 12px}
+.hd{background:var(--t);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px}
+.hd b{font-size:17px;margin-right:auto}.hd span{font-size:13px;opacity:.95}
+.wrap{max-width:1180px;margin:0 auto;padding:16px 14px 40px}
+h1{font-size:22px;margin:4px 0 2px}.sub{margin:0 0 14px;color:var(--mut)}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:#fff;border-radius:99px;min-height:44px;padding:0 18px;font-weight:600;color:var(--mut)}
+.tab[aria-selected=true]{background:var(--td);border-color:var(--td);color:#fff}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:14px}
+.bar label{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--mut)}
+select{min-height:44px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:0 12px;min-width:160px;max-width:100%}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.k{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.k small{color:var(--mut);display:block}.k b{font-size:26px;display:block;line-height:1.15;margin-top:2px}.k i{font-style:normal;font-size:12.5px;color:var(--mut)}
+.k.warn b{color:var(--or)}
+.g2{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;min-width:0}
+.card h2{font-size:15px;margin:0 0 2px}.card p{margin:0 0 10px;color:var(--mut);font-size:13px}
+.lg{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 10px;font-size:12.5px;color:var(--mut)}
+.lg span{display:inline-flex;gap:6px;align-items:center}.lg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.row{display:grid;grid-template-columns:118px 1fr 56px;gap:10px;align-items:center;padding:7px 0}
+.row .nm{font-weight:600}.row .tt{text-align:right;font-weight:700}
+.st{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--bg)}
+.st div{min-width:0;color:#fff;font-size:11.5px;font-weight:700;display:grid;place-items:center;overflow:hidden;white-space:nowrap}
+.st div.l{color:var(--ink)}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:12px;color:var(--mut);padding:8px 6px;border-bottom:1px solid var(--line)}
+td{padding:10px 6px;border-bottom:1px solid var(--line)}td.n,th.n{text-align:right}
+.tw{overflow-x:auto}
+.pill{display:inline-block;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;background:var(--tint);color:var(--td)}
+.pill.o{background:#FFF0DC;color:#A85A00}
+.note{background:#FFF8E8;border:1px solid #F1DDB0;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1px solid var(--line);background:#fff;border-radius:99px;min-height:36px;padding:0 12px;font-weight:600;color:var(--mut)}
+.chip[aria-pressed=true]{background:var(--tint);border-color:var(--t);color:var(--td)}
+.btn{border:0;background:var(--td);color:#fff;border-radius:12px;min-height:44px;padding:0 18px;font-weight:700}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:12px;padding:12px 16px;display:none;max-width:92vw;z-index:9}
+.toast.on{display:block}
+[hidden]{display:none!important}
+@media(max-width:900px){.kp{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}.row{grid-template-columns:92px 1fr 48px}}
+</style></head><body>
+<div class="env">Bản demo · dữ liệu và tên hoàn toàn giả · chưa nối với app</div>
+<div class="hd"><b>Vaxora Care</b><span>ASM · màn Khai thác KH cũ</span></div>
+<div class="wrap">
+ <h1>Khai thác KH cũ</h1>
+ <p class="sub">Khách do mọi người nhập sau khi bán hoặc tiêm. ASM xem thống kê và quyết định ai được xem.</p>
+ <div class="tabs" role="tablist">
+  <button class="tab" role="tab" id="t1" aria-selected="true" aria-controls="p1">Thống kê</button>
+  <button class="tab" role="tab" id="t2" aria-selected="false" aria-controls="p2">Quyền xem</button>
+ </div>
+
+ <section id="p1" role="tabpanel" aria-labelledby="t1">
+  <div class="bar">
+   <label>Shop<select id="fs"><option value="all">Tất cả (15 Shop)</option><option value="0">Shop Demo 01</option><option value="1">Shop Demo 02</option><option value="2">Shop Demo 03</option></select></label>
+   <label>Thời gian nhập<select id="ft"><option value="1">90 ngày gần nhất</option><option value=".55">30 ngày gần nhất</option><option value=".2">7 ngày gần nhất</option></select></label>
+  </div>
+  <div class="kp" id="kp"></div>
+  <div class="g2">
+   <div class="card"><h2>Theo nhóm chăm sóc</h2><p>Số khách và tình trạng chăm của từng nhóm.</p>
+    <div class="lg"><span><i style="background:var(--c0)"></i>Chưa giao</span><span><i style="background:var(--c1)"></i>Đã giao</span><span><i style="background:var(--c2)"></i>Đã liên hệ</span><span><i style="background:var(--c3)"></i>Quá hạn</span></div>
+    <div id="gr"></div></div>
+   <div class="card"><h2>Theo nguồn nhập</h2><p>Khách vào từ đâu.</p><div id="nu"></div>
+    <div class="note" style="margin:12px 0 0">Trùng số điện thoại cần xem lại: <b id="dup">0</b> khách.</div></div>
+  </div>
+  <div class="card"><h2>Theo Shop</h2><p>Ai nhập nhiều, Shop nào còn khách quá hạn.</p>
+   <div class="tw"><table><thead><tr><th>Shop</th><th class="n">Khách nhập</th><th class="n">Người nhập</th><th class="n">Đã giao</th><th class="n">Quá hạn</th><th class="n">Đến hạn mũi 7 ngày</th></tr></thead><tbody id="sh"></tbody></table></div></div>
+ </section>
+
+ <section id="p2" role="tabpanel" aria-labelledby="t2" hidden>
+  <div class="note">Mặc định: mỗi người chỉ thấy <b>khách mình nhập</b> và <b>nhóm được giao</b>. ASM thấy tất cả. ASM mở thêm quyền xem cho từng người hoặc từng Shop ở bảng dưới.</div>
+  <div class="card"><div class="tw"><table><thead><tr><th>Người hoặc Shop</th><th>Vai</th><th>Được xem</th><th>Nhóm được xem</th></tr></thead><tbody id="qx"></tbody></table></div>
+   <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" id="sv">Lưu quyền xem</button><span class="sub" style="margin:0">Chỉ ASM bấm lưu. Demo: chưa lưu thật.</span></div></div>
+ </section>
+</div>
+<div class="toast" id="ts" role="status"></div>
+<script>
+var $=function(s){return document.querySelector(s)};
+var GR=[['Sau tiêm',412,[.12,.31,.45,.12]],['Nhắc mũi tiếp',356,[.18,.34,.36,.12]],['CSKH cũ',288,[.25,.30,.37,.08]],['Nhi',118,[.15,.35,.40,.10]],['Lao',74,[.10,.40,.42,.08]]];
+var SRC=[['Nhập sau khi tiêm',590],['Nhập sau khi bán',402],['Nhập từ file',256]];
+var SH=[['Shop Demo 01',138,9,115,15,12],['Shop Demo 02',112,8,93,12,9],['Shop Demo 03',96,6,80,10,10],['Shop Demo 04',91,7,76,9,8],['Shop Demo 05',84,5,70,9,6],['10 Shop khác',727,38,603,78,51]];
+function sc(){var v=$('#fs').value,sh=v==='all'?1:SH[+v][1]/1248;return sh*(+$('#ft').value)}
+function r(x,f){return Math.round(x*f)}
+function draw(){var f=sc(),tot=0,ov=0,asg=0,due=r(96,f),rows='';
+ GR.forEach(function(g){var n=r(g[1],f),a=g[2].map(function(p){return r(n*p,1)});tot+=n;asg+=a[1]+a[2]+a[3];ov+=a[3];
+  var cl=['','','l',''];rows+='<div class="row"><div class="nm">'+g[0]+'</div><div class="st" role="img" aria-label="'+g[0]+': chưa giao '+a[0]+', đã giao '+a[1]+', đã liên hệ '+a[2]+', quá hạn '+a[3]+'">'+a.map(function(v,i){return '<div style="flex:'+Math.max(v,0.0001)+';background:var(--c'+i+')" class="'+(i==1?'l':'')+'">'+(v>=Math.max(4,n*.09)?v:'')+'</div>'}).join('')+'</div><div class="tt">'+n+'</div></div>'});
+ $('#gr').innerHTML=rows;var vv=$('#fs').value;if(vv!=='all'){var q=SH[+vv],tf2=+$('#ft').value;asg=r(q[3],tf2);ov=r(q[4],tf2);due=r(q[5],tf2)}
+ $('#kp').innerHTML='<div class="k"><small>Tổng khách</small><b>'+tot+'</b><i>trong phạm vi đang lọc</i></div><div class="k"><small>Đã giao chăm</small><b>'+asg+'</b><i>'+Math.round(asg/Math.max(tot,1)*100)+'% tổng khách</i></div><div class="k warn"><small>Quá hạn</small><b>'+ov+'</b><i>cần nhắc người phụ trách</i></div><div class="k"><small>Đến hạn mũi trong 7 ngày</small><b>'+due+'</b><i>theo Phác đồ đã duyệt (demo)</i></div>';
+ var m=Math.max.apply(null,SRC.map(function(s){return s[1]}));
+ $('#nu').innerHTML=SRC.map(function(s){var n=r(s[1],f);return '<div class="row" style="grid-template-columns:132px 1fr 48px"><div class="nm" style="font-weight:600;font-size:13px">'+s[0]+'</div><div class="st"><div style="flex:'+n+';background:var(--c2)"></div><div style="flex:'+Math.max(r(m,f)-n,0.0001)+';background:transparent"></div></div><div class="tt">'+n+'</div></div>'}).join('');
+ $('#dup').textContent=r(23,f);
+ var vs=$('#fs').value,tf=+$('#ft').value;$('#sh').innerHTML=SH.filter(function(s,i){return vs==='all'||+vs===i}).map(function(s){var f=tf;return '<tr><td><b>'+s[0]+'</b></td><td class="n">'+r(s[1],f)+'</td><td class="n">'+Math.max(1,r(s[2],Math.sqrt(f)))+'</td><td class="n">'+r(s[3],f)+'</td><td class="n">'+(r(s[4],f)?'<span class="pill o">'+r(s[4],f)+'</span>':'0')+'</td><td class="n">'+r(s[5],f)+'</td></tr>'}).join('')}
+$('#fs').onchange=$('#ft').onchange=draw;
+var PO=['Chỉ khách mình nhập + nhóm được giao (mặc định)','Cả Shop','Theo nhóm','Toàn khu vực'];
+var PE=[['NV Demo A','Điều dưỡng · NV',0],['NV Demo B','TVV · NV',0],['QL Demo C','Quản lý · Shop Demo 01',1],['Cả Shop Demo 02','Mọi NV của Shop',2]];
+var gn=GR.map(function(g){return g[0]});
+function dq(){$('#qx').innerHTML=PE.map(function(p,i){return '<tr><td><b>'+p[0]+'</b></td><td>'+p[1]+'</td><td><select data-i="'+i+'" aria-label="Quyền xem của '+p[0]+'">'+PO.map(function(o,j){return '<option value="'+j+'"'+(p[2]==j?' selected':'')+'>'+o+'</option>'}).join('')+'</select></td><td><div class="chips" '+(p[2]==2?'':'hidden')+'>'+gn.map(function(n,k){return '<button class="chip" aria-pressed="'+(k<2&&p[2]==2?'true':'false')+'">'+n+'</button>'}).join('')+'</div>'+(p[2]==2?'':'<span class="sub" style="margin:0">—</span>')+'</td></tr>'}).join('');
+ $('#qx').querySelectorAll('select').forEach(function(s){s.onchange=function(){PE[+s.dataset.i][2]=+s.value;dq()}});
+ $('#qx').querySelectorAll('.chip').forEach(function(c){c.onclick=function(){c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')==='true'?'false':'true')}})}
+$('#sv').onclick=function(){var t=$('#ts');t.textContent='Demo: ASM bấm lưu thì quyền xem mới có hiệu lực. Chưa lưu thật.';t.classList.add('on');setTimeout(function(){t.classList.remove('on')},2800)};
+['t1','t2'].forEach(function(id,i){$('#'+id).onclick=function(){['t1','t2'].forEach(function(x,j){$('#'+x).setAttribute('aria-selected',j===i);$('#p'+(j+1)).hidden=j!==i})}});
+draw();dq();
+</script></body></html>
