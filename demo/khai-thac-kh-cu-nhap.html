@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Demo Khai thác KH cũ · nhập khách và chăm sóc (dữ liệu giả)</title>
+<style>
+:root{--t:#04959B;--td:#067A84;--navy:#022383;--ink:#0B2A3E;--mut:#455768;--tint:#E3F5F6;--or:#EF7422;--bg:#F3F5F7;--line:#E0E5EB;--bad:#B3261E;--ok:#1B7F4F;--okb:#E3F4EA;--warn:#A85A00;--warnb:#FFF0DC;--badb:#FDE8E6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#DDE5EA;color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--td);outline-offset:2px}
+#app{max-width:480px;margin:0 auto;min-height:100dvh;background:var(--bg);display:flex;flex-direction:column}
+.env{background:var(--navy);color:#fff;text-align:center;font-size:12.5px;padding:6px 12px}
+.hd{background:var(--t);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}.hd b{font-size:17px}.hd span{margin-left:auto;font-size:12.5px;opacity:.95}
+.tabs{display:flex;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.tab{flex:1;border:0;background:none;min-height:50px;font-weight:700;color:var(--mut);border-bottom:3px solid transparent}
+.tab[aria-selected=true]{color:var(--td);border-bottom-color:var(--td)}
+main{padding:14px 12px 40px;flex:1}
+h2{font-size:18px;margin:0 0 4px}.sub{color:var(--mut);margin:0 0 12px;font-size:13px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.note{background:#FFF8E8;border:1px solid #F1DDB0;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.seg{display:flex;gap:6px;margin-bottom:12px}.seg button{flex:1;min-height:46px;border:1px solid var(--line);background:#fff;border-radius:12px;font-weight:700;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--tint);border-color:var(--t);color:var(--td)}
+label.f{display:grid;gap:5px;font-weight:600;font-size:13px;margin-bottom:12px}
+input,select,textarea{border:1px solid var(--line);border-radius:12px;padding:0 12px;min-height:48px;font-size:16px;background:#fff;width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{border:0;background:var(--td);color:#fff;border-radius:12px;min-height:48px;padding:0 18px;font-weight:700;width:100%}
+.btn.o{background:#fff;color:var(--td);border:1px solid var(--td)}.btn.sm{width:auto;min-height:44px}
+.btn:disabled{background:#B8C4CC;cursor:not-allowed}
+.hint{font-size:12.5px;color:var(--mut)}.err{color:var(--bad);font-size:12.5px}
+.warn{background:var(--warnb);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.pill{display:inline-block;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;background:var(--tint);color:var(--td)}
+.pill.hi{background:var(--badb);color:var(--bad)}.pill.md{background:var(--warnb);color:var(--warn)}.pill.ok{background:var(--okb);color:var(--ok)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:99px;min-height:40px;padding:0 14px;font-weight:600;color:var(--mut);white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--td);border-color:var(--td);color:#fff}
+.kh{display:grid;gap:6px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:8px}
+.kh .r1{display:flex;gap:8px;align-items:center}.kh b{font-size:15px}.kh .sp{margin-left:auto}
+.kh .why{color:var(--mut);font-size:13px}.kh.sel{border-color:var(--t);box-shadow:0 0 0 2px var(--tint)}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.acts button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:700}
+.acts button.p{background:var(--td);color:#fff;border-color:var(--td)}
+.sg{background:var(--tint);border-radius:14px;padding:12px;margin:10px 0}.sg h3{margin:0 0 6px;font-size:13px;letter-spacing:.4px;text-transform:uppercase;color:var(--td)}
+.sg ul{margin:0;padding-left:18px}.sg li{margin:3px 0}
+.msg{background:#fff;border:1px dashed var(--t);border-radius:12px;padding:10px 12px;white-space:pre-wrap;font-size:14px}
+.res{display:grid;gap:8px;grid-template-columns:1fr 1fr}.res button{min-height:48px;border:1px solid var(--line);background:#fff;border-radius:12px;font-weight:600;text-align:left;padding:0 12px}
+.res button[aria-pressed=true]{border-color:var(--t);background:var(--tint);color:var(--td)}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 10px}.bar i{display:block;height:100%;background:var(--td)}
+table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:var(--mut);padding:6px 4px;border-bottom:1px solid var(--line)}td{padding:8px 4px;border-bottom:1px solid var(--line)}
+.tw{overflow-x:auto}.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:12px;padding:12px 16px;display:none;max-width:92vw;z-index:9}.toast.on{display:block}
+[hidden]{display:none!important}
+</style></head><body>
+<div id="app">
+ <div class="env">Bản demo · dữ liệu và nội dung mẫu hoàn toàn giả · chưa nối với app</div>
+ <div class="hd"><b>Vaxora Care</b><span>NV Demo A · Shop Demo 01</span></div>
+ <div class="tabs" role="tablist">
+  <button class="tab" role="tab" id="t1" aria-selected="true">Nhập khách</button>
+  <button class="tab" role="tab" id="t2" aria-selected="false">Chăm sóc của tôi <span class="pill" id="cnt">0</span></button>
+ </div>
+ <main>
+ <section id="p1">
+  <h2>Nhập khách đã mua hoặc đã tiêm</h2>
+  <p class="sub">Ai bán hoặc tiêm xong thì nhập khách đó, để app nhắc chăm sóc về sau. Khách do bạn nhập là khách bạn xử lý, ASM chỉ định thêm nhóm khi cần.</p>
+  <div class="seg" role="group" aria-label="Cách nhập"><button aria-pressed="true" id="m1">Nhập tay</button><button aria-pressed="false" id="m2">Tải file</button></div>
+  <div id="manual" class="card">
+   <div class="seg" role="group" aria-label="Loại khách"><button aria-pressed="true" data-l="tiem">Đã tiêm</button><button aria-pressed="false" data-l="mua">Đã mua</button></div>
+   <label class="f">Tên khách hoặc tên bé<input id="fn" autocomplete="off" placeholder="Ví dụ: Bé Demo An"></label>
+   <div class="two"><label class="f">Ngày sinh<input id="fb" type="date"></label><label class="f">Số điện thoại<input id="fp" inputmode="tel" placeholder="09xx xxx xxx" autocomplete="off"></label></div>
+   <div id="perr" class="err" hidden></div>
+   <label class="f">Vaccine<select id="fv"></select></label>
+   <div class="two"><label class="f"><span id="fdl">Ngày tiêm</span><input id="fd" type="date"></label><label class="f">Mũi thứ mấy<select id="fm"><option>1</option><option>2</option><option>3</option><option>4</option></select></label></div>
+   <div id="dup" class="warn" hidden></div>
+   <button class="btn" id="sv" disabled>Lưu khách</button>
+   <p class="hint" style="margin:8px 0 0">Thông tin tối thiểu: tên, số điện thoại, vaccine, ngày, mũi thứ mấy. Ngày sinh nên có để gợi ý theo tuổi.</p>
+  </div>
+  <div id="file" class="card" hidden>
+   <p style="margin:0 0 8px"><b>Tải file Excel</b> theo mẫu. Xem trước rồi mới lưu, giống cách nạp Data.</p>
+   <button class="btn o" id="pk">Chọn file mẫu (demo)</button>
+   <div id="pv" hidden>
+    <div class="tw" style="margin-top:12px"><table><thead><tr><th>Khách</th><th>Vaccine</th><th>Ngày</th><th>Trạng thái</th></tr></thead><tbody id="pvb"></tbody></table></div>
+    <button class="btn" id="pvs" style="margin-top:12px"></button>
+    <p class="hint" style="margin:8px 0 0">Dòng cần xem không tự lưu. Sửa trong file hoặc nhập tay.</p>
+   </div>
+  </div>
+ </section>
+
+ <section id="p2" hidden>
+  <h2>Chăm sóc khách đã mua và đã tiêm</h2>
+  <p class="sub">Xếp theo mức ưu tiên. Khách đã mua hoặc đã tiêm được đặt lên trước và có gợi ý đầy đủ hơn.</p>
+  <div class="note"><b>Thứ tự ưu tiên (đề xuất):</b> 1) sau tiêm D+1, D+3, D+7 · 2) đến hạn mũi tiếp trong 7 ngày · 3) đã mua chưa tiêm · 4) khách cũ lâu chưa liên hệ.</div>
+  <div class="chips" id="fl" role="group" aria-label="Lọc"></div>
+  <div id="ls"></div>
+  <div id="dt" class="card" hidden></div>
+ </section>
+ </main>
+</div>
+<div class="toast" id="ts" role="status"></div>
+<script>
+var $=function(s){return document.querySelector(s)},TD=new Date(2026,11,9);
+function ds(n){var d=new Date(TD);d.setDate(d.getDate()-n);return d.toISOString().slice(0,10)}
+function ago(s){return Math.round((TD-new Date(s))/864e5)}
+var VX=[['Vaccine 6 trong 1',3,30],['Vaccine phế cầu',3,30],['Vaccine cúm mùa',1,0],['Vaccine lao (BCG)',1,0],['Vaccine viêm gan B',3,30],['Vaccine sởi - quai bị - rubella',2,90]];
+var K=[
+ {id:1,ten:'Bé Demo An',loai:'tiem',vx:0,ngay:ds(1),mui:1,sdt:'0900000001',sinh:'2026-06-12',lan:0,xong:0},
+ {id:2,ten:'Bé Demo Bình',loai:'tiem',vx:1,ngay:ds(7),mui:2,sdt:'0900000002',sinh:'2025-11-02',lan:2,xong:0},
+ {id:3,ten:'Chị Demo Chi',loai:'mua',vx:2,ngay:ds(2),mui:1,sdt:'0900000003',sinh:'1990-03-20',lan:0,xong:0},
+ {id:4,ten:'Bé Demo Dũng',loai:'tiem',vx:0,ngay:ds(28),mui:1,sdt:'0900000004',sinh:'2026-05-02',lan:3,xong:0},
+ {id:5,ten:'Anh Demo Em',loai:'tiem',vx:4,ngay:ds(75),mui:2,sdt:'0900000005',sinh:'1988-08-08',lan:0,xong:0}];
+var nid=6,cur=null,flt='all',mode='tiem';
+function task(k){var d=ago(k.ngay),v=VX[k.vx],nm=v[0];
+ if(k.xong)return {s:-1,tag:'Đã xong',cls:'ok',why:'Đã ghi nhận kết quả cuối.'};
+ if(k.loai==='mua')return {s:70+d,g:'mua',tag:'Đã mua, chưa tiêm',cls:'md',why:'Mua '+nm+' cách đây '+d+' ngày, chưa ghi nhận tiêm. Nhắc đặt lịch.'};
+ var st=[[1,0],[3,1],[7,2]].filter(function(x){return d>=x[0]&&k.lan<=x[1]});
+ if(st.length&&d<=10){var x=st[0];return {s:100+(x[0]===1?5:0)-k.lan*3,g:'sau',tag:'Sau tiêm D+'+x[0],cls:'hi',why:'Tiêm '+nm+' (mũi '+k.mui+') cách đây '+d+' ngày. Hỏi thăm sau tiêm, chưa xong lần '+(x[1]+1)+'.'}}
+ if(k.mui<v[1]&&d>=v[2]-7&&k.lan<3){var left=Math.max(0,v[2]-d);return {s:80,g:'mui',tag:'Đến hạn mũi '+(k.mui+1),cls:'hi',why:'Mũi '+(k.mui+1)+' của '+nm+' '+(left?'còn '+left+' ngày nữa là tới':'đã tới')+' (khoảng cách minh họa).'}}
+ if(d>=60)return {s:40+Math.min(d,200)/10,g:'cu',tag:'Khách cũ lâu chưa liên hệ',cls:'',why:'Tiêm '+nm+' cách đây '+d+' ngày. Hỏi thăm và gợi ý mũi phù hợp.'};
+ return {s:10,g:'cho',tag:'Chờ tới mốc',cls:'',why:'Chưa tới mốc chăm sóc kế tiếp.'}}
+function list(){var a=K.map(function(k){return {k:k,t:task(k)}});a.sort(function(x,y){return y.t.s-x.t.s});return a}
+var FL=[['all','Cần làm'],['sau','Sau tiêm'],['mui','Nhắc mũi'],['mua','Đã mua'],['cu','Khách cũ'],['xong','Đã xong']];
+function drawL(){var a=list(),nCan=a.filter(function(x){return x.t.s>=40}).length;$('#cnt').textContent=nCan;
+ $('#fl').innerHTML=FL.map(function(f){return '<button class="chip" aria-pressed="'+(flt===f[0])+'" data-f="'+f[0]+'">'+f[1]+'</button>'}).join('');
+ $('#fl').querySelectorAll('[data-f]').forEach(function(b){b.onclick=function(){flt=b.dataset.f;drawL()}});
+ var v=a.filter(function(x){return flt==='all'?x.t.s>=40:flt==='xong'?x.k.xong:x.t.g===flt&&!x.k.xong});
+ $('#ls').innerHTML=v.length?v.map(function(x){return '<button class="kh '+(cur===x.k.id?'sel':'')+'" data-i="'+x.k.id+'"><div class="r1"><b>'+x.k.ten+'</b><span class="pill '+x.t.cls+' sp">'+x.t.tag+'</span></div><div class="why">'+x.t.why+'</div><div class="hint">Lần xử lý '+x.k.lan+'/3 · '+(x.k.loai==='mua'?'Đã mua':'Đã tiêm')+' '+ago(x.k.ngay)+' ngày trước</div></button>'}).join(''):'<div class="card hint">Không có khách trong mục này.</div>';
+ $('#ls').querySelectorAll('[data-i]').forEach(function(b){b.onclick=function(){cur=+b.dataset.i;drawL();drawD()}})}
+function msg(k,t){var v=VX[k.vx][0],ten=k.ten.replace(/^(Bé|Chị|Anh) /,''),xh=/^Bé/.test(k.ten)?'ba mẹ của bé '+ten:'anh/chị '+ten;
+ if(t.g==='sau')return 'Em chào '+xh+' ạ.\nEm bên trung tâm tiêm chủng, hôm trước mình tiêm '+v+'. Em hỏi thăm xem sức khỏe sau tiêm của mình thế nào rồi ạ? Nếu cần em hỗ trợ gì thêm, anh/chị cứ nhắn em nhé.\nEm {TÊN NV} · {SĐT NV}';
+ if(t.g==='mui')return 'Em chào '+xh+' ạ.\nSắp tới lịch mũi tiếp theo của '+v+'. Anh/chị gửi em ngày giờ thuận tiện, em đặt lịch trước giúp mình ạ.\nEm {TÊN NV} · {SĐT NV} · {ĐỊA CHỈ TRUNG TÂM}';
+ if(t.g==='mua')return 'Em chào '+xh+' ạ.\nEm thấy mình đã chọn '+v+'. Anh/chị sắp xếp được thời gian đi tiêm chưa ạ? Em đặt lịch trước để mình đỡ chờ.\nEm {TÊN NV} · {SĐT NV}';
+ return 'Em chào '+xh+' ạ.\nLâu rồi em chưa hỏi thăm mình sau mũi '+v+'. Em xin gửi vài thông tin phù hợp với độ tuổi, nếu anh/chị quan tâm em tư vấn thêm ạ.\nEm {TÊN NV} · {SĐT NV}'}
+function sug(k,t){var v=VX[k.vx][0],o=[];
+ if(t.g==='sau'){o.push('Hỏi thăm phản ứng sau tiêm, ghi lại nếu khách báo bất thường để báo bác sĩ.','Nhắc mũi tiếp theo của '+v+' nếu còn mũi (theo Phác đồ đã bác sĩ duyệt).')}
+ if(t.g==='mui'){o.push('Mời đặt lịch mũi '+(k.mui+1)+'. Hỏi ngày giờ thuận tiện, một việc duy nhất.','Nếu khách còn lăn tăn: gửi lại thông tin vaccine từ kho mẫu.')}
+ if(t.g==='mua'){o.push('Khách đã trả tiền nên ưu tiên cao: hỏi vì sao chưa đi tiêm, đề nghị chốt lịch.','Kiểm tra mua vaccine còn hạn dùng hay không trước khi hẹn.')}
+ if(t.g==='cu'){o.push('Hỏi thăm trước, chưa bán ngay.','Gợi ý mũi phù hợp tuổi (lấy từ Phác đồ), chỉ khi khách hỏi thêm.')}
+ o.push('Gợi ý thêm theo tuổi: lấy từ Phác đồ đã duyệt. Demo chưa có dữ liệu thật.');return o}
+var RS=['Đã nghe máy, cảm ơn','Hẹn gọi lại','Đã đặt lịch','Không nghe máy','Sai số','Khách từ chối'],rsel=null;
+function drawD(){var x=list().filter(function(y){return y.k.id===cur})[0];if(!x){$('#dt').hidden=true;return}var k=x.k,t=x.t;
+ $('#dt').hidden=false;$('#dt').innerHTML='<h2>'+k.ten+'</h2><div class="hint">'+VX[k.vx][0]+' · mũi '+k.mui+' · '+t.tag+'</div><div class="bar" aria-hidden="true"><i style="width:'+Math.round(k.lan/3*100)+'%"></i></div><div class="hint">Lần xử lý '+k.lan+'/3 (mỗi lần gồm 1 cuộc gọi và 1 tin nhắn, tối đa 3 lần)</div>'+
+ '<div class="acts"><button class="p" data-a="goi">Gọi</button><button data-a="tin">Soạn tin</button><button data-a="chep">Chép SĐT</button></div>'+
+ '<div class="sg"><h3>Gợi ý ưu tiên</h3><ul>'+sug(k,t).map(function(s){return '<li>'+s+'</li>'}).join('')+'</ul></div>'+
+ '<div id="mg" class="msg" hidden></div><h3 style="font-size:14px;margin:12px 0 6px">Ghi nhận kết quả</h3><div class="res">'+RS.map(function(r){return '<button aria-pressed="'+(rsel===r)+'" data-r="'+r+'">'+r+'</button>'}).join('')+'</div>'+
+ '<button class="btn" id="gh" style="margin-top:12px" '+(k.lan>=3||k.xong?'disabled':'')+'>'+(k.lan>=3?'Đã đủ 3 lần':'Ghi nhận lần '+(k.lan+1))+'</button>';
+ $('#dt').querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){var a=b.dataset.a;if(a==='tin'){var m=$('#mg');m.hidden=false;m.textContent=msg(k,t)+'\n\n(Mẫu minh họa. Khi làm thật, mẫu lấy từ kho mẫu đã nạp.)'}else toast(a==='goi'?'Demo: mở trình gọi điện của máy.':'Demo: đã chép số '+k.sdt+'. Trong app thật số này chỉ người nhập và ASM xem được.')}});
+ $('#dt').querySelectorAll('[data-r]').forEach(function(b){b.onclick=function(){rsel=b.dataset.r;drawD()}});
+ var g=$('#gh');if(g)g.onclick=function(){if(!rsel){toast('Chọn kết quả trước khi ghi nhận.');return}k.lan++;if(rsel==='Sai số'||rsel==='Khách từ chối'||rsel==='Đã đặt lịch'||k.lan>=3)k.xong=rsel==='Đã đặt lịch'||rsel==='Sai số'||rsel==='Khách từ chối'?1:k.xong;rsel=null;toast('Đã ghi nhận lần '+k.lan+'. Demo: chưa lưu thật.');drawL();drawD()}}
+function toast(m){var t=$('#ts');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.remove('on')},2600)}
+/* nhập tay */
+$('#fv').innerHTML=VX.map(function(v,i){return '<option value="'+i+'">'+v[0]+'</option>'}).join('');
+document.querySelectorAll('[data-l]').forEach(function(b){b.onclick=function(){mode=b.dataset.l;document.querySelectorAll('[data-l]').forEach(function(x){x.setAttribute('aria-pressed',x===b)});$('#fdl').textContent=mode==='tiem'?'Ngày tiêm':'Ngày mua'}});
+function chk(){var p=$('#fp').value.replace(/\s/g,''),okp=/^0\d{9}$/.test(p),n=$('#fn').value.trim(),d=$('#fd').value;
+ $('#perr').hidden=!p||okp;$('#perr').textContent='Số điện thoại cần 10 số, bắt đầu bằng 0.';
+ var vi=+$('#fv').value,du=okp&&K.filter(function(k){return k.sdt===p&&k.vx===vi&&String(k.mui)===$('#fm').value})[0];
+ $('#dup').hidden=!du;if(du)$('#dup').textContent='Khách này (cùng số điện thoại, cùng vaccine, cùng mũi) đã có trong danh sách. Kiểm tra lại để tránh nhập trùng.';
+ $('#sv').disabled=!(n&&okp&&d&&!du)}
+['fn','fp','fd','fv','fm','fb'].forEach(function(i){$('#'+i).oninput=$('#'+i).onchange=chk});
+$('#fd').max='2026-12-09';
+$('#sv').onclick=function(){K.push({id:nid++,ten:$('#fn').value.trim(),loai:mode,vx:+$('#fv').value,ngay:$('#fd').value,mui:+$('#fm').value,sdt:$('#fp').value.replace(/\s/g,''),sinh:$('#fb').value,lan:0,xong:0});['fn','fp','fd','fb'].forEach(function(i){$('#'+i).value=''});chk();drawL();toast('Đã lưu. Khách vào mục Chăm sóc của tôi (demo, chưa lưu thật).')};
+/* nhập file */
+function setM(m){$('#manual').hidden=m!==1;$('#file').hidden=m!==2;$('#m1').setAttribute('aria-pressed',m===1);$('#m2').setAttribute('aria-pressed',m===2)}
+$('#m1').onclick=function(){setM(1)};$('#m2').onclick=function(){setM(2)};
+var PV=[['Bé Demo Gia',0,ds(2),'ok'],['Bé Demo Hà',1,ds(3),'ok'],['Chị Demo Lan',2,ds(1),'ok'],['Bé Demo Minh',3,ds(5),'warn','Thiếu số điện thoại'],['Anh Demo Nam',4,ds(40),'warn','Trùng khách đã có (SĐT, vaccine, mũi)']];
+$('#pk').onclick=function(){$('#pv').hidden=false;$('#pvb').innerHTML=PV.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+VX[r[1]][0]+'</td><td>'+r[2].slice(5)+'</td><td>'+(r[3]==='ok'?'<span class="pill ok">Sẵn sàng</span>':'<span class="pill md">Cần xem</span><div class="hint">'+r[4]+'</div>')+'</td></tr>'}).join('');var n=PV.filter(function(r){return r[3]==='ok'}).length;$('#pvs').textContent='Lưu '+n+' khách sẵn sàng'};
+$('#pvs').onclick=function(){PV.filter(function(r){return r[3]==='ok'}).forEach(function(r,i){K.push({id:nid++,ten:r[0],loai:'tiem',vx:r[1],ngay:r[2],mui:1,sdt:'09000001'+(10+i),sinh:'',lan:0,xong:0})});PV=PV.filter(function(r){return r[3]!=='ok'});$('#pk').click();toast('Đã lưu khách sẵn sàng. Dòng cần xem giữ lại để sửa.');drawL()};
+/* tab */
+function tab(i){$('#p1').hidden=i!==1;$('#p2').hidden=i!==2;$('#t1').setAttribute('aria-selected',i===1);$('#t2').setAttribute('aria-selected',i===2);window.scrollTo(0,0)}
+$('#t1').onclick=function(){tab(1)};$('#t2').onclick=function(){tab(2)};
+drawL();chk();
+</script></body></html>
