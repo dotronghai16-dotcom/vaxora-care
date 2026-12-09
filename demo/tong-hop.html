@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>Vaxora Care · Tổng hợp demo giai đoạn 2 (dữ liệu giả)</title>
+<style>
+:root{--teal:#0F6E6E;--ink:#1d2b2b;--mut:#5b6b6b;--line:#d9e3e3;--bg:#f4f8f8}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column;height:100dvh}
+header{background:var(--teal);color:#fff;padding:10px 14px 0}
+h1{font-size:16px;margin:0 0 2px}.sub{font-size:12px;opacity:.9;margin-bottom:8px}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-bottom:0}.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;border:0;background:rgba(255,255,255,.15);color:#fff;padding:9px 13px;border-radius:10px 10px 0 0;font:inherit;font-size:13px;min-height:44px;cursor:pointer}
+.tab[aria-selected=true]{background:var(--bg);color:var(--teal);font-weight:700}
+.tab.hold{opacity:.8}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 14px;background:#fff;border-bottom:1px solid var(--line);font-size:13px}
+.bar .st{padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700}.ok{background:#dff3e8;color:#14683a}.hd{background:#fff0d6;color:#8a5200}
+.bar .d{color:var(--mut);flex:1;min-width:200px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;background:#fff;padding:8px 12px;font:inherit;font-size:13px;min-height:40px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.stage{flex:1;min-height:0;display:flex;justify-content:center;padding:10px;overflow:auto}
+iframe{border:1px solid var(--line);border-radius:12px;background:#fff;width:100%;height:100%;transition:width .2s}
+.phone iframe{width:390px;max-width:100%}
+a.lnk{color:var(--teal);font-weight:700}
+@media(max-width:600px){.stage{padding:0}iframe{border-radius:0;border-left:0;border-right:0}.seg{display:none}}
+</style></head><body>
+<header><h1>Vaxora Care · Demo giai đoạn 2</h1><div class="sub">Tất cả là dữ liệu giả, chưa nối Supabase, chưa vào app thật. Bấm thẻ để xem từng màn hình.</div>
+<div class="tabs" role="tablist" id="tabs"></div></header>
+<div class="bar"><span class="st" id="st"></span><span class="d" id="d"></span>
+<span class="seg" id="seg"><button data-m="phone" aria-pressed="true">Điện thoại</button><button data-m="desk" aria-pressed="false">Máy tính</button></span>
+<a class="lnk" id="open" target="_blank" rel="noopener">Mở riêng</a></div>
+<div class="stage phone" id="stage"><iframe id="fr" title="Màn hình demo"></iframe></div>
+<script>
+var T=[
+{t:'1. ASM: thống kê và quyền',u:'khai-thac-kh-cu.html',s:'Đã chốt',d:'Màn ASM: thống kê khách cũ, phân quyền ai xem gì, kho Vaccine gợi ý (Kho chuẩn và Kho tùy chọn).'},
+{t:'2. Nhập khách và chăm sóc',u:'khai-thac-kh-cu-nhap.html',s:'Đã chốt',d:'Nhân viên nhập khách (tay hoặc file), danh sách cần chăm theo ưu tiên, soạn tin, gợi ý mời thêm vaccine, 3 lần gọi và mã kết quả.'},
+{t:'3. Soạn tin',u:'soan-tin.html',s:'Đang gác',d:'Đề xuất giao diện Soạn tin. Đang gác đến khi anh nói làm.'},
+{t:'4. Menu chia nhóm',u:'menu.html',s:'Đang gác',d:'Đề xuất menu ASM chia nhóm. Đang gác.'},
+{t:'5. Menu ngăn kéo và Đăng xuất',u:'menu-ngan-keo.html',s:'Đang gác',d:'Đề xuất menu cụm chủ đề, ngăn kéo, đăng xuất trên avatar. Đang gác, cần anh xác nhận tên cụm.'}];
+var tabs=document.getElementById('tabs'),fr=document.getElementById('fr'),stage=document.getElementById('stage');
+T.forEach(function(x,i){var b=document.createElement('button');b.className='tab'+(x.s==='Đang gác'?' hold':'');b.setAttribute('role','tab');b.textContent=x.t;b.onclick=function(){go(i)};tabs.appendChild(b)});
+function go(i){var x=T[i];[].forEach.call(tabs.children,function(b,j){b.setAttribute('aria-selected',j===i)});fr.src=x.u;
+var s=document.getElementById('st');s.textContent=x.s;s.className='st '+(x.s==='Đã chốt'?'ok':'hd');document.getElementById('d').textContent=x.d;document.getElementById('open').href=x.u;
+tabs.children[i].scrollIntoView({inline:'center',block:'nearest'});history.replaceState(null,'','#'+(i+1))}
+document.getElementById('seg').onclick=function(e){var m=e.target.dataset.m;if(!m)return;[].forEach.call(this.children,function(b){b.setAttribute('aria-pressed',b===e.target)});stage.className='stage '+m};
+go(Math.max(0,Math.min(T.length-1,(parseInt(location.hash.slice(1))||1)-1)));
+</script></body></html>

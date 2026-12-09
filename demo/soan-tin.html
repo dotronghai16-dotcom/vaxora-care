@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Demo Soạn tin (dữ liệu giả)</title>
+<style>
+:root{--brand:#04959B;--teal:#067A84;--teal-d:#055C65;--ink:#0B2A3E;--muted:#455768;--line:#E0E5EB;--bg:#F3F5F7;--card:#fff;--tint:#E3F5F6;--orange:#EF7422;--warn:#8A4B00;--warnbg:#FFF1DD;--ok:#146B41;--okbg:#E2F4EA}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font:14px/1.45 Inter,system-ui,-apple-system,sans-serif;color:var(--ink);background:#56707C;display:flex;flex-direction:column;align-items:center}
+button,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--orange);outline-offset:1px}
+.demo{width:100%;max-width:480px;background:#022383;color:#fff;display:flex;gap:6px;align-items:center;padding:6px 10px;font-size:12px}
+.demo span{margin-right:auto}
+.demo button{color:#fff;border:1px solid #ffffff80;border-radius:99px;padding:3px 9px;min-height:28px}
+.demo button[aria-pressed=true]{background:#fff;color:#022383;font-weight:700}
+.sheet{width:100%;max-width:480px;flex:1;min-height:0;background:var(--bg);display:flex;flex-direction:column;position:relative}
+.head{background:var(--card);padding:10px 12px 8px;border-bottom:1px solid var(--line)}
+.who{display:flex;gap:10px;align-items:center}
+.ava{width:38px;height:38px;border-radius:10px;background:var(--tint);color:var(--teal-d);display:grid;place-items:center;font-weight:700}
+.who b{display:block;font-size:16px}.who small{color:var(--muted);font-size:12.5px}
+.x{margin-left:auto;width:44px;height:44px;border-radius:12px;background:var(--bg);font-size:20px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:12px;padding:3px;margin-top:8px}
+.seg button{min-height:40px;border-radius:10px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.body{flex:1;min-height:0;overflow-y:auto;padding:10px 12px 14px}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.step{min-height:44px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:13px;position:relative}
+.step[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+.step.now::after{content:"";position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--orange)}
+.step.none{border-style:dashed;color:var(--muted)}.step.none[aria-pressed=true]{color:#fff}
+.hint{font-size:12px;color:var(--muted);margin:5px 2px 0}
+.lb{font-size:12px;font-weight:700;color:var(--muted);margin:12px 2px 6px}
+.note{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:9px 11px;margin-top:10px;font-size:13px}
+.tp{display:block;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:6px;min-height:52px}
+.tp b{display:block;font-size:14px}.tp small{display:block;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
+.tp[aria-pressed=true]{border-color:var(--teal);background:var(--tint)}
+.more{width:100%;min-height:44px;color:var(--teal);font-weight:700;border:1.5px solid var(--teal);border-radius:12px;background:var(--card)}
+.pv{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:12px;overflow:hidden}
+.ph{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px}
+.tag{font-size:11.5px;font-weight:700;border-radius:99px;padding:2px 8px;background:var(--okbg);color:var(--ok)}
+.tag.edit{background:var(--warnbg);color:var(--warn)}.tag.empty{background:var(--bg);color:var(--muted)}
+.ph button{margin-left:auto;color:var(--teal);font-weight:700;min-height:36px;padding:0 8px}
+textarea{display:block;width:100%;border:0;border-top:1px solid var(--line);padding:10px 12px;font-size:16px;line-height:1.45;resize:none;height:98px}
+textarea.big{height:240px}
+.pf{display:flex;justify-content:space-between;padding:4px 12px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);min-height:32px;align-items:center}
+.pf button{color:var(--teal);font-weight:700;min-height:32px}
+.foot{background:var(--card);border-top:1px solid var(--line);padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+.why{font-size:12.5px;color:var(--warn);margin-bottom:6px;font-weight:600}
+.acts{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px}
+.send{min-height:48px;border-radius:12px;font-weight:700;border:1.5px solid var(--teal);color:var(--teal)}
+.send.main{background:var(--teal);color:#fff}
+.send[aria-disabled=true]{background:var(--bg);border-color:var(--line);color:#6B7885}
+.toast{position:absolute;left:12px;right:12px;bottom:84px;background:var(--ink);color:#fff;border-radius:12px;padding:10px 12px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="demo"><span>DEMO · dữ liệu giả</span><button data-lib="full" aria-pressed="true">Mốc có mẫu</button><button data-lib="gap" aria-pressed="false">Mốc thiếu mẫu</button></div>
+<div class="sheet">
+ <div class="head">
+  <div class="who"><div class="ava">M</div><div><b>Nhắn mẹ của bé An</b><small>6 tháng tuổi · 09xx xxx 000</small></div><button class="x" id="close" aria-label="Đóng">×</button></div>
+  <div class="seg"><button data-mode="qt">Theo quy trình</button><button data-mode="vx">Theo vaccine</button></div>
+ </div>
+ <div class="body" id="body">
+  <div id="qt"><div class="steps" id="steps"></div><p class="hint">Chấm cam là mốc gợi ý theo ngày giao.</p></div>
+  <div class="note" id="note" role="status" hidden></div>
+  <div class="lb" id="lb"></div>
+  <div id="list"></div>
+  <button class="more" id="more"></button>
+  <div class="pv">
+   <div class="ph"><b>Tin sẽ gửi</b><span class="tag" id="tag"></span><button id="grow"></button></div>
+   <textarea id="msg" aria-label="Nội dung tin sẽ gửi" placeholder="Chọn một mẫu ở trên, hoặc tự viết tại đây"></textarea>
+   <div class="pf"><span id="count"></span><button id="reset">Khôi phục theo mẫu</button></div>
+  </div>
+ </div>
+ <div class="foot">
+  <p class="why" id="why">Chưa có nội dung. Chọn một mẫu hoặc tự viết rồi mới gửi được.</p>
+  <div class="acts"><button class="send main" data-send="Zalo">Zalo</button><button class="send" data-send="SMS">SMS</button><button class="send" data-send="Sao chép">Sao chép</button></div>
+ </div>
+ <div class="toast" id="toast" role="status"></div>
+</div>
+<script>
+var SIGN='\nNgười chăm sóc: Nhân viên Mẫu · Shop mẫu';
+function T(n,t){return {n:n,t:'Chào chị, '+t+SIGN}}
+var QT={D:[T('Chào hỏi lần đầu','em là nhân viên phụ trách chăm sóc bé An. Em xin phép trao đổi với chị về lịch tiêm của bé ạ.')],
+ 'D+1':[T('Hỏi thăm lại','hôm trước em có liên hệ, chị tiện lúc nào để em gọi trao đổi ạ?')],
+ 'D+3':[T('Nhắc lịch ngắn gọn','em nhắc chị xem lại lịch tiêm của bé An. Chị cần em giữ lịch ngày nào ạ?'),T('Mời đặt lịch','chị muốn đưa bé đến buổi sáng hay buổi chiều để em sắp xếp ạ?'),T('Hỏi vướng mắc','chị còn băn khoăn điều gì về lịch tiêm của bé để em hỗ trợ ạ?'),T('Gửi địa chỉ Shop','em gửi chị địa chỉ Shop mẫu để tiện sắp xếp đưa bé đến ạ.'),T('Xin giờ gọi lại','chị cho em xin khung giờ thuận tiện để gọi lại ạ.')],
+ 'D+7':[T('Nhắc lần cuối trong đợt','em liên hệ lại về lịch tiêm của bé An. Chị phản hồi giúp em khi tiện ạ.')],
+ 'Trễ':[T('Nhắc lịch đã trễ','lịch của bé An có thể đã quá ngày dự kiến. Chị cho em xin thời gian để kiểm tra lại ạ.')]};
+var VX=[T('Vaccine mẫu A: nhắc mũi','bé An có thể đã đến mốc xem lại Vaccine mẫu A. Em xin phép tư vấn thêm ạ.'),T('Vaccine mẫu A: sau tiêm','em hỏi thăm bé An sau buổi tiêm. Chị thấy bé thế nào ạ?'),T('Vaccine mẫu B: giới thiệu','em xin gửi chị thông tin Vaccine mẫu B để tham khảo ạ.'),T('Vaccine mẫu B: ưu đãi','Shop đang có chương trình mẫu cho Vaccine B, chị cần em gửi chi tiết không ạ?')];
+var KEYS=['D','D+1','D+3','D+7','Trễ'],NOW='D+3';
+var S={lib:'full',mode:'qt',step:NOW,pick:0,all:false,big:false,text:'',orig:''};
+var $=function(i){return document.getElementById(i)};
+function qtList(k){return S.lib==='gap'&&k==='D+3'?[]:QT[k]}
+function items(){return S.mode==='qt'?qtList(S.step):VX}
+function choose(i){var l=items();S.pick=l[i]?i:-1;S.orig=l[i]?l[i].t:'';S.text=S.orig}
+function enter(auto){
+ S.all=false;S.auto='';
+ if(auto&&S.mode==='qt'&&!qtList(S.step).length){S.auto='Mốc '+S.step+' chưa có mẫu, app đã chuyển sang "Theo vaccine".';S.mode='vx';S.pick=-1;S.orig=S.text=''}
+ else if(S.mode==='qt'){choose(0);if(!qtList(S.step).length)S.auto='Mốc '+S.step+' chưa có mẫu. Chọn mốc khác, sang "Theo vaccine" hoặc tự viết.'}else{S.pick=-1;S.orig=S.text=''}
+ draw();$('body').scrollTop=0;
+}
+function state(){return !S.text.trim()?'empty':S.text===S.orig?'ok':'edit'}
+function status(){
+ var st=state(),t=$('tag');
+ t.textContent={empty:'Chưa có nội dung',ok:'Đúng theo mẫu',edit:'Đã sửa tay'}[st];t.className='tag '+(st==='ok'?'':st);
+ $('why').hidden=st!=='empty';$('reset').hidden=!(st!=='ok'&&S.orig);
+ $('count').textContent=S.text.length+' ký tự';
+ [].forEach.call(document.querySelectorAll('.send'),function(b){b.setAttribute('aria-disabled',st==='empty')});
+}
+function draw(){
+ var l=items();
+ [].forEach.call(document.querySelectorAll('[data-mode]'),function(b){b.setAttribute('aria-pressed',b.dataset.mode===S.mode)});
+ [].forEach.call(document.querySelectorAll('[data-lib]'),function(b){b.setAttribute('aria-pressed',b.dataset.lib===S.lib)});
+ $('qt').hidden=S.mode!=='qt';
+ $('steps').innerHTML=KEYS.map(function(k){return '<button class="step'+(k===NOW?' now':'')+(qtList(k).length?'':' none')+'" data-step="'+k+'" aria-pressed="'+(k===S.step)+'">'+k+'</button>'}).join('');
+ $('note').hidden=!S.auto;$('note').textContent=S.auto||'';
+ $('lb').textContent=S.mode==='qt'?'Mẫu cho mốc '+S.step:'Mẫu theo vaccine';
+ $('list').innerHTML=(S.all?l:l.slice(0,3)).map(function(x,i){return '<button class="tp" data-i="'+i+'" aria-pressed="'+(i===S.pick)+'"><b>'+x.n+'</b><small>'+x.t.split('\n')[0].replace('Chào chị, ','')+'</small></button>'}).join('');
+ $('more').hidden=l.length<=3;$('more').textContent=S.all?'Thu gọn':'Xem thêm '+(l.length-3)+' mẫu';
+ $('msg').value=S.text;$('msg').className=S.big?'big':'';$('grow').textContent=S.big?'Thu nhỏ':'Xem đầy đủ';
+ status();
+}
+var tm;
+function toast(s){var t=$('toast');t.textContent=s;t.className='toast on';clearTimeout(tm);tm=setTimeout(function(){t.className='toast'},2600)}
+function keep(){return state()!=='edit'||confirm('Nội dung đã sửa tay sẽ bị thay. Tiếp tục?')}
+document.addEventListener('click',function(e){
+ var b=e.target.closest('button');if(!b)return;var d=b.dataset;
+ if(d.lib){S.lib=d.lib;S.mode='qt';S.step=NOW;enter(true)}
+ else if(d.mode){if(d.mode!==S.mode&&keep()){S.mode=d.mode;enter()}}
+ else if(d.step){if(d.step!==S.step&&keep()){S.step=d.step;enter()}}
+ else if(d.i!==undefined){if(+d.i!==S.pick&&keep()){choose(+d.i);draw()}}
+ else if(b.id==='more'){S.all=!S.all;draw()}
+ else if(b.id==='grow'){S.big=!S.big;draw();if(S.big)b.closest('.pv').scrollIntoView({block:'end'})}
+ else if(b.id==='reset'){S.text=S.orig;draw()}
+ else if(b.id==='close')toast('Bản demo: nút đóng không làm gì.')
+ else if(d.send){if(state()==='empty'){toast('Chưa gửi được vì tin đang trống.');$('msg').focus()}else toast('Bản demo: không gửi thật. Trong app sẽ mở '+d.send+'.')}
+});
+$('msg').addEventListener('input',function(){S.text=this.value;status()});
+if(location.hash==='#gap')S.lib='gap';
+enter(true);
+</script>
+</body>
+</html>
