@@ -83,16 +83,17 @@ td{padding:10px 6px;border-bottom:1px solid var(--line)}td.n,th.n{text-align:rig
  </section>
 
  <section id="p3" role="tabpanel" aria-labelledby="t3" hidden>
-  <div class="note">Nằm trong <b>Thư viện</b> (khu mới "Vaccine gợi ý"). Khi khách đã tiêm vaccine A, nhân viên thấy gợi ý mời thêm vaccine B để chăm sóc đa dạng. <b>Nội dung dưới đây chỉ là ví dụ minh họa, chưa bác sĩ duyệt.</b> Gợi ý nào cũng cần bác sĩ duyệt trước khi bật.</div>
-  <div class="card"><div class="tw"><table><thead><tr><th>Khách đã tiêm</th><th>Gợi ý mời thêm</th><th>Điều kiện tuổi</th><th>Lý do hiển thị cho NV</th><th>Ưu tiên</th><th>Trạng thái</th><th>Bật</th></tr></thead><tbody id="gy"></tbody></table></div>
+  <div class="note">Nằm trong <b>Thư viện</b> (khu mới "Vaccine gợi ý"). Có <b>2 kho</b>: <b>Kho chuẩn</b> (soạn từ nguồn tài liệu, bác sĩ duyệt) và <b>Kho tùy chọn</b> (ASM tự thêm theo nhu cầu bán hàng và chăm sóc, không qua bác sĩ nên nhân viên thấy nhãn "Tùy chọn"). <b>Nội dung dưới đây chỉ là ví dụ minh họa.</b></div><div class="chips" id="gk" style="display:flex;gap:6px;margin-bottom:10px"><button class="chip" data-k="all" aria-pressed="true">Tất cả</button><button class="chip" data-k="Chuẩn" aria-pressed="false">Kho chuẩn</button><button class="chip" data-k="Tùy chọn" aria-pressed="false">Kho tùy chọn</button></div>
+  <div class="card"><div class="tw"><table><thead><tr><th>Khách đã tiêm</th><th>Gợi ý mời thêm</th><th>Điều kiện tuổi</th><th>Lý do hiển thị cho NV</th><th>Kho</th><th>Ưu tiên</th><th>Trạng thái</th><th>Bật</th></tr></thead><tbody id="gy"></tbody></table></div>
    <h2 style="font-size:15px;margin:16px 0 8px">Thêm gợi ý</h2>
    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
     <label style="display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--mut)">Khách đã tiêm<select id="gf"></select></label>
     <label style="display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--mut)">Gợi ý mời<select id="gt"></select></label>
+    <label style="display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--mut)">Kho<select id="gkho"><option>Tùy chọn</option><option>Chuẩn</option></select></label>
     <label style="display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--mut)">Điều kiện tuổi<input id="ga" style="min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font:inherit" placeholder="Theo Phác đồ"></label>
     <label style="display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--mut)">Lý do cho NV<input id="gl" style="min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font:inherit" placeholder="Ví dụ: bổ sung phòng bệnh khác"></label>
    </div>
-   <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn" id="ga2">Thêm vào danh sách (nháp)</button><span class="sub" style="margin:0">Mới thêm luôn ở trạng thái Nháp, chờ bác sĩ duyệt. Nạp hàng loạt bằng Excel như các khu khác.</span></div>
+   <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn" id="ga2">Thêm vào danh sách (nháp)</button><span class="sub" style="margin:0">Kho chuẩn: mới thêm ở trạng thái Nháp, chờ bác sĩ duyệt. Kho tùy chọn: ASM bật dùng ngay. Nạp hàng loạt bằng Excel như các khu khác.</span></div>
   </div>
  </section>
 </div>
@@ -123,10 +124,12 @@ function dq(){$('#qx').innerHTML=PE.map(function(p,i){return '<tr><td><b>'+p[0]+
 $('#sv').onclick=function(){var t=$('#ts');t.textContent='Demo: ASM bấm lưu thì quyền xem mới có hiệu lực. Chưa lưu thật.';t.classList.add('on');setTimeout(function(){t.classList.remove('on')},2800)};
 ['t1','t2','t3'].forEach(function(id,i){$('#'+id).onclick=function(){['t1','t2','t3'].forEach(function(x,j){$('#'+x).setAttribute('aria-selected',j===i);$('#p'+(j+1)).hidden=j!==i})}});
 var VXL=['Vaccine 6 trong 1','Vaccine cúm mùa','Vaccine HPV','Vaccine phòng Lao (BCG)','Vaccine sốt xuất huyết','Vaccine viêm màng não mô cầu','Vaccine viêm não Nhật Bản','Vaccine Rota','Vaccine phế cầu'];
-var GY=[['Vaccine 6 trong 1','Vaccine Rota','Theo Phác đồ',  'Bé đã tiêm 6 trong 1, mời thêm vaccine tiêu chảy do Rota',1,'Nháp',1],['Vaccine 6 trong 1','Vaccine phế cầu','Theo Phác đồ','Bé đã tiêm 6 trong 1, mời thêm vaccine phòng phế cầu',2,'Nháp',1],['Vaccine 6 trong 1','Vaccine viêm màng não mô cầu','Theo Phác đồ','Mời thêm vaccine phòng não mô cầu khi bé đủ tuổi',3,'Nháp',0],['Vaccine cúm mùa','Vaccine phế cầu','Theo Phác đồ','Khách đã tiêm cúm, tư vấn thêm phế cầu',1,'Nháp',1]];
-function dg(){$('#gy').innerHTML=GY.map(function(g,i){return '<tr><td>'+g[0]+'</td><td><b>'+g[1]+'</b></td><td>'+g[2]+'</td><td>'+g[3]+'</td><td class="n">'+g[4]+'</td><td><span class="pill o">'+g[5]+'</span></td><td><input type="checkbox" data-g="'+i+'" '+(g[6]?'checked':'')+' aria-label="Bật gợi ý '+g[1]+'" style="width:22px;height:22px"></td></tr>'}).join('');
+var GK='all';
+var GY=[['Vaccine 6 trong 1','Vaccine Rota','Từ 6 tuần tuổi','Mời thêm vaccine phòng tiêu chảy do Rota',1,'Nháp',1,'Chuẩn'],['Vaccine 6 trong 1','Vaccine phế cầu','Từ 6 tuần tuổi','Mời thêm vaccine phòng phế cầu',2,'Nháp',1,'Chuẩn'],['Vaccine 6 trong 1','Vaccine viêm màng não mô cầu','Từ 2 tháng tuổi','Mời thêm vaccine phòng não mô cầu B',3,'Nháp',0,'Chuẩn'],['Vaccine cúm mùa','Vaccine phế cầu','Theo Phác đồ','Khách đã tiêm cúm, tư vấn thêm phế cầu',1,'Nháp',1,'Chuẩn'],['Vaccine HPV','Vaccine cúm mùa','Mọi tuổi','Chăm sóc thêm theo mùa, ASM đặt cho đợt cao điểm',1,'Dùng ngay',1,'Tùy chọn']];
+function dg(){$('#gy').innerHTML=GY.map(function(g,i){if(GK!=='all'&&g[7]!==GK)return '';return '<tr><td>'+g[0]+'</td><td><b>'+g[1]+'</b></td><td>'+g[2]+'</td><td>'+g[3]+'</td><td><span class="pill">'+g[7]+'</span></td><td class="n">'+g[4]+'</td><td><span class="pill '+(g[5]==='Nháp'?'o':'')+'">'+g[5]+'</span></td><td><input type="checkbox" data-g="'+i+'" '+(g[6]?'checked':'')+' aria-label="Bật gợi ý '+g[1]+'" style="width:22px;height:22px"></td></tr>'}).join('');
  $('#gy').querySelectorAll('[data-g]').forEach(function(c){c.onchange=function(){GY[+c.dataset.g][6]=c.checked?1:0}})}
+document.querySelectorAll('#gk [data-k]').forEach(function(b){b.onclick=function(){GK=b.dataset.k;document.querySelectorAll('#gk [data-k]').forEach(function(x){x.setAttribute('aria-pressed',x===b)});dg()}});
 $('#gf').innerHTML=$('#gt').innerHTML=VXL.map(function(v){return '<option>'+v+'</option>'}).join('');
-$('#ga2').onclick=function(){var f=$('#gf').value,t=$('#gt').value;if(f===t){var x=$('#ts');x.textContent='Vaccine gợi ý phải khác vaccine khách đã tiêm.';x.classList.add('on');setTimeout(function(){x.classList.remove('on')},2400);return}GY.push([f,t,$('#ga').value||'Theo Phác đồ',$('#gl').value||'(chưa có lý do)',GY.length+1,'Nháp',0]);$('#ga').value=$('#gl').value='';dg()};
+$('#ga2').onclick=function(){var f=$('#gf').value,t=$('#gt').value;if(f===t){var x=$('#ts');x.textContent='Vaccine gợi ý phải khác vaccine khách đã tiêm.';x.classList.add('on');setTimeout(function(){x.classList.remove('on')},2400);return}var kh=$('#gkho').value;GY.push([f,t,$('#ga').value||'Theo Phác đồ',$('#gl').value||'(chưa có lý do)',GY.length+1,kh==='Chuẩn'?'Nháp':'Dùng ngay',kh==='Chuẩn'?0:1,kh]);$('#ga').value=$('#gl').value='';dg()};
 draw();dq();dg();
 </script></body></html>
