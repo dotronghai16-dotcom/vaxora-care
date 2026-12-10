@@ -232,9 +232,9 @@ function gyAll(k){return (GYS[VX[k.vx][3]]||[])}
 function gyOk(k){return gyAll(k).filter(function(g){return okAge(k,g)})}
 function cards(k,t,step){var v=VX[k.vx],key=v[3],kid=/^Bé/.test(k.ten),vx=v[0].replace(/^Vaccine /,'vaccine '),xh=xhOf(k),out=[];
   if(step==='mui'||step==='cu'){(step==='mui'?['L1','L2','L3']:['L1','L3']).forEach(function(st,i){var c=(step==='mui'?'NM-':'KCU-')+st+'-01-G-'+key,T=TPL[c];if(T)out.push({id:c,ti:(step==='mui'?'Nhắc mũi · Mẫu ':'Hỏi thăm khách cũ · Mẫu ')+(i+1),sub:c+' · '+T.ng,text:fill(T.nd,k,t),gc:T.gc})})}
-  if(step==='sau'){(KST[key]||[]).concat(KST.ALL).forEach(function(r,i){out.push({id:'sau'+i,ti:r[0].split(' · ')[1],sub:'Kho MAU_SAU_TIEM · '+r[0].split(' · ')[0],text:fillSt(r[1],k)})})}
-  if(step==='mua')out.push({id:'mua',ti:'Mời đặt lịch tiêm (đã mua)',sub:'Chưa có trong kho, cần soạn thêm (demo tạm)',text:'Em chào '+xh+' ạ 💙\n\nEm thấy '+(kid?'bé':'anh/chị')+' đã chọn '+vx+' ạ. '+(kid?'Ba mẹ':'Anh/chị')+' gửi em ngày giờ thuận tiện để em hỗ trợ đặt lịch tiêm nhé ạ.\nNV Demo A · 09xx xxx xxx'});
-  if(step==='gy')gyOk(k).forEach(function(g,i){var nm=g[0].replace(/^Vaccine /,'vaccine ');out.push({id:'gy'+i,ti:'Mời thêm · '+g[0].replace(/^Vaccine /,''),sub:g[2]+' · hợp tuổi: '+g[3].replace(/ \(chưa giới hạn tối đa\)/,', chưa giới hạn tối đa'),kho:g[2],text:'Em chào '+xh+' ạ 💙\n\n'+(kid?'Bé nhà mình':'Anh/chị')+' đã tiêm '+vx+' rồi ạ. Em xin gửi '+(kid?'ba mẹ':'anh/chị')+' thông tin tham khảo về '+nm+' '+g[4]+' ạ. Bác sĩ tại trung tâm sẽ tư vấn chi tiết cho '+(kid?'bé':'anh/chị')+' ạ.\n\n'+(kid?'Ba mẹ':'Anh/chị')+' gửi em ngày giờ thuận tiện để em hỗ trợ xếp lịch tư vấn với bác sĩ và đặt hẹn nhé ạ.\nNV Demo A · 09xx xxx xxx'})});
+  if(step==='sau'){(KST[key]||[]).concat(kid&&(ago(k.ngay)<=2||!KST[key])?KST.ALL:[]).forEach(function(r,i){out.push({id:'sau'+i,ti:r[0].split(' · ')[1],sub:'Kho MAU_SAU_TIEM · '+r[0].split(' · ')[0],text:fillSt(r[1],k)})})}
+  if(step==='mua'){var w=who(k);out.push({id:'mua',ti:'Mời đặt lịch tiêm (đã mua)',sub:'Chưa có trong kho, cần soạn thêm (demo tạm)',text:w.chao+'\n\nEm thấy '+w.B+' đã chọn '+vx+' rồi, giờ chỉ còn chọn ngày tiêm nữa thôi ạ.\n\n'+cap(w.P)+' gửi em ngày giờ thuận tiện để em giữ lịch cho '+(w.kid?'bé':'mình')+' nhé ạ.'})}
+  if(step==='gy')gyOk(k).forEach(function(g,i){var nm=g[0].replace(/^Vaccine /,'vaccine ');out.push({id:'gy'+i,ti:'Mời thêm · '+g[0].replace(/^Vaccine /,''),sub:g[2]+' · hợp tuổi: '+g[3].replace(/ \(chưa giới hạn tối đa\)/,', chưa giới hạn tối đa'),kho:g[2],g:g,text:'Em chào '+xh+' ạ 💙\n\n'+(kid?'Bé nhà mình':'Anh/chị')+' đã tiêm '+vx+' rồi ạ. Em xin gửi '+(kid?'ba mẹ':'anh/chị')+' thông tin tham khảo về '+nm+' '+g[4]+' ạ. Bác sĩ tại trung tâm sẽ tư vấn chi tiết cho '+(kid?'bé':'anh/chị')+' ạ.\n\n'+(kid?'Ba mẹ':'Anh/chị')+' gửi em ngày giờ thuận tiện để em hỗ trợ xếp lịch tư vấn với bác sĩ và đặt hẹn nhé ạ.\nNV Demo A · 09xx xxx xxx'})});
   return out}
 /* chọn tin tốt nhất theo lần xử lý: chăm trước, mời thêm sau, không bán khi khách vừa tiêm */
 function careStep(t){return t.g==='cho'||t.g==='cu'?'cu':t.g}
@@ -244,13 +244,70 @@ function best(k,t){var cs=careStep(t),L=k.lan,gy=gyOk(k).length;
   if(cs==='mua')return {step:'mua',ti:0,why:'Khách đã trả tiền nhưng chưa tiêm: ưu tiên chốt lịch, một việc duy nhất.'};
   if(L===1&&gy)return {step:'gy',ti:0,why:'Lần 2 với khách cũ: mời thêm một vaccine hợp tuổi sau khi đã hỏi thăm ở lần 1.'};
   return {step:'cu',ti:L>=2?Math.min(1,Math.max(0,cards(k,t,'cu').length-1)):0,why:'Khách cũ lâu chưa liên hệ: '+(L===0?'lần 1 chỉ hỏi thăm, chưa bán.':'lần 3 hỏi thăm lại nhẹ nhàng, nói rõ khi nào mình cần làm gì.')}}
+/* ===== Ghép tin liền mạch: chào, chuyện của khách, lý do, lời mời, chữ ký (1 lần, cuối tin) ===== */
+/* KN: [tên bệnh, cách lây, hậu quả]. Viết lại thành lời nói thường, chỉ dùng ý đã có trong kho Nguy cơ (bản thật cần ASM duyệt) */
+var KN={"3in1":["bạch hầu, ho gà, uốn ván","lây qua đường hô hấp hoặc vết thương hở","ho kéo dài, biến chứng tim, nguy hiểm tính mạng"],
+"4in1":["sởi, quai bị, rubella, thủy đậu","lây qua ho, hắt hơi và nốt phỏng","sốt phát ban, viêm phổi, viêm não"],
+"LAO":["bệnh lao","lây chủ yếu qua đường hô hấp","lao màng não, lao phổi"],
+"PHECAU":["phế cầu","lây qua ho, hắt hơi","viêm phổi nặng, viêm màng não, nhiễm khuẩn huyết"],
+"VGB":["viêm gan B","lây qua máu, quan hệ tình dục và từ mẹ sang con","viêm gan mạn, xơ gan, ung thư gan"],
+"VGA":["viêm gan A","lây qua ăn uống","tổn thương gan cấp, mệt kéo dài"],
+"ROTA":["tiêu chảy do Rota","lây qua tay, đồ chơi, đồ ăn nhiễm vi-rút","nôn, tiêu chảy nhiều đến mất nước"],
+"NMC":["não mô cầu","lây qua đường hô hấp khi tiếp xúc gần","diễn biến rất nhanh và di chứng nặng"],
+"NMCB":["não mô cầu nhóm B","lây qua đường hô hấp","diễn biến rất nhanh và di chứng nặng"],
+"VNNB":["viêm não Nhật Bản","lây qua muỗi đốt","di chứng thần kinh lâu dài"],
+"CUM":["cúm mùa","lây rất dễ khi ho, hắt hơi","viêm phổi, suy hô hấp, bệnh nền nặng thêm"],
+"THUYDAU":["thủy đậu","lây rất mạnh qua ho, hắt hơi và nốt phỏng","bội nhiễm da, viêm phổi, để lại sẹo"],
+"ZONA":["zona thần kinh","do vi-rút thủy đậu còn trong người hoạt động lại","đau thần kinh kéo dài"],
+"HPV":["HPV","lây chủ yếu qua quan hệ tình dục và tiếp xúc da, niêm mạc","một số bệnh ung thư và mụn cóc sinh dục"],
+"SXH":["sốt xuất huyết","lây qua muỗi vằn đốt","sốc, xuất huyết, trở nặng rất nhanh"],
+"6IN1":["6 trong 1","",""]};
+function cap(x){return x.charAt(0).toUpperCase()+x.slice(1)}
+function who(k){var kid=/^Bé/.test(k.ten),ten=k.ten.replace(/^(Bé|Chị|Anh) /,''),P=kid?'ba mẹ':/^Chị/.test(k.ten)?'chị':/^Anh/.test(k.ten)?'anh':'anh/chị';return {kid:kid,ten:ten,P:P,B:kid?'bé':P,xung:kid?'ba mẹ bé '+ten:P+' '+ten,chao:'Em chào '+(kid?'ba mẹ bé '+ten:P+' '+ten)+' ạ 💙'}}
+function ncKeys(k,step,g){var keys=[];if(step==='gy'){var tg=(g?g[0]:'').toLowerCase();NCN.forEach(function(r){if(!keys.length&&tg.indexOf(r[0])>=0)keys=r[1].split(',')})}else keys=NCK[VX[k.vx][3]]||[];return keys.filter(function(x){return KN[x]})}
+function benh(keys){if(!keys.length)return null;if(keys[0]==='6IN1')return {multi:true};var n=KN[keys[0]];if(keys[0]==='VGA'&&keys[1]==='VGB')n=['viêm gan A và B','lây qua ăn uống, đường máu và từ mẹ sang con','tổn thương gan, lâu dài là xơ gan, ung thư gan'];return {ten:n[0],lay:n[1],hai:n[2]}}
+function kyTen(){return 'Em NV Demo A · 📞 09xx xxx xxx'}
+var DC='Trung tâm Demo (địa chỉ minh họa)';
+function compose(k,t,step,c,o){var w=who(k),tx=c.text,v=(o.v||0)+(parseInt(String(k.sdt).slice(-2),10)||0);
+  function pick(arr,off){return arr[(v+(off||0))%arr.length]}
+  if(step==='sau'){var m=tx.search(/\n+(-{5,}\n)?TRUNG TÂM/),than=m>=0?tx.slice(0,m):tx.replace(/\n?NV Demo A.*$/,''),chan=m>=0?tx.slice(m).replace(/-{5,}\n/,'').trim():'';
+    var d=ago(k.ngay),luc=d<=0?'hôm nay':d===1?'hôm qua':'hôm '+String(k.ngay||'').split('-').reverse().slice(0,2).join('/');if(/^hôm \D*$/.test(luc))luc='vừa rồi';
+    than=than.replace(/ (ngày )?hôm (qua|nay)/g,' '+luc).trim();if(w.kid)than=than.replace(/Anh\/chị\/ba mẹ|Anh\/chị/g,'Ba mẹ').replace(/anh\/chị/g,'ba mẹ');
+    if(o.dc&&chan.indexOf('Địa chỉ')<0)chan+=(chan?'\n':'')+'Địa chỉ: '+DC;
+    return than+(o.sig?'\n\n'+kyTen():'')+(chan?'\n\n'+chan:'')}
+  var P=w.P,B=w.B,Pc=cap(P),vx=VX[k.vx][0].replace(/^Vaccine /,''),n=o.nc?benh(ncKeys(k,step,c.g)):null,o_=o.dc?' ở '+DC:'',paras=[];
+  var chao=pick([w.chao,'Dạ em chào '+w.xung+', em bên tiêm chủng Long Châu đây ạ 💙',cap(w.xung)+' ơi, em Long Châu nhắn thăm mình chút ạ 💙']);
+  var km=o.km?pick(['Đợt này bên em đang có ưu đãi (nội dung minh họa), '+P+' đi trong dịp này thì tiện lắm ạ.','À, bên em đang có chương trình ưu đãi (nội dung minh họa), em báo để '+P+' cân nhắc luôn.'],1):'';
+  if(step==='gy'){var g=c.g,moiVx=g[0].replace(/^Vaccine /,''),chuaTiem=careStep(t)==='mua';
+    var mo=chuaTiem?'Em thấy '+B+' đã chọn vaccine '+vx+', nhân đây em hỏi thêm '+P+' một chuyện.':w.kid?pick(['Bé dạo này khỏe không ạ? Em thấy con đã tiêm '+vx+', ba mẹ theo lịch cho con kỹ ghê.','Em xem lại hồ sơ thấy bé đã tiêm '+vx+' rồi, nên nhắn hỏi thăm con một chút.','Sau mũi '+vx+' bé vẫn ăn ngủ ngoan chứ ba mẹ?']):pick(['Dạo này '+P+' khỏe không ạ? Em thấy mình đã tiêm '+vx+' rồi.','Em xem lại hồ sơ thấy '+P+' đã tiêm '+vx+', nên nhắn hỏi thăm một chút.','Sau mũi '+vx+' '+P+' vẫn ổn chứ ạ?']);
+    var giua;
+    if(n){giua=pick(['Em nhắn thêm vì '+n.ten+' '+n.lay+', mắc rồi có thể gặp '+n.hai+'. ','Có một bệnh '+P+' nên để ý là '+n.ten+'. Bệnh '+n.lay+', có thể gây '+n.hai+'. ',cap(n.ten)+' thì '+P+' đừng chủ quan nha: '+n.lay+', nặng có thể gặp '+n.hai+'. '],1)+
+      pick(w.kid?['Bé đủ tuổi mà tiêm phòng '+moiVx+' sớm thì ba mẹ đỡ lo hơn nhiều.','Phòng trước bằng vaccine '+moiVx+' khi con đủ tuổi vẫn nhẹ lòng hơn ạ.']:['Tiêm '+moiVx+' sớm thì mình đỡ lo hơn nhiều ạ.','Chủ động tiêm '+moiVx+' trước vẫn yên tâm hơn ạ.'],2)}
+    else giua=pick(['Em gửi '+P+' tham khảo thêm vaccine '+moiVx+', ','Ngoài ra còn mũi '+moiVx+' '+P+' có thể quan tâm, '],1)+(w.kid?g[4]:g[4].replace(/ khi bé đủ tuổi theo lịch/,'').replace(/bé/g,P))+'.';
+    paras=[chao,mo,giua,km,pick(['Hôm nào tiện '+P+' nhắn em một tiếng, em hẹn bác sĩ'+o_+' xem giúp '+B+' nhé.',Pc+' rảnh buổi nào ạ? Em xếp lịch để bác sĩ'+o_+' tư vấn kỹ cho '+B+' trước khi tiêm.','Nếu '+P+' muốn, em giữ sẵn một lịch tư vấn'+o_+' cho '+B+'. '+Pc+' tiện giờ nào cứ nhắn em nha.'],2)]}
+  else{var than,ly='',hen,L=(String(c.id).match(/-L(\d)-/)||[])[1]||'1',mui=k.mui+1,cuaB=w.kid?'bé':'mình';
+    var diaDiem=o.dc?' tại '+DC:'';
+    if(step==='mui'){
+      than=L==='1'?pick(['Sắp tới đợt mũi '+mui+' '+vx+' của '+cuaB+' rồi, em nhắn sớm để '+P+' tiện sắp xếp ạ.','Em báo trước '+P+' là mũi '+mui+' '+vx+' của '+cuaB+' sắp đến hẹn rồi nha.'])
+        :L==='2'?pick(['Đến hẹn mũi '+mui+' '+vx+' của '+cuaB+' rồi '+P+' ơi. Tiêm đúng đợt thì cơ thể mới đủ kháng thể ạ.','Mũi '+mui+' '+vx+' tới lịch rồi ạ, '+P+' ráng đưa đúng đợt để đủ liệu trình nha.'.replace('đưa',w.kid?'đưa bé đi':'đi')])
+        :pick(['Em nhắc lại mũi '+mui+' '+vx+' vì sợ '+P+' bận quá lỡ mất. Còn băn khoăn gì '+P+' cứ hỏi em nha.','Mũi '+mui+' '+vx+' của '+cuaB+' em chưa thấy hẹn, '+P+' có vướng gì không ạ? Em hỗ trợ đổi ngày cho tiện.']);
+      if(n)ly=n.multi?'Mũi 6 trong 1 che được nhiều bệnh một lúc (bạch hầu, ho gà, uốn ván, bại liệt, viêm gan B, Hib), thiếu mũi thì lá chắn chưa trọn ạ.':pick([cap(n.ten)+' '+n.lay+', có thể gây '+n.hai+', nên mình đừng để hụt mũi nha.','Vì '+n.ten+' '+n.lay+' và có thể gây '+n.hai+', tiêm đủ mũi vẫn chắc hơn ạ.'],1);
+      hen=pick([Pc+' tiện hôm nào ạ? Em giữ lịch tiêm'+diaDiem+' cho '+cuaB+' nhé.',Pc+' nhắn em ngày giờ nha, em đặt lịch'+diaDiem+' để mình đến khỏi chờ.'],2)}
+    else if(step==='mua'){
+      than=pick(['Em thấy '+B+' đã chọn vaccine '+vx+' rồi, giờ chỉ còn hẹn ngày tiêm thôi ạ.','Vaccine '+vx+' của '+cuaB+' em còn chờ lịch tiêm, nên em nhắn hỏi '+P+' nè.']);
+      if(n)ly=n.multi?'Mũi này phòng nhiều bệnh cùng lúc cho bé, tiêm được sớm ngày nào hay ngày đó ạ.':'Mũi này phòng '+n.ten+' (bệnh '+n.lay+', có thể gây '+n.hai+'), nên tiêm sớm vẫn hơn ạ.';
+      hen=pick([Pc+' tiện hôm nào ạ? Em giữ lịch'+diaDiem+' cho '+cuaB+' nhé.','Khi nào '+P+' sắp xếp được thì nhắn em, em đặt lịch'+diaDiem+' liền ạ.'],2)}
+    else{
+      than=L==='1'?(w.kid?pick(['Lâu rồi em chưa hỏi thăm, dạo này bé khỏe không ba mẹ?','Bé dạo này lớn nhanh không ba mẹ? Lâu rồi em chưa nhắn thăm con.']):pick(['Lâu rồi em chưa hỏi thăm, dạo này '+P+' khỏe không ạ?','Công việc dạo này ổn không '+P+'? Lâu rồi em chưa nhắn thăm mình.']))
+        :pick(['Em nhắn lại thăm '+B+' một chút. Tiện thì '+P+' chụp giúp em sổ tiêm, em rà xem còn mũi nào đến hạn nha.','Không biết '+B+' còn mũi nào chưa tiêm không, '+P+' gửi em sổ tiêm em kiểm giúp cho ạ.']);
+      if(n)ly=n.multi?'Mấy năm đầu con cần đủ các mũi cơ bản, riêng 6 trong 1 đã phòng được 6 bệnh, nên mũi nào còn thiếu mình bù sớm nha.':pick([cap(n.ten)+' '+n.lay+', nên mũi nào còn thiếu mình tiêm bù sớm thì đỡ lo ạ.','Nhắc '+P+' thêm là '+n.ten+' có thể gây '+n.hai+', còn thiếu mũi thì mình bù sớm nha.'],1);
+      hen=L==='1'?pick(['Cần xem lại lịch tiêm của '+B+' thì '+P+' cứ nhắn, em tra giúp liền ạ.','Có gì cần hỏi về lịch tiêm '+P+' cứ nhắn em nha'+(o.dc?', hoặc ghé '+DC:'')+'.'],2):pick([Pc+' tiện hôm nào ghé'+(o.dc?' '+DC:' trung tâm')+' thì nhắn em, em hẹn bác sĩ xem giúp.','Khi nào '+P+' rảnh, em xếp lịch bác sĩ'+o_+' xem lại cho '+B+' nhé.'],2)}
+    paras=[chao,than,ly,km,hen]}
+  var out=paras.filter(Boolean).join('\n\n')+(o.sig?'\n\n'+kyTen():'');
+  return out}
 var SS=null;
-function openSheet(k,t){var b=best(k,t);SS={k:k,t:t,step:b.step,ti:b.ti,why:b.why,rec:b,nc:false,km:false,sig:false,dc:false,text:'',base:''};regen();drawS()}
-function regen(){var a=cards(SS.k,SS.t,SS.step),c=a[SS.ti]||a[0];var tx=c?c.text:'(Chưa có mẫu cho lựa chọn này trong kho.)';
-  if(SS.nc){var nn=ncOf(SS.k,SS.t,SS.step);if(nn.length)tx+='\n\n'+nn.map(ncText).join('\n')}
-  if(SS.km)tx+='\n🎁 (Ưu đãi minh họa: bản thật lấy từ kho Khuyến mãi còn hiệu lực)';
-  if(SS.dc)tx+='\n📍 Trung tâm Demo (địa chỉ minh họa)';
-  if(SS.sig)tx+='\n'+sigLine();
+function openSheet(k,t){var b=best(k,t);SS={k:k,t:t,step:b.step,ti:b.ti,why:b.why,rec:b,nc:false,km:false,sig:true,dc:false,text:'',base:''};regen();drawS()}
+function regen(){var a=cards(SS.k,SS.t,SS.step),c=a[SS.ti]||a[0];var tx=c?compose(SS.k,SS.t,SS.step,c,SS):'(Chưa có mẫu cho lựa chọn này trong kho.)';
   SS.base=tx;SS.text=tx}
 function guard(){return SS.text===SS.base||confirm('Anh/chị đã sửa tay nội dung. Đổi lựa chọn sẽ tạo lại tin theo mẫu và mất phần đã sửa. Tiếp tục?')}
 function drawS(){var k=SS.k,t=SS.t,host=$('#msh'),ed=SS.text!==SS.base,cs=careStep(t),care=cards(k,t,cs),gy=cards(k,t,'gy'),hid=gyAll(k).length-gy.length;
@@ -259,16 +316,17 @@ function drawS(){var k=SS.k,t=SS.t,host=$('#msh'),ed=SS.text!==SS.base,cs=careSt
   var isBest=SS.step===SS.rec.step&&SS.ti===SS.rec.ti;
   function row(step,i,c){var on=SS.step===step&&SS.ti===i;return '<button class="tp" data-pk="'+step+':'+i+'" aria-pressed="'+on+'"><b>'+esc(c.ti)+(step===SS.rec.step&&i===SS.rec.ti?' <span class="tg t-ok">Gợi ý</span>':'')+(c.kho?' <span class="tg '+(c.kho==='Tùy chọn'?'t-warn':'t-teal')+'">'+c.kho+'</span>':'')+'</b><small>'+esc(c.sub)+'</small></button>'}
   var h='<div class="ms"><div class="mh"><div class="av">'+esc(k.ten.replace(/^(Bé|Chị|Anh) /,'').charAt(0))+'</div><div><b>Soạn tin · '+esc(k.ten)+'</b><small>'+(k.lcv?esc(k.lcv)+' · ':'')+VX[k.vx][0]+' · '+fmtP(k.sdt)+'</small></div><button class="xb" id="sx" aria-label="Đóng">✕</button></div><div class="body">'+
-  '<div class="pv"><div class="ph">Tin sẽ gửi <button class="lnk" id="sfull" style="min-height:30px">Xem đầy đủ</button><span class="sp"><span class="tg t-teal">Lần '+(k.lan+1)+'/3 · '+(k.nhan?'đã nhắn':'chưa nhắn')+'</span><span class="tg '+(ed?'t-warn':'t-ok')+'">'+(ed?'Đã sửa tay':'Đúng theo mẫu')+'</span></span></div><textarea id="sm" aria-label="Nội dung tin">'+esc(SS.text)+'</textarea><div class="pf"><button id="srs" '+(ed?'':'disabled')+'>↺ Khôi phục theo mẫu</button><span id="scn">'+SS.text.length+' ký tự</span></div></div>'+
+  '<div class="pv"><div class="ph">Tin sẽ gửi <button class="lnk" id="sfull" style="min-height:30px">Xem đầy đủ</button>'+(SS.step==='sau'?'':' <button class="lnk" id="salt" style="min-height:30px">↻ Cách nói khác</button>')+'<span class="sp"><span class="tg t-teal">Lần '+(k.lan+1)+'/3 · '+(k.nhan?'đã nhắn':'chưa nhắn')+'</span><span class="tg '+(ed?'t-warn':'t-ok')+'">'+(ed?'Đã sửa tay':'Đúng theo mẫu')+'</span></span></div><textarea id="sm" aria-label="Nội dung tin">'+esc(SS.text)+'</textarea><div class="pf"><button id="srs" '+(ed?'':'disabled')+'>↺ Khôi phục theo mẫu</button><span id="scn">'+SS.text.length+' ký tự</span></div></div>'+
   '<div class="why"><b>'+(isBest?'Vì sao app gợi ý tin này':'Bạn đang chọn khác với gợi ý')+'</b><div>'+(isBest?esc(SS.why):'App gợi ý: '+esc(SS.why)+' <button class="lnk" id="bk2">Quay lại gợi ý</button>')+'</div></div>'+
   '<h4>Chăm sóc</h4>'+(care.length?care.map(function(c,i){return row(cs,i,c)}).join(''):'<div class="hint">Chưa có mẫu trong kho.</div>')+
   '<h4>Mời thêm vaccine (đã lọc theo tuổi khách)</h4>'+(gy.length?gy.map(function(c,i){return row('gy',i,c)}).join(''):'<div class="hint">Không có vaccine nào hợp tuổi để mời thêm.</div>')+(hid>0?'<div class="hint">Đã ẩn '+hid+' gợi ý vì khách chưa đủ hoặc đã quá tuổi.</div>':'')+
-  '<details class="opt" id="optd"'+(SS.optOpen?' open':'')+'><summary>Tùy chỉnh thêm vào tin</summary>'+[['nc','⚠','Nguy cơ & đường lây',(function(){var n=ncOf(k,t,SS.step);return n.length?'Kho Nguy cơ: '+esc(n.map(function(r){return r[0].replace(/ \(.*$/,'')}).join(', '))+(SS.nc?'':' · bật để thêm vào tin'):'Kho chưa có bệnh này'})(),0],['km','🎁','Khuyến mãi','Ưu đãi minh họa (bản thật lấy từ kho Khuyến mãi)',0],['sig','👤','Chữ ký người chăm sóc','NV Demo A · 09xx xxx xxx',0],['dc','📍','Địa chỉ trung tâm','Trung tâm Demo (minh họa)',0]].map(function(r){return '<div class="tg2"><span class="ic">'+r[1]+'</span><div><b>'+r[2]+'</b><small>'+r[3]+'</small></div><button class="sw" data-sw="'+r[0]+'" aria-pressed="'+(!!SS[r[0]])+'" '+(r[4]?'disabled':'')+' aria-label="'+r[2]+'"></button></div>'}).join('')+'</details>'+
+  '<details class="opt" id="optd"'+(SS.optOpen?' open':'')+'><summary>Tùy chỉnh thêm vào tin</summary>'+[['nc','⚠','Nguy cơ & đường lây',(function(){if(SS.step==='sau')return 'Tin hỏi thăm sau tiêm không chèn nguy cơ, tránh làm khách lo';var c=cards(k,t,SS.step)[SS.ti],n=ncKeys(k,SS.step,c&&c.g);return n.length?'Lồng vào lời nhắn: '+esc(n.map(function(x){return KNC[x][0].replace(/ \(.*$/,'')}).join(', ')):'Kho chưa có bệnh này'})(),SS.step==='sau'],['km','🎁','Khuyến mãi',SS.step==='sau'?'Tin hỏi thăm sau tiêm không chèn ưu đãi':'Ưu đãi minh họa (bản thật lấy từ kho Khuyến mãi)',SS.step==='sau'],['sig','👤','Chữ ký người chăm sóc','Một lần duy nhất, ở cuối lời nhắn',0],['dc','📍','Địa chỉ trung tâm','Trung tâm Demo (minh họa)',0]].map(function(r){return '<div class="tg2"><span class="ic">'+r[1]+'</span><div><b>'+r[2]+'</b><small>'+r[3]+'</small></div><button class="sw" data-sw="'+r[0]+'" aria-pressed="'+(!!SS[r[0]]&&!r[4])+'" '+(r[4]?'disabled':'')+' aria-label="'+r[2]+'"></button></div>'}).join('')+'</details>'+
   '</div><div class="ft"><button class="p" data-send="Zalo">💬 Zalo</button><button data-send="SMS">✉ SMS</button><button data-send="Sao chép">⧉ Sao chép</button></div></div>';
   host.innerHTML=h;var nb=host.querySelector('.body');if(nb)nb.scrollTop=sy;
   $('#sx').onclick=closeS;
   $('#sm').oninput=function(){SS.text=this.value;$('#scn').textContent=this.value.length+' ký tự';var e2=SS.text!==SS.base,b2=$('#msh .pv .sp .tg:last-child');b2.className='tg '+(e2?'t-warn':'t-ok');b2.textContent=e2?'Đã sửa tay':'Đúng theo mẫu';$('#srs').disabled=!e2};
   $('#srs').onclick=function(){SS.text=SS.base;drawS()};
+  var al=$('#salt');if(al)al.onclick=function(){if(!guard())return;SS.v=(SS.v||0)+1;regen();drawS()};
   $('#sfull').onclick=function(){fullView(SS.text,'Tin sẽ gửi')};
   var bk=$('#bk2');if(bk)bk.onclick=function(){if(!guard())return;SS.step=SS.rec.step;SS.ti=SS.rec.ti;regen();drawS()};
   host.querySelectorAll('[data-pk]').forEach(function(b){b.onclick=function(){if(!guard())return;var a=b.dataset.pk.split(':');SS.step=a[0];SS.ti=+a[1];regen();drawS()}});
