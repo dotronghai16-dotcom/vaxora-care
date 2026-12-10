@@ -2104,13 +2104,15 @@ var MSG = (function () {
     });
     return out.sort(function (a, b) { return a.sc - b.sc || a.ord - b.ord })
   }
-  function cocTplForStep(step) { var k = cocKho(step); return k.length ? k : (CTPL[step] ? [CTPL[step]] : []) }
+  function cocTplForStep(step) { var k = cocKho(step); if (k.length && !(S && S.vac && profile(S.vac).km.length)) { var u = function (x) { return /ưu đãi|khuyến mãi/i.test(x.noi_dung) ? 1 : 0 }; k = k.slice().sort(function (a, b) { return u(a) - u(b) }) } return k.length ? k : (CTPL[step] ? [CTPL[step]] : []) }
   function cocFind(ma) { var a = []; ['M', 'L1', 'L2', 'L3'].forEach(function (s) { a = a.concat(cocKho(s)) }); return a.filter(function (x) { return x.ma === ma })[0] || CTPL[String(ma).replace('COC-', '')] }
   /* chọn tự động theo vaccine + loại tin: nguy cơ/đường lây và khuyến mãi của ĐÚNG vaccine. Mở màn: chỉ nguy cơ đầu tiên. Khi nhân viên chọn vaccine: đủ nguy cơ + khuyến mãi (như màn Data). Lên lại 1-2 giữ ngắn, không tự thêm. */
   function cocKit() {
     S.nc = {}; S.km = {}; S.pk = null; S.st = null; S.purpose = S.step === 'ST' ? 'ST' : 'TV'; var V = S.vac; if (!V) return; var P = profile(V);
     if (S.step === 'ST') { var s0 = P.st[0] || P.stGen[0]; if (s0) S.st = pickK(s0); return }
-    if ((S.step === 'M' || S.step === 'L3') && !(S.pq && /-TC(?![A-Za-z0-9])/i.test(S.pq.ma))) { if (S.vacPicked) { P.nc.forEach(function (r) { S.nc[r.id] = 1 }); P.km.forEach(function (g) { S.km[g.nhom] = 1 }) } else if (P.nc[0]) S.nc[P.nc[0].id] = 1 }
+    if ((S.step === 'M' || S.step === 'L3') && !(S.pq && /-TC(?![A-Za-z0-9])/i.test(S.pq.ma))) { ncAuto(V, P).forEach(function (r) { S.nc[r.id] = 1 }); if (S.vacPicked) P.km.forEach(function (g) { S.km[g.nhom] = 1 }) }
+    /* mẫu có nói tới ưu đãi thì phải kèm ưu đãi, không để hứa suông */
+    if (S.pq && /ưu đãi|khuyến mãi/i.test(S.pq.text) && !/-TC(?![A-Za-z0-9])/i.test(S.pq.ma)) P.km.forEach(function (g) { S.km[g.nhom] = 1 })
   }
   /* chọn vaccine thì loại tin gợi ý theo đúng vaccine đó (MOI / KH cũ = KH mới, LEN_LAI = Lên lại theo lần xử lý) và mẫu chọn lại theo vaccine */
   function cocSync(V) {
@@ -2391,9 +2393,12 @@ var MSG = (function () {
     return '- ' + oneLine(d.ten_sp) + (d.sl_mui > 1 ? ' (' + d.sl_mui + ' mũi)' : '') + (pay != null ? ': ' + (pay === 0 ? 'MIỄN PHÍ' : money(pay)) + (orig && orig > pay ? ' (giá gốc ' + money(orig) + ')' : '') : '') + (n ? ' [' + n + ']' : '')
   }
   function ctkmLines(g) { return g.items.map(function (d) { return itemLine(d, g.chung, g.inline) }).join('\n') + (g.den ? '\n(Áp dụng đến ' + dmy(g.den) + (g.note ? '. ' + g.note : '') + ')' : '') }
-  function ctkmText(g) { return (g.chung ? 'Quà tặng theo hóa đơn - ' : 'Ưu đãi: ') + g.title + '\n' + ctkmLines(g) }
+  function ctkmText(g) { return (g.chung ? 'Quà tặng theo hóa đơn - ' : 'Đợt này bên em đang có ưu đãi, nhà mình tham khảo ạ:\n') + g.title + '\n' + ctkmLines(g) }
   function ncList() { return libRows('NGUY_CO') }
-  function ncText(d) { var e = function (s) { return String(s || '').trim().replace(/[.;]+$/, '') }, s = e(d.benh) + ': ' + e(d.nguy_co) + '.'; if (d.lay_qua) s += ' Lây qua: ' + e(d.lay_qua) + '.'; if (d.diem_can_nho) s += ' Cần nhớ: ' + e(d.diem_can_nho) + '.'; return s }
+  function ncKhoa(t) { return String(t || '').replace(/\u8111/g, ' não').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '') }
+  /* tự chọn một bệnh: mũi phối hợp lấy dòng phối hợp, còn lại lấy dòng đầu (nhân viên vẫn tích thêm tay được) */
+  function ncAuto(V, P) { if (!P.nc.length) return []; var b = nv(String((V && V.name) || '')).trim().split(' ')[0]; var c = ncList().filter(function (r) { return b && /phoi hop/.test(nv(r.d.benh)) && nv(r.d.vaccine_ap_dung).indexOf(b) >= 0 }); return [c[0] || P.nc[0]] }
+  function ncText(d) { var cn = window.CAUNOI && window.CAUNOI[ncKhoa(d.benh)]; if (cn) return cn; var e = function (s) { return String(s || '').trim().replace(/[.;]+$/, '') }, s = e(d.benh) + ': ' + e(d.nguy_co) + '.'; if (d.lay_qua) s += ' Lây qua: ' + e(d.lay_qua) + '.'; if (d.diem_can_nho) s += ' Cần nhớ: ' + e(d.diem_can_nho) + '.'; return s }
 
   /* Hồ sơ nối của 1 vaccine: những gì kho có cho đúng vaccine đó */
   function profile(V) {
@@ -2453,6 +2458,7 @@ var MSG = (function () {
     var m = /\n📍 (.+)$/.exec(t); if (m && t.slice(0, m.index).indexOf(m[1]) >= 0) t = t.slice(0, m.index).trim();
     return t
   }
+  function tachMoi(t) { var i = Math.max(t.lastIndexOf('. '), t.lastIndexOf('! '), t.lastIndexOf('? '), t.lastIndexOf('\n')); if (i < 0) return null; var dau = t.slice(0, i + 1).trim(), cuoi = t.slice(i + 1).trim(); return dau.length > 40 && /nhắn|gửi|liên hệ|báo em|cho em|đặt lịch|hỗ trợ|tư vấn/i.test(cuoi) && /(ạ|nhé|\?)[.!?\s]*$/i.test(cuoi) ? [dau, cuoi] : null }
   function compose0() {
     var cx = cxS(), parts = [], f = function (t) { return fill(nl(t), cx) };
     if (S.compact && canCompact()) {
@@ -2471,6 +2477,7 @@ var MSG = (function () {
       if (host >= 0) parts[host] = parts[host] + '\n' + ctkmLines(g); else parts.push(ctkmText(g))
     });
     if (S.coc && S.mode === 'QT' && S.pq && S.pq.tail) parts.push(f(S.pq.tail));
+    else if (nBase && parts.length > nBase) { var moi = tachMoi(parts[nBase - 1]); if (moi) { parts[nBase - 1] = moi[0]; parts.push(moi[1]) } }
     if (S.dc && parts.join('\n').indexOf(cx.DIA_CHI) < 0) parts.push('Địa chỉ: ' + cx.DIA_CHI + (cx.GIO_MO_CUA ? '. Giờ mở cửa: ' + cx.GIO_MO_CUA : '') + (cx.HOTLINE ? '. Hotline: ' + cx.HOTLINE : '') + '.' + (cx.LINK_GOOGLE_MAPS ? '\nBản đồ: ' + cx.LINK_GOOGLE_MAPS : '') + (cx.THONG_TIN_TRUNG_TAM ? '\n' + cx.THONG_TIN_TRUNG_TAM : ''));
     var txt = parts.join('\n\n'); if (S.sig && sigNeeded(txt)) txt = (txt ? txt + '\n\n' : '') + sigText(cx); return txt
   }
@@ -2512,7 +2519,7 @@ var MSG = (function () {
     S.km = {}; S.nc = {}; S.pk = null; S.st = null; if (S.coc && S.mode !== 'KHO') { cocKit(); return } var V = S.vac; if (!V) return; var P = profile(V);
     if (S.purpose === 'ST') { var s = P.st[0] || P.stGen[0]; if (s) S.st = pickK(s); return }
     if (S.mode === 'KHO' && P.tv[0]) S.pk = pickK(P.tv[0]);
-    P.nc.forEach(function (r) { S.nc[r.id] = 1 }); P.km.forEach(function (g) { S.km[g.nhom] = 1 })
+    ncAuto(V, P).forEach(function (r) { S.nc[r.id] = 1 }); P.km.forEach(function (g) { S.km[g.nhom] = 1 })
   }
   function setVaccine(V) { if (!guard()) return; S.vac = V; if (S.coc) { S.vacPicked = !!V; cocSync(V) } if (!V) S.compact = false; S.purpose = 'TV'; S.view = 'main'; applyKit(); regen() }
   function setMode(m) {
@@ -2643,7 +2650,7 @@ var MSG = (function () {
   function toggleKit(k, on) {
     var V = S.vac, P = V ? profile(V) : null;
     if (k === 'tv') { if (on && P && P.tv[0]) S.pk = pickK(P.tv[0]); else S.pk = null }
-    else if (k === 'nc') { if (on && P) P.nc.forEach(function (r) { S.nc[r.id] = 1 }); else S.nc = {} }
+    else if (k === 'nc') { if (on && P) ncAuto(S.vac, P).forEach(function (r) { S.nc[r.id] = 1 }); else S.nc = {} }
     else if (k === 'km') { if (on && P) P.km.forEach(function (g) { S.km[g.nhom] = 1 }); else S.km = {} }
     else if (k === 'st') { if (on && P) { var s = P.st[0] || P.stGen[0]; S.st = s ? pickK(s) : null } else S.st = null }
     else if (k === 'sig') S.sig = on
