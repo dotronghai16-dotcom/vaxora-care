@@ -152,14 +152,36 @@ var ME=null,D={},S={tab:null};
 var TT={NHAP:['Nháp','t-warn'],DA_DUYET:['Đã duyệt','t-ok'],NGUNG:['Ngừng dùng','']};
 
 /* ===== Khung ===== */
-function tabs(){var r=ME.vai_tro;return r==='ASM'?[['cau','☰ Câu hỏi'],['de','📝 Đề & giao bài'],['kq','📊 Kết quả']]:r==='QUAN_LY'?[['kq','📊 Kết quả Shop']]:[['bai','📝 Bài của tôi'],['ls','🕘 Lịch sử']]}
-function render(){var T=tabs();if(!S.tab||!T.some(function(t){return t[0]===S.tab})){var hh=location.hash.slice(1);S.tab=T.some(function(t){return t[0]===hh})?hh:T[0][0]}
+function tabs(){var r=ME.vai_tro;return r==='ASM'?[['thu','📝 Làm bài'],['cau','☰ Câu hỏi'],['de','📝 Đề & giao bài'],['kq','📊 Kết quả']]:r==='QUAN_LY'?[['kq','📊 Kết quả Shop']]:[['bai','📝 Bài của tôi'],['ls','🕘 Lịch sử']]}
+function render(){var T=tabs();if(!S.tab||!T.some(function(t){return t[0]===S.tab})){var hh=location.hash.slice(1);S.tab=T.some(function(t){return t[0]===hh})?hh:(ME.vai_tro==='ASM'?'cau':T[0][0])}
  $('#tabs').innerHTML=T.map(function(t){return '<button class="tab'+(t[0]===S.tab?' on':'')+'" data-tab="'+t[0]+'">'+t[1]+'</button>'}).join('');
  $('#who').innerHTML='<b>'+esc(ME.ho_ten)+'</b><br><small>'+esc({ASM:'ASM',QUAN_LY:'Quản lý',NHAN_VIEN:'Nhân viên'}[ME.vai_tro]||'')+'</small>';
  $('#tabs').hidden=false;var m=$('#main');m.innerHTML='<div class="empty">Đang tải…</div>';
- ({bai:vBai,ls:vLs,cau:vCau,de:vDe,kq:vKq}[S.tab]||vBai)().catch(function(e){if(e&&e.code==='NOSQL'){m.innerHTML='<div class="card empty">Module Trắc nghiệm chưa được bật trên máy chủ (chưa áp SQL 028).</div>'}else{m.innerHTML='<div class="card empty">'+esc((e&&e.message)||'Không tải được.')+'<br><br><button class="btn p" id="rt">Thử lại</button></div>';var b=$('#rt');if(b)b.onclick=render;fail(e)}})}
+ ({bai:vBai,ls:vLs,thu:vThu,cau:vCau,de:vDe,kq:vKq}[S.tab]||vBai)().catch(function(e){if(e&&e.code==='NOSQL'){m.innerHTML='<div class="card empty">Module Trắc nghiệm chưa được bật trên máy chủ (chưa áp SQL 028).</div>'}else{m.innerHTML='<div class="card empty">'+esc((e&&e.message)||'Không tải được.')+'<br><br><button class="btn p" id="rt">Thử lại</button></div>';var b=$('#rt');if(b)b.onclick=render;fail(e)}})}
 document.addEventListener('click',function(e){var t=e.target.closest('[data-tab]');if(t&&!Q){S.tab=t.dataset.tab;try{history.replaceState(null,'','#'+S.tab)}catch(_){}render();scrollTo(0,0)}});
 
+/* ===== ASM làm bài (12/2026): lấy câu đã duyệt, làm và chấm ngay trên máy, không ghi vào kết quả ===== */
+var P=null;
+function tron(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function vThu(){return rest('qz_cau?select=*&trang_thai=eq.DA_DUYET&limit=3000').then(function(L){var m=$('#main'),cds=[];L.forEach(function(c){if(c.chu_de&&cds.indexOf(c.chu_de)<0)cds.push(c.chu_de)});cds.sort();
+ var h='<div class="card"><h2>Làm bài trắc nghiệm</h2><div class="muted small">Câu lấy từ ngân hàng đã duyệt, chấm ngay và có giải thích. Bài ASM làm ở đây không tính vào kết quả của Shop.</div></div>';
+ if(!L.length){m.innerHTML=h+'<div class="card empty" style="margin-top:10px">Chưa có câu hỏi nào được duyệt.</div>';return}
+ m.innerHTML=h+'<div class="card" style="margin-top:10px"><div class="f"><label>Chủ đề</label><select id="p_cd" style="width:100%;min-height:44px"><option value="">Tất cả ('+L.length+' câu)</option>'+cds.map(function(c){return '<option>'+esc(c)+'</option>'}).join('')+'</select></div><div class="f" style="margin-top:10px"><label>Số câu</label><select id="p_n" style="width:100%;min-height:44px"><option>5</option><option selected>10</option><option>20</option></select></div><div class="acts"><button class="btn p" id="p_go">Bắt đầu làm</button></div></div>';
+ $('#p_go').onclick=function(){var cd=$('#p_cd').value,n=+$('#p_n').value,V=tron(L.filter(function(c){return !cd||c.chu_de===cd})).slice(0,n);P={i:0,cd:cd,cau:V.map(function(c,j){var o={stt:j+1,chon:''};['noi_dung','a','b','c','d','dung','giai_thich','chu_de'].forEach(function(k){o[k]=c[k]});return o})};thuCau()}})}
+function thuCau(){var c=P.cau[P.i],n=P.cau.length,ans=P.cau.filter(function(x){return x.chon}).length;$('#tabs').hidden=true;
+ $('#main').innerHTML='<div class="qbar"><div><b>'+esc(P.cd||'Tổng hợp')+'</b><div class="muted small">Câu '+(P.i+1)+'/'+n+' · đã trả lời '+ans+'/'+n+'</div></div><button class="btn" id="p_x">Thoát</button></div>'
+  +'<div class="qprog"><i style="width:'+Math.round(ans/n*100)+'%"></i></div>'
+  +'<div class="card qcard"><div class="qtxt">'+esc(c.noi_dung)+'</div>'+['a','b','c','d'].filter(function(k){return c[k]}).map(function(k){var L=k.toUpperCase();return '<button class="qopt'+(c.chon===L?' on':'')+'" data-po="'+L+'"><b>'+L+'</b><span>'+esc(c[k])+'</span></button>'}).join('')+'</div>'
+  +'<div class="qnav"><button class="btn" id="p_p"'+(P.i?'':' disabled')+'>‹ Câu trước</button>'+(P.i<n-1?'<button class="btn p" id="p_s">Câu sau ›</button>':'<button class="btn o" id="p_nop">Nộp bài</button>')+'</div>';
+ $$('[data-po]').forEach(function(b){b.onclick=function(){c.chon=b.dataset.po;thuCau()}});
+ $('#p_x').onclick=function(){P=null;render()};$('#p_p').onclick=function(){P.i--;thuCau();scrollTo(0,0)};
+ var s=$('#p_s');if(s)s.onclick=function(){P.i++;thuCau();scrollTo(0,0)};
+ var nop=$('#p_nop');if(nop)nop.onclick=function(){var con=P.cau.filter(function(x){return !x.chon}).length;if(con&&!confirm('Còn '+con+' câu chưa trả lời. Vẫn nộp?'))return;thuKq()}}
+function thuKq(){var dung=0;P.cau.forEach(function(c){c.dung_sai=c.chon===c.dung;if(c.dung_sai)dung++});var n=P.cau.length,diem=Math.round(dung/n*100);$('#tabs').hidden=false;
+ $('#main').innerHTML='<div class="kqhd '+(diem>=80?'ok':'no')+'"><div class="kqs">'+diem+'<small>/100</small></div><div><b>Đúng '+dung+'/'+n+' câu</b><div class="muted small">'+esc(P.cd||'Tổng hợp')+'</div></div></div>'
+  +P.cau.map(function(c){return '<div class="kc '+(c.dung_sai?'ok':'sai')+'"><div class="kh"><span class="tg '+(c.dung_sai?'t-ok':'t-bad')+'">'+(c.dung_sai?'✓ Đúng':'✗ Sai')+'</span> <span class="muted small">Câu '+c.stt+'</span></div><div class="qtxt">'+esc(c.noi_dung)+'</div>'+['a','b','c','d'].filter(function(k){return c[k]}).map(function(k){var L=k.toUpperCase();return '<div class="ko '+(L===c.dung?'right':(L===c.chon?'wrong':''))+'"><b>'+L+'</b><span>'+esc(c[k])+'</span>'+(L===c.dung?'<em>Đáp án đúng</em>':L===c.chon?'<em>Anh/chị chọn</em>':'')+'</div>'}).join('')+(c.giai_thich?'<div class="info" style="margin-top:8px"><b>Giải thích:</b> '+esc(c.giai_thich)+'</div>':'')+'</div>'}).join('')
+  +'<div class="foot"><button class="btn p" id="p_lai">Làm bài khác</button></div>';
+ scrollTo(0,0);$('#p_lai').onclick=function(){P=null;render()}}
 /* ================= NHÂN VIÊN ================= */
 function vBai(){return rpc('u_qz_cua_toi').then(function(L){var m=$('#main');
  var h='<div class="card"><h2>Bài trắc nghiệm của tôi</h2><div class="muted small">Làm để rèn luyện kiến thức. Điểm chỉ để anh/chị biết mình đang ở đâu, chưa tính vào KPI.</div></div>';
