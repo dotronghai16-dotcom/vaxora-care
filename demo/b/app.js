@@ -2393,6 +2393,16 @@ var MSG = (function () {
     return '- ' + oneLine(d.ten_sp) + (d.sl_mui > 1 ? ' (' + d.sl_mui + ' mũi)' : '') + (pay != null ? ': ' + (pay === 0 ? 'MIỄN PHÍ' : money(pay)) + (orig && orig > pay ? ' (giá gốc ' + money(orig) + ')' : '') : '') + (n ? ' [' + n + ']' : '')
   }
   function ctkmLines(g) { return g.items.map(function (d) { return itemLine(d, g.chung, g.inline) }).join('\n') + (g.den ? '\n(Áp dụng đến ' + dmy(g.den) + (g.note ? '. ' + g.note : '') + ')' : '') }
+  /* tin cọc là của đúng một sản phẩm: chỉ lấy dòng giá của sản phẩm đó (khớp tên và số), không lấy sản phẩm khác cùng nhóm bệnh */
+  function kmDong(items, ten) {
+    var tk = nv(ten).trim().split(' ').filter(Boolean), chu = tk.filter(function (x) { return !/^\d+$/.test(x) })[0], so = tk.filter(function (x) { return /^\d+$/.test(x) });
+    if (!chu) return [];
+    var tu = items.map(function (d) { return { d: d, w: nv(d.ten_sp).trim().split(' ') } });
+    var du = tu.filter(function (o) { return tk.every(function (x) { return o.w.indexOf(x) >= 0 }) });
+    if (!du.length) du = tu.filter(function (o) { return o.w.indexOf(chu) >= 0 && so.every(function (x) { return o.w.indexOf(x) >= 0 }) });
+    return du.map(function (o) { return o.d })
+  }
+  function kmTheoVac(g) { if (!(S && S.coc && S.vac && S.vac.cocName) || g.chung) return g; var it = kmDong(g.items, S.vac.cocName); return it.length ? Object.assign({}, g, { items: it }) : g }
   function ctkmText(g) { return (g.chung ? 'Quà tặng theo hóa đơn - ' : 'Đợt này bên em đang có ưu đãi, nhà mình tham khảo ạ:\n') + g.title + '\n' + ctkmLines(g) }
   function ncList() { return libRows('NGUY_CO') }
   function ncKhoa(t) { return String(t || '').replace(/\u8111/g, ' não').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '') }
@@ -2410,6 +2420,7 @@ var MSG = (function () {
     var rows = ncList(), direct = rows.filter(function (r) { return anyHas(nv(r.d.benh), phr) });
     P.nc = direct.length ? direct : rows.filter(function (r) { var n = nv(r.d.vaccine_ap_dung); return anyHas(n, keys) || anyHas(n, phr) });
     P.km = ctkmGroups().filter(function (g) { return !g.chung && g.items.some(function (d) { var n = nv(d.ten_sp); return anyHas(n, keys) || anyHas(n, phr) }) });
+    if (S && S.coc && V.cocName) P.km = P.km.filter(function (g) { return kmDong(g.items, V.cocName).length });
     var st = itemsOf('ST'); P.st = st.filter(function (o) { return o.letter === 'C' && o.vac && (anyHas(nv(o.vac), phr) || anyHas(nv(o.vac), keys)) }); P.stGen = st.filter(function (o) { return o.letter === 'A' });
     return (PC[k] = P)
   }
@@ -2472,10 +2483,13 @@ var MSG = (function () {
     var nBase = parts.length;
     ncList().forEach(function (r) { if (S.nc[r.id]) parts.push(ncText(r.d)) });
     /* mẫu có sẵn dòng tiêu đề của chương trình (ví dụ "Combo bảo vệ hô hấp: Giảm 5%") thì chỉ nối các dòng giá ngay dưới tiêu đề đó, không lặp tiêu đề */
+    var kmB = [], quaB = [];
     ctkmGroups().forEach(function (g) {
-      if (!S.km[g.nhom]) return; var tn = fk(g.title), host = -1; if (tn.length >= 8) for (var i = 0; i < nBase; i++) if (fk(parts[i]).indexOf(tn) >= 0) { host = i; break }
-      if (host >= 0) parts[host] = parts[host] + '\n' + ctkmLines(g); else parts.push(ctkmText(g))
+      if (!S.km[g.nhom]) return; g = kmTheoVac(g); var tn = fk(g.title), host = -1; if (tn.length >= 8) for (var i = 0; i < nBase; i++) if (fk(parts[i]).indexOf(tn) >= 0) { host = i; break }
+      if (host >= 0) parts[host] = parts[host] + '\n' + ctkmLines(g); else if (g.chung) quaB.push(ctkmText(g)); else kmB.push(g.title + '\n' + ctkmLines(g))
     });
+    if (kmB.length) parts.push('Đợt này bên em đang có ưu đãi, nhà mình tham khảo ạ:\n' + kmB.join('\n\n'));
+    quaB.forEach(function (x) { parts.push(x) });
     if (S.coc && S.mode === 'QT' && S.pq && S.pq.tail) parts.push(f(S.pq.tail));
     else if (nBase && parts.length > nBase) { var moi = tachMoi(parts[nBase - 1]); if (moi) { parts[nBase - 1] = moi[0]; parts.push(moi[1]) } }
     if (S.dc && parts.join('\n').indexOf(cx.DIA_CHI) < 0) parts.push('Địa chỉ: ' + cx.DIA_CHI + (cx.GIO_MO_CUA ? '. Giờ mở cửa: ' + cx.GIO_MO_CUA : '') + (cx.HOTLINE ? '. Hotline: ' + cx.HOTLINE : '') + '.' + (cx.LINK_GOOGLE_MAPS ? '\nBản đồ: ' + cx.LINK_GOOGLE_MAPS : '') + (cx.THONG_TIN_TRUNG_TAM ? '\n' + cx.THONG_TIN_TRUNG_TAM : ''));
