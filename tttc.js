@@ -51,4 +51,6 @@ var daDem=0;if(MAU)count();
 function vaiBar(){var e=document.getElementById('env');if(!MAU||!e)return;e.style.setProperty('display','block','important');if(e.querySelector('[data-vai]'))return;var cur=(location.search.match(/[?&]vai=(ql|asm)/)||[])[1]||'nv';e.textContent='Demo dữ liệu giả · đang xem màn của: ';
  [['nv','Nhân viên'],['ql','Quản lý / BS trưởng'],['asm','ASM']].forEach(function(r){var a=document.createElement('a');a.dataset.vai=r[0];a.href='?vai='+r[0];a.textContent=r[1];a.style.cssText='color:inherit;display:inline-block;margin:2px 3px;padding:4px 10px;border:1px solid currentColor;border-radius:99px;text-decoration:none;'+(cur===r[0]?'font-weight:800;background:rgba(255,255,255,.35)':'');e.appendChild(a)});if(window.mbarH)mbarH()}
 vaiBar();setTimeout(vaiBar,600);
+/* Dữ liệu về trước khi tải xong tệp thì lần vẽ đầu thiếu mục Khách cũ, ASM còn bị vẽ nhầm màn nhân viên: vẽ lại một lần. */
+if(ME&&D)render();
 })();
