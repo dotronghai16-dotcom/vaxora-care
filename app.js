@@ -1,4 +1,4 @@
-/* LC TCQG HUB: gộp từ các module pager.js, lib-parse.js, asm.js, asm-lib.js, scan-engine.js, asm-scan.js, asm-hr.js, asm-img.js, asm-admin.js, asm-dot2.js, msg.js, icons.js (build 20261201d) */
+/* LC TCQG HUB: gộp từ các module pager.js, lib-parse.js, asm.js, asm-lib.js, scan-engine.js, asm-scan.js, asm-hr.js, asm-img.js, asm-admin.js, asm-dot2.js, msg.js, icons.js (build 20261206a) */
 
 /* ===== pager.js ===== */
 /* PHÂN TRANG CHUNG: mọi bảng và danh sách thẻ trong màn chính đều tự có "số dòng mỗi trang" (10 / 15 / 20) và nút trang trước/sau.
@@ -343,14 +343,14 @@ var ASM = (function () {
   function cocA(x, a) { return '<button class="nav ' + (S.page === 'coc_' + x[0] ? 'on' : '') + '" ' + (a || 'data-p') + '="coc_' + x[0] + '">' + ic(x[2]) + x[1] + '</button>' }
   function shell() {
     function b(x) { return '<button class="nav ' + (S.page === x[0] ? 'on' : '') + '" data-p="' + x[0] + '">' + ic(x[2]) + x[1] + '</button>' }
-    $('#side').innerHTML = '<div class="brand">' + LOGO + '</div><div class="grp">Điều phối</div>' + NAV.slice(0, 3).map(b).join('') + '<div class="grp">Data Cọc</div>' + COC.map(function (x) { return cocA(x) }).join('') + '<div class="grp">Dữ liệu</div>' + NAV.slice(3, 5).map(b).join('') + '<div class="grp">Nhân sự &amp; nội dung</div>' + NAV.slice(5, 8).map(b).join('') + '<div class="grp">Hệ thống</div>' + NAV.slice(8).map(b).join('') +
+    $('#side').innerHTML = '<div class="brand">' + LOGO + '</div><div class="grp">Điều phối</div>' + NAV.slice(0, 3).map(b).join('') + '<div class="grp">Data Cọc</div>' + COC.map(function (x) { return cocA(x) }).join('') + '<div class="grp">Học tập</div>' + b(['tn_cau', 'Trắc nghiệm', 'book']) + '<div class="grp">Dữ liệu</div>' + NAV.slice(3, 5).map(b).join('') + '<div class="grp">Nhân sự &amp; nội dung</div>' + NAV.slice(5, 8).map(b).join('') + '<div class="grp">Hệ thống</div>' + NAV.slice(8).map(b).join('') +
       '<div class="grp">Công cụ</div><button class="nav" id="lkside">' + ic('book') + 'Từ điển vaccine</button><div class="me"><div class="ava">' + esc(ini(ME.ho_ten)) + '</div><div><b>' + esc(ME.ho_ten) + '</b><small>ASM · Giám đốc kinh doanh KV</small></div></div><div class="vx" style="padding:8px 4px 0;font-size:11px">' + BRAND.line() + '</div>';
-    var mob = NAV.filter(function (x) { return MOBILE.indexOf(x[0]) >= 0 }), inMore = MOBILE.indexOf(S.page) < 0 && !/^coc_/.test(S.page);
+    var mob = NAV.filter(function (x) { return MOBILE.indexOf(x[0]) >= 0 }), inMore = MOBILE.indexOf(S.page) < 0 && !/^coc_/.test(S.page) && !/^tn_/.test(S.page);
     $('#tabs').style.setProperty('--n', mob.length + 1 + COC.length);
     $('#tabs').innerHTML = mob.map(function (x) { return '<button class="tab ' + (S.page === x[0] ? 'on' : '') + '" data-p="' + x[0] + '">' + ic(x[2]) + x[1].replace('Nhân sự & tài khoản', 'Nhân sự').replace('Phân công Data', 'Phân công') + '</button>' }).join('') + COC.map(function (x) { return '<button class="tab ' + (S.page === 'coc_' + x[0] ? 'on' : '') + '" data-p="coc_' + x[0] + '">' + ic(x[2]) + x[3] + '</button>' }).join('') + '<button class="tab ' + (inMore ? 'on' : '') + '" id="tmore">' + ic('more') + 'Thêm</button>';
     document.querySelectorAll('[data-p]').forEach(function (e) { e.onclick = function () { S.page = e.dataset.p; ST.pg = 1; ST.sel = {}; render() } });
     var tm = $('#tmore'); if (tm) tm.onclick = function () {
-      var d = document.createElement('div'); d.className = 'modal'; d.innerHTML = '<div class="card" style="width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))"><h2 style="font-size:17px;margin:2px 4px 8px">Tất cả mục</h2>' + NAV.map(function (x) { return '<button class="nav ' + (S.page === x[0] ? 'on' : '') + '" data-mp="' + x[0] + '">' + ic(x[2]) + x[1] + '</button>' }).join('') + '<h2 style="font-size:15px;margin:12px 4px 6px">Data Cọc</h2>' + COC.map(function (x) { return cocA(x, 'data-mp') }).join('') + '</div>';
+      var d = document.createElement('div'); d.className = 'modal'; d.innerHTML = '<div class="card" style="width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))"><h2 style="font-size:17px;margin:2px 4px 8px">Tất cả mục</h2>' + NAV.map(function (x) { return '<button class="nav ' + (S.page === x[0] ? 'on' : '') + '" data-mp="' + x[0] + '">' + ic(x[2]) + x[1] + '</button>' }).join('') + '<h2 style="font-size:15px;margin:12px 4px 6px">Data Cọc</h2>' + COC.map(function (x) { return cocA(x, 'data-mp') }).join('') + '<h2 style="font-size:15px;margin:12px 4px 6px">Học tập</h2><button class="nav ' + (S.page === 'tn_cau' ? 'on' : '') + '" data-mp="tn_cau">' + ic('book') + 'Trắc nghiệm</button></div>';
       document.body.appendChild(d); d.onclick = function (e) { if (e.target === d) d.remove() };
       [].slice.call(d.querySelectorAll('[data-mp]')).forEach(function (b) { b.onclick = function () { S.page = b.dataset.mp; ST.pg = 1; ST.sel = {}; d.remove(); render() } })
     }
@@ -801,7 +801,7 @@ var ASM = (function () {
 
   /* ---------- vẽ và gắn sự kiện ---------- */
   function render() {
-    document.body.setAttribute('data-role', 'asm'); shell(); var m = $('#main'), p = S.page; if (/^coc_/.test(p) && window.cocShow) { cocShow(m, p.slice(4)); return } m.innerHTML = ({ a_tq: pgTq, a_kho: pgKho, a_pc: pgPc, a_nap: pgNap, a_bc: pgBc, acc: pgAcc }[p] || X.pages[p] || pgTq)(); stick(m); fitChart();
+    document.body.setAttribute('data-role', 'asm'); shell(); var m = $('#main'), p = S.page; if (/^tn_/.test(p) && window.tnShow) { tnShow(m, p.slice(3)); return } if (/^coc_/.test(p) && window.cocShow) { cocShow(m, p.slice(4)); return } m.innerHTML = ({ a_tq: pgTq, a_kho: pgKho, a_pc: pgPc, a_nap: pgNap, a_bc: pgBc, acc: pgAcc }[p] || X.pages[p] || pgTq)(); stick(m); fitChart();
     var x, on = function (sel, ev, fn) { var el = $(sel); if (el) el[ev] = function (e) { return fn.call(el, el, e) } };
     document.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { S.page = b.dataset.go; render() } });
     on('#fshop', 'onchange', function (x) { ST.shop = x.value; ST.dtPg = 1; render() });
@@ -2104,13 +2104,15 @@ var MSG = (function () {
     });
     return out.sort(function (a, b) { return a.sc - b.sc || a.ord - b.ord })
   }
-  function cocTplForStep(step) { var k = cocKho(step); return k.length ? k : (CTPL[step] ? [CTPL[step]] : []) }
+  function cocTplForStep(step) { var k = cocKho(step); if (k.length && !(S && S.vac && profile(S.vac).km.length)) { var u = function (x) { return /ưu đãi|khuyến mãi/i.test(x.noi_dung) ? 1 : 0 }; k = k.slice().sort(function (a, b) { return u(a) - u(b) }) } return k.length ? k : (CTPL[step] ? [CTPL[step]] : []) }
   function cocFind(ma) { var a = []; ['M', 'L1', 'L2', 'L3'].forEach(function (s) { a = a.concat(cocKho(s)) }); return a.filter(function (x) { return x.ma === ma })[0] || CTPL[String(ma).replace('COC-', '')] }
   /* chọn tự động theo vaccine + loại tin: nguy cơ/đường lây và khuyến mãi của ĐÚNG vaccine. Mở màn: chỉ nguy cơ đầu tiên. Khi nhân viên chọn vaccine: đủ nguy cơ + khuyến mãi (như màn Data). Lên lại 1-2 giữ ngắn, không tự thêm. */
   function cocKit() {
     S.nc = {}; S.km = {}; S.pk = null; S.st = null; S.purpose = S.step === 'ST' ? 'ST' : 'TV'; var V = S.vac; if (!V) return; var P = profile(V);
     if (S.step === 'ST') { var s0 = P.st[0] || P.stGen[0]; if (s0) S.st = pickK(s0); return }
-    if ((S.step === 'M' || S.step === 'L3') && !(S.pq && /-TC(?![A-Za-z0-9])/i.test(S.pq.ma))) { if (S.vacPicked) { P.nc.forEach(function (r) { S.nc[r.id] = 1 }); P.km.forEach(function (g) { S.km[g.nhom] = 1 }) } else if (P.nc[0]) S.nc[P.nc[0].id] = 1 }
+    if ((S.step === 'M' || S.step === 'L3') && !(S.pq && /-TC(?![A-Za-z0-9])/i.test(S.pq.ma))) { ncAuto(V, P).forEach(function (r) { S.nc[r.id] = 1 }); if (S.vacPicked) P.km.forEach(function (g) { S.km[g.nhom] = 1 }) }
+    /* mẫu có nói tới ưu đãi thì phải kèm ưu đãi, không để hứa suông */
+    if (S.pq && /ưu đãi|khuyến mãi/i.test(S.pq.text) && !/-TC(?![A-Za-z0-9])/i.test(S.pq.ma)) P.km.forEach(function (g) { S.km[g.nhom] = 1 })
   }
   /* chọn vaccine thì loại tin gợi ý theo đúng vaccine đó (MOI / KH cũ = KH mới, LEN_LAI = Lên lại theo lần xử lý) và mẫu chọn lại theo vaccine */
   function cocSync(V) {
@@ -2391,9 +2393,22 @@ var MSG = (function () {
     return '- ' + oneLine(d.ten_sp) + (d.sl_mui > 1 ? ' (' + d.sl_mui + ' mũi)' : '') + (pay != null ? ': ' + (pay === 0 ? 'MIỄN PHÍ' : money(pay)) + (orig && orig > pay ? ' (giá gốc ' + money(orig) + ')' : '') : '') + (n ? ' [' + n + ']' : '')
   }
   function ctkmLines(g) { return g.items.map(function (d) { return itemLine(d, g.chung, g.inline) }).join('\n') + (g.den ? '\n(Áp dụng đến ' + dmy(g.den) + (g.note ? '. ' + g.note : '') + ')' : '') }
-  function ctkmText(g) { return (g.chung ? 'Quà tặng theo hóa đơn - ' : 'Ưu đãi: ') + g.title + '\n' + ctkmLines(g) }
+  /* tin cọc là của đúng một sản phẩm: chỉ lấy dòng giá của sản phẩm đó (khớp tên và số), không lấy sản phẩm khác cùng nhóm bệnh */
+  function kmDong(items, ten) {
+    var tk = nv(ten).trim().split(' ').filter(Boolean), chu = tk.filter(function (x) { return !/^\d+$/.test(x) })[0], so = tk.filter(function (x) { return /^\d+$/.test(x) });
+    if (!chu) return [];
+    var tu = items.map(function (d) { return { d: d, w: nv(d.ten_sp).trim().split(' ') } });
+    var du = tu.filter(function (o) { return tk.every(function (x) { return o.w.indexOf(x) >= 0 }) });
+    if (!du.length) du = tu.filter(function (o) { return o.w.indexOf(chu) >= 0 && so.every(function (x) { return o.w.indexOf(x) >= 0 }) });
+    return du.map(function (o) { return o.d })
+  }
+  function kmTheoVac(g) { if (!(S && S.coc && S.vac && S.vac.cocName) || g.chung) return g; var it = kmDong(g.items, S.vac.cocName); return it.length ? Object.assign({}, g, { items: it }) : g }
+  function ctkmText(g) { return (g.chung ? 'Quà tặng theo hóa đơn - ' : 'Đợt này bên em đang có ưu đãi, nhà mình tham khảo ạ:\n') + g.title + '\n' + ctkmLines(g) }
   function ncList() { return libRows('NGUY_CO') }
-  function ncText(d) { var e = function (s) { return String(s || '').trim().replace(/[.;]+$/, '') }, s = e(d.benh) + ': ' + e(d.nguy_co) + '.'; if (d.lay_qua) s += ' Lây qua: ' + e(d.lay_qua) + '.'; if (d.diem_can_nho) s += ' Cần nhớ: ' + e(d.diem_can_nho) + '.'; return s }
+  function ncKhoa(t) { return String(t || '').replace(/\u8111/g, ' não').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '') }
+  /* tự chọn một bệnh: mũi phối hợp lấy dòng phối hợp, còn lại lấy dòng đầu (nhân viên vẫn tích thêm tay được) */
+  function ncAuto(V, P) { if (!P.nc.length) return []; var b = nv(String((V && V.name) || '')).trim().split(' ')[0]; var c = ncList().filter(function (r) { return b && /phoi hop/.test(nv(r.d.benh)) && nv(r.d.vaccine_ap_dung).indexOf(b) >= 0 }); return [c[0] || P.nc[0]] }
+  function ncText(d) { var cn = window.CAUNOI && window.CAUNOI[ncKhoa(d.benh)]; if (cn) return cn; var e = function (s) { return String(s || '').trim().replace(/[.;]+$/, '') }, s = e(d.benh) + ': ' + e(d.nguy_co) + '.'; if (d.lay_qua) s += ' Lây qua: ' + e(d.lay_qua) + '.'; if (d.diem_can_nho) s += ' Cần nhớ: ' + e(d.diem_can_nho) + '.'; return s }
 
   /* Hồ sơ nối của 1 vaccine: những gì kho có cho đúng vaccine đó */
   function profile(V) {
@@ -2405,6 +2420,7 @@ var MSG = (function () {
     var rows = ncList(), direct = rows.filter(function (r) { return anyHas(nv(r.d.benh), phr) });
     P.nc = direct.length ? direct : rows.filter(function (r) { var n = nv(r.d.vaccine_ap_dung); return anyHas(n, keys) || anyHas(n, phr) });
     P.km = ctkmGroups().filter(function (g) { return !g.chung && g.items.some(function (d) { var n = nv(d.ten_sp); return anyHas(n, keys) || anyHas(n, phr) }) });
+    if (S && S.coc && V.cocName) P.km = P.km.filter(function (g) { return kmDong(g.items, V.cocName).length });
     var st = itemsOf('ST'); P.st = st.filter(function (o) { return o.letter === 'C' && o.vac && (anyHas(nv(o.vac), phr) || anyHas(nv(o.vac), keys)) }); P.stGen = st.filter(function (o) { return o.letter === 'A' });
     return (PC[k] = P)
   }
@@ -2453,6 +2469,7 @@ var MSG = (function () {
     var m = /\n📍 (.+)$/.exec(t); if (m && t.slice(0, m.index).indexOf(m[1]) >= 0) t = t.slice(0, m.index).trim();
     return t
   }
+  function tachMoi(t) { var i = Math.max(t.lastIndexOf('. '), t.lastIndexOf('! '), t.lastIndexOf('? '), t.lastIndexOf('\n')); if (i < 0) return null; var dau = t.slice(0, i + 1).trim(), cuoi = t.slice(i + 1).trim(); return dau.length > 40 && /nhắn|gửi|liên hệ|báo em|cho em|đặt lịch|hỗ trợ|tư vấn/i.test(cuoi) && /(ạ|nhé|\?)[.!?\s]*$/i.test(cuoi) ? [dau, cuoi] : null }
   function compose0() {
     var cx = cxS(), parts = [], f = function (t) { return fill(nl(t), cx) };
     if (S.compact && canCompact()) {
@@ -2466,11 +2483,15 @@ var MSG = (function () {
     var nBase = parts.length;
     ncList().forEach(function (r) { if (S.nc[r.id]) parts.push(ncText(r.d)) });
     /* mẫu có sẵn dòng tiêu đề của chương trình (ví dụ "Combo bảo vệ hô hấp: Giảm 5%") thì chỉ nối các dòng giá ngay dưới tiêu đề đó, không lặp tiêu đề */
+    var kmB = [], quaB = [];
     ctkmGroups().forEach(function (g) {
-      if (!S.km[g.nhom]) return; var tn = fk(g.title), host = -1; if (tn.length >= 8) for (var i = 0; i < nBase; i++) if (fk(parts[i]).indexOf(tn) >= 0) { host = i; break }
-      if (host >= 0) parts[host] = parts[host] + '\n' + ctkmLines(g); else parts.push(ctkmText(g))
+      if (!S.km[g.nhom]) return; g = kmTheoVac(g); var tn = fk(g.title), host = -1; if (tn.length >= 8) for (var i = 0; i < nBase; i++) if (fk(parts[i]).indexOf(tn) >= 0) { host = i; break }
+      if (host >= 0) parts[host] = parts[host] + '\n' + ctkmLines(g); else if (g.chung) quaB.push(ctkmText(g)); else kmB.push(g.title + '\n' + ctkmLines(g))
     });
+    if (kmB.length) parts.push('Đợt này bên em đang có ưu đãi, nhà mình tham khảo ạ:\n' + kmB.join('\n\n'));
+    quaB.forEach(function (x) { parts.push(x) });
     if (S.coc && S.mode === 'QT' && S.pq && S.pq.tail) parts.push(f(S.pq.tail));
+    else if (nBase && parts.length > nBase) { var moi = tachMoi(parts[nBase - 1]); if (moi) { parts[nBase - 1] = moi[0]; parts.push(moi[1]) } }
     if (S.dc && parts.join('\n').indexOf(cx.DIA_CHI) < 0) parts.push('Địa chỉ: ' + cx.DIA_CHI + (cx.GIO_MO_CUA ? '. Giờ mở cửa: ' + cx.GIO_MO_CUA : '') + (cx.HOTLINE ? '. Hotline: ' + cx.HOTLINE : '') + '.' + (cx.LINK_GOOGLE_MAPS ? '\nBản đồ: ' + cx.LINK_GOOGLE_MAPS : '') + (cx.THONG_TIN_TRUNG_TAM ? '\n' + cx.THONG_TIN_TRUNG_TAM : ''));
     var txt = parts.join('\n\n'); if (S.sig && sigNeeded(txt)) txt = (txt ? txt + '\n\n' : '') + sigText(cx); return txt
   }
@@ -2512,7 +2533,7 @@ var MSG = (function () {
     S.km = {}; S.nc = {}; S.pk = null; S.st = null; if (S.coc && S.mode !== 'KHO') { cocKit(); return } var V = S.vac; if (!V) return; var P = profile(V);
     if (S.purpose === 'ST') { var s = P.st[0] || P.stGen[0]; if (s) S.st = pickK(s); return }
     if (S.mode === 'KHO' && P.tv[0]) S.pk = pickK(P.tv[0]);
-    P.nc.forEach(function (r) { S.nc[r.id] = 1 }); P.km.forEach(function (g) { S.km[g.nhom] = 1 })
+    ncAuto(V, P).forEach(function (r) { S.nc[r.id] = 1 }); P.km.forEach(function (g) { S.km[g.nhom] = 1 })
   }
   function setVaccine(V) { if (!guard()) return; S.vac = V; if (S.coc) { S.vacPicked = !!V; cocSync(V) } if (!V) S.compact = false; S.purpose = 'TV'; S.view = 'main'; applyKit(); regen() }
   function setMode(m) {
@@ -2643,7 +2664,7 @@ var MSG = (function () {
   function toggleKit(k, on) {
     var V = S.vac, P = V ? profile(V) : null;
     if (k === 'tv') { if (on && P && P.tv[0]) S.pk = pickK(P.tv[0]); else S.pk = null }
-    else if (k === 'nc') { if (on && P) P.nc.forEach(function (r) { S.nc[r.id] = 1 }); else S.nc = {} }
+    else if (k === 'nc') { if (on && P) ncAuto(S.vac, P).forEach(function (r) { S.nc[r.id] = 1 }); else S.nc = {} }
     else if (k === 'km') { if (on && P) P.km.forEach(function (g) { S.km[g.nhom] = 1 }); else S.km = {} }
     else if (k === 'st') { if (on && P) { var s = P.st[0] || P.stGen[0]; S.st = s ? pickK(s) : null } else S.st = null }
     else if (k === 'sig') S.sig = on
@@ -2775,15 +2796,18 @@ var MSG = (function () {
     if (S.sig && !ME.sdt && !confirm('Anh/chị chưa có SĐT trong tài khoản nên tin thiếu số liên hệ. Vẫn gửi?')) return;
     S.sending = true; var edited = S.text !== S.base, pk = S.mode === 'QT' ? S.pq : (S.pk || S.st), tpl = pk ? pk.ma : '', step = S.mode === 'QT' ? S.step : '', nlh = l.ma_nlh, vtag = S.vac ? S.vac.name : '';
     copy(text);
-    if (kind === 'ZALO') window.open('https://zalo.me/' + tel, '_blank', 'noopener');
+    /* 07/12: điện thoại (Chrome iPhone/Android) mở Zalo NGAY trong tab hiện tại để hệ điều hành chuyển thẳng sang app Zalo; mở tab mới thì Chrome iPhone để lại tab trống about:blank. Máy tính vẫn mở tab mới. */
+    var zu = kind === 'ZALO' ? 'https://zalo.me/' + tel : '', zMob = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    var goZ = function () { if (!zu) return; if (zMob) { try { (window.top || window).location.href = zu } catch (_) { location.href = zu } } else window.open(zu, '_blank', 'noopener') };
     if (kind === 'SMS') { var a = document.createElement('a'); a.href = 'sms:' + tel + (/iPhone|iPad|iPod/.test(navigator.userAgent) ? '&' : '?') + 'body=' + encodeURIComponent(text); document.body.appendChild(a); a.click(); a.remove() }
-    if (S.coc) { var cb = S.coc.onSent, inf = { mau: tpl, buoc: step, sua: edited, vac: vtag }, m2 = { ZALO: 'Đã chép tin và mở Zalo tới ' + tel + '. Dán tin vào ô chat để gửi.', SMS: 'Đã mở tin nhắn SMS tới ' + tel + ' (tin cũng đã được chép sẵn).', SAO_CHEP: 'Đã chép tin. Dán vào ứng dụng tin nhắn để gửi.' }[kind]; close(); toast(m2 + ' Đã ghi Nhắn cho cọc này.'); try { if (cb) cb(kind, text, inf) } catch (e) { } return }
+    if (S.coc) { var cb = S.coc.onSent, inf = { mau: tpl, buoc: step, sua: edited, vac: vtag }, m2 = { ZALO: 'Đã chép tin và mở Zalo tới ' + tel + '. Dán tin vào ô chat để gửi.', SMS: 'Đã mở tin nhắn SMS tới ' + tel + ' (tin cũng đã được chép sẵn).', SAO_CHEP: 'Đã chép tin. Dán vào ứng dụng tin nhắn để gửi.' }[kind]; close(); toast(m2 + ' Đã ghi Nhắn cho cọc này.'); try { if (cb) cb(kind, text, inf) } catch (e) { } goZ(); return }
     var chan = { ZALO: 'ZALO', SMS: 'NHAN_SMS', SAO_CHEP: 'NHAN_CHEP' }[kind], loai = byMa('LOAI_TUONG_TAC', chan), prevSt = t.trang_thai, fake = null;
     if (loai) { fake = { ma_luot: t.ma_luot, ma_tk: ME.ma_tk, loai_tuong_tac: loai.ma_dm, ket_qua_lien_lac: 'DM-KL6', ghi_chu: '', d: new Date(), sdt_lien_he: tel }; D.tt.push(fake); relast(t.ma_luot); if (t.trang_thai === 'DA_GIAO') t.trang_thai = 'DANG_XU_LY' }
     var msg = { ZALO: 'Đã chép tin và mở Zalo tới ' + tel + '. Dán tin vào ô chat để gửi hoặc kết bạn.', SMS: 'Đã mở tin nhắn SMS tới ' + tel + ' (tin cũng đã được chép sẵn).', SAO_CHEP: 'Đã chép tin. Dán vào ứng dụng tin nhắn để gửi.' }[kind];
     close(); toast(msg + ' Đã ghi 1 lần Nhắn.'); render();
     rpc('u_msg_log', { p_ma_luot: t.ma_luot, p_kenh: kind, p_ma_nlh: nlh || '', p_ma_mau: tpl || '', p_buoc: step ? (vtag ? step + ' · ' + vtag : step) : (vtag ? 'Vaccine ' + vtag : ''), p_da_sua: edited, p_noi_dung: text.slice(0, 2000), p_req: rid() })
-      .then(function () { return load(true) }).then(render, function (e) { if (fake) { var i = D.tt.indexOf(fake); if (i >= 0) D.tt.splice(i, 1); t.trang_thai = prevSt; relast(t.ma_luot); render() } fail(e) })
+      .then(function () { return load(true) }).then(render, function (e) { if (fake) { var i = D.tt.indexOf(fake); if (i >= 0) D.tt.splice(i, 1); t.trang_thai = prevSt; relast(t.ma_luot); render() } fail(e) });
+    goZ()
   }
 
   /* ---------- TỪ ĐIỂN VACCINE (Hải 24-25/11): MỘT nút tra cứu mọi thứ về vaccine, lấy từ Thư viện đã duyệt ----------
