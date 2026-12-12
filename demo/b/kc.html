@@ -343,7 +343,7 @@ function askSent(k,w,tx){var h=document.createElement('div');h.className='mm';h.
   document.body.appendChild(h);h.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){var a=b.dataset.a;h.remove();if(a==='1'){k.nhan=Date.now();k.loi=false;k.sent=k.sent||[];k.sent.unshift({lan:k.lan+1,kenh:w,text:tx,gio:'hôm nay'})}else if(a==='2')k.loi=true;drawL();toast(a==='1'?'Đã tính là đã nhắn (demo).':a==='2'?'Ghi nhận được: Không gửi được.':'Chưa tính là đã nhắn.')}})}
 function fullView(text,title){var h=document.createElement('div');h.className='mm';h.style.zIndex=70;h.innerHTML='<div class="ms" style="height:auto;max-height:88dvh"><div class="mh"><div><b>'+esc(title)+'</b><small>'+text.length+' ký tự</small></div><button class="xb" aria-label="Đóng">✕</button></div><div class="body" style="padding-bottom:16px"><div class="bub">'+esc(text)+'</div></div><div class="ft" style="grid-template-columns:1fr 1fr"><button class="cp">⧉ Sao chép</button><button class="p cl">Đóng</button></div></div>';document.body.appendChild(h);var cl=function(){h.remove()};h.onmousedown=function(e){h._d=e.target===h};h.onclick=function(e){if(e.target===h&&h._d)cl()};h.querySelector('.xb').onclick=cl;h.querySelector('.cl').onclick=cl;h.querySelector('.cp').onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(text).catch(function(){});toast('Đã chép tin (demo).')}}
 function closeS(){var h=$('#msh');if(h)h.remove();SS=null;if(cur!==null)drawD()}
-function kqDs(k){var g=careStep(task0(k)),sau=g==='sau';
+function kqDs(k){var g=window.KCLIVE?KCLIVE.nhom(k):careStep(task0(k)),sau=g==='sau';
  var L=[
   {m:'CHUA_PH',n:'tn',t:'Khách chưa trả lời'},
   {m:'KHONG_GUI',n:'tn',t:'Không gửi được (không Zalo, SMS lỗi)'},
@@ -398,6 +398,7 @@ function openResult(k){var host=document.createElement('div');host.className='mm
    host.querySelectorAll('[data-f]').forEach(function(e){e.oninput=e.onchange=function(){F[e.dataset.f]=e.value;cap()}});
    host.querySelector('#rok').onclick=luu;cap()}
   function luu(){if(why())return;var o=pick,cu={lan:k.lan,xong:k.xong,hen:k.hen,bs:k.bs,sauXong:k.sauXong,nhan:k.nhan,goi:k.goi,loi:k.loi,ngayGhi:k.ngayGhi};
+   if(window.KCLIVE){KCLIVE.ghi(k,o,F,dong);return}
    var ct=[F.hen&&'hẹn '+dm(F.hen.slice(0,10))+' '+F.hen.slice(11,16),F.vac,F.ngay&&'tiêm '+dm(F.ngay),F.noi,F.ly,F.note].filter(Boolean).join(' · ');
    k.his=k.his||[];k.his.unshift({lan:k.lan+1,kq:o.t,gio:'hôm nay',kenh:k.goi?'Gọi':'Nhắn tin',tl:o.n==='tl',ct:ct,cu:cu,luc:Date.now()});
    k.hen=o.hen?F.hen:null;k.bs=o.bs?(F.note||'').trim():null;
@@ -451,4 +452,4 @@ $('#t1').onclick=function(){tab(1)};$('#t2').onclick=function(){tab(2)};
 drawL();chk();
 /* Chế độ nhúng trong khung màn Trung tâm tiêm chủng: ẩn đầu trang và hàng tab riêng */
 if(/[?&]embed=1/.test(location.search)){document.body.classList.add('emb');var di=function(){var n=location.hash==='#cham'?2:1;if($('#p'+n).hidden)tab(n)};addEventListener('hashchange',di);di()}
-</script></body></html>
+</script><script src="kc-that.js?v=1212a"></script></body></html>
