@@ -134,8 +134,8 @@ function opCD(chon){return dsCD().map(function(c){return '<option value="'+esc(c
 function tenCD(){var s=$('#cdtep');return s&&s.value?s.options[s.selectedIndex].textContent:''}
 function boXemTruoc(){THU=null;if($('#kqthu'))$('#kqthu').innerHTML=''}
 function veCD(chon){$('#cdbox').innerHTML='<label class="f">Chủ đề của đợt này<select id="cdtep"><option value="">Không gắn chủ đề</option>'+opCD(chon)+'</select></label>'+
-  (ME.vai_tro==='ASM'?'<details style="margin:-6px 0 12px"><summary style="min-height:40px;cursor:pointer;font-weight:700;color:#0F6E6E;padding-top:8px">＋ Thêm chủ đề mới</summary><label class="f">Tên chủ đề<input id="cdten" maxlength="60" autocomplete="off" placeholder="Ví dụ: Cúm mùa đông xuân"></label><button class="btn o sm" id="cdluu" type="button">Lưu chủ đề</button></details>':'');
- $('#cdtep').onchange=boXemTruoc;var l=$('#cdluu');
+  (ME.vai_tro==='ASM'?'<button type="button" id="cdsua" style="display:block;border:0;background:none;padding:0;min-height:40px;margin-top:-6px;font-weight:700;color:#0F6E6E">✎ Sửa / xoá chủ đề</button><details style="margin:0 0 12px"><summary style="min-height:40px;cursor:pointer;font-weight:700;color:#0F6E6E;padding-top:8px">＋ Thêm chủ đề mới</summary><label class="f">Tên chủ đề<input id="cdten" maxlength="60" autocomplete="off" placeholder="Ví dụ: Cúm mùa đông xuân"></label><button class="btn o sm" id="cdluu" type="button">Lưu chủ đề</button></details>':'');
+ $('#cdtep').onchange=boXemTruoc;var l=$('#cdluu'),su=$('#cdsua');if(su)su.onclick=bangChuDe;
  if(l)l.onclick=function(){var ten=$('#cdten').value.trim();if(!ten){toast('Nhập tên chủ đề.');return}l.disabled=true;
   goi('u_asm_topic_save',{p_ma_dm:null,p_ten:ten,p_dang_dung:true,p_req:rid()}).then(function(r){P.D.dm[r.ma_dm]={ma_dm:r.ma_dm,loai:'CHU_DE',ma:r.ma_dm,ten:ten,thu_tu:999,dang_dung:true};veCD(r.ma_dm);boXemTruoc();toast('Đã thêm chủ đề.')},function(e){l.disabled=false;loi(e)})}}
 function veGhep(){THU=null;var h=SH.map(function(S,si){var du=duDung(S);
@@ -148,13 +148,59 @@ function veGhep(){THU=null;var h=SH.map(function(S,si){var du=duDung(S);
  $('#xemtr').onclick=xemTruoc}
 function shops(){var o={};DSNV.forEach(function(a){if(a.id_shop)o[a.id_shop]=(P.shopName&&P.shopName(a.id_shop))||a.id_shop});return Object.keys(o).map(function(x){return [x,o[x]]}).sort(function(a,b){return a[1].localeCompare(b[1],'vi')})}
 function oShop(id){var tt=shops().filter(function(s){return /^VX\b|trung tâm/i.test(s[1])})[0];return '<label class="f">Ngoài shop nguồn, cho thêm nơi này được nhận<select id="'+id+'"><option value="">Không thêm</option>'+shops().map(function(s){return '<option value="'+esc(s[0])+'"'+(tt&&tt[0]===s[0]?' selected':'')+'>'+esc(s[1])+'</option>'}).join('')+'</select></label>'}
-function oNguoi(cls){return '<div style="max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:4px 10px;margin-bottom:10px">'+DSNV.map(function(a){return '<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" class="'+cls+'" value="'+esc(a.ma_tk)+'" style="width:20px;height:20px;min-height:0;flex:none"><span>'+esc(a.ho_ten)+(a.id_shop&&P.shopName?' <span class="hint">· '+esc(P.shopName(a.id_shop))+'</span>':'')+'</span></label>'}).join('')+'</div>'}
-function chonNguoi(cls){return [].slice.call(document.querySelectorAll('.'+cls+':checked')).map(function(e){return e.value})}
+/* ---------- chọn người chăm: xếp theo shop, chọn cả shop (giống màn Phân công của Data mới) ---------- */
+var CHON={ccn:{},cdn:{}};
+function boDau(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase()}
+function theoShop(){var g={};DSNV.forEach(function(a){var s=a.id_shop||'';(g[s]=g[s]||[]).push(a)});return Object.keys(g).map(function(s){return {id:s,ten:s?((P.shopName&&P.shopName(s))||s):'Chưa gắn shop',nv:g[s]}}).sort(function(a,b){return String(a.ten).localeCompare(b.ten,'vi')})}
+function chonNguoi(cls){return DSNV.filter(function(a){return CHON[cls][a.ma_tk]}).map(function(a){return a.ma_tk})}
+function tomTat(cls){var n=chonNguoi(cls).length;return '<button type="button" class="btn o" data-ng="'+cls+'">'+(n?'Đã chọn '+n+' người · bấm để sửa':'Chọn người chăm')+'</button>'+
+  theoShop().map(function(s){var c=s.nv.filter(function(a){return CHON[cls][a.ma_tk]});return c.length?'<div style="font-size:13px;margin-top:6px"><b>'+esc(s.ten)+':</b> '+c.map(function(a){return esc(a.ho_ten)}).join(', ')+'</div>':''}).join('')}
+function oNguoi(cls){return '<div id="ng_'+cls+'" style="margin-bottom:10px">'+tomTat(cls)+'</div>'}
+function moBang(tren,duoi){var d=document.createElement('div');d.setAttribute('role','dialog');d.style.cssText='position:fixed;inset:0;z-index:50;background:rgba(8,20,30,.5);display:flex;align-items:flex-end;justify-content:center';
+  d.innerHTML='<div style="background:#fff;width:100%;max-width:640px;max-height:92%;border-radius:22px 22px 0 0;display:flex;flex-direction:column"><div style="padding:14px 16px 10px;border-bottom:1px solid var(--line)">'+tren+'</div><div data-giua style="overflow:auto;flex:1;min-height:0;padding:0 16px 10px"></div>'+(duoi?'<div style="border-top:1px solid var(--line);padding:10px 16px calc(12px + env(safe-area-inset-bottom))">'+duoi+'</div>':'')+'</div>';
+  document.body.appendChild(d);var t=$('#ts');if(t)t.style.zIndex=60;return d}
+function dauBang(ten){return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:18px">'+ten+'</b><button type="button" class="btn o sm" data-dong>Đóng</button></div>'}
+function bangNguoi(cls){
+  var sel=CHON[cls],truoc=chonNguoi(cls).join(),so=cls==='cdn'?locRa().length:0,q='';
+  var d=moBang(dauBang('Chọn người chăm')+'<input type="search" data-tim autocomplete="off" placeholder="Tìm tên hoặc shop" aria-label="Tìm tên hoặc shop" style="margin-top:10px">',
+   '<div data-tong style="font-weight:800;margin-bottom:8px"></div><div style="display:flex;gap:8px"><button type="button" class="btn o" data-bo style="flex:1">Bỏ chọn hết</button><button type="button" class="btn" data-dong style="flex:1.4">Xong</button></div>');
+  var giua=d.querySelector('[data-giua]');
+  function ve(){var cuon=giua.scrollTop;
+   giua.innerHTML=theoShop().map(function(s){var nv=!q||boDau(s.ten).indexOf(q)>=0?s.nv:s.nv.filter(function(a){return boDau(a.ho_ten).indexOf(q)>=0});if(!nv.length)return '';
+     var da=s.nv.filter(function(a){return sel[a.ma_tk]}).length;
+     return '<div style="border-bottom:1px solid var(--line);padding:8px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:14px">'+esc(s.ten)+'</b><button type="button" data-shop="'+esc(s.id)+'" style="border:0;background:none;padding:0;min-height:44px;flex:none;font-weight:700;color:var(--td)">'+(da===s.nv.length?'bỏ cả shop':'chọn cả shop')+' ('+da+'/'+s.nv.length+')</button></div>'+
+      nv.map(function(a){return '<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-w="'+esc(a.ma_tk)+'"'+(sel[a.ma_tk]?' checked':'')+' style="width:20px;height:20px;min-height:0;flex:none"><span>'+esc(a.ho_ten)+' <span class="hint">· '+(a.vai_tro==='QUAN_LY'?'Quản lý':'Nhân viên')+'</span></span></label>'}).join('')+'</div>'}).join('')||'<div class="hint" style="padding:16px 0">Không tìm thấy ai.</div>';
+   giua.scrollTop=cuon;
+   var n=chonNguoi(cls).length;d.querySelector('[data-tong]').textContent=n?'Đã chọn '+n+' người'+(cls==='ccn'?' · ai đang ít khách nhận trước':so?' · mỗi người khoảng '+Math.ceil(so/n)+' khách':''):'Chưa chọn ai'}
+  function dong(){d.remove();var o=$('#ng_'+cls);if(o)o.innerHTML=tomTat(cls);if(cls==='ccn'&&chonNguoi(cls).join()!==truoc)boXemTruoc()}
+  d.addEventListener('click',function(e){var b=e.target.closest('[data-dong],[data-bo],[data-shop]');if(e.target===d||(b&&b.hasAttribute('data-dong')))return dong();if(!b)return;
+   if(b.hasAttribute('data-bo'))Object.keys(sel).forEach(function(k){delete sel[k]});
+   else{var s=theoShop().filter(function(x){return x.id===b.getAttribute('data-shop')})[0],het=s.nv.every(function(a){return sel[a.ma_tk]});s.nv.forEach(function(a){if(het)delete sel[a.ma_tk];else sel[a.ma_tk]=1})}
+   ve()});
+  giua.addEventListener('change',function(e){var k=e.target.getAttribute('data-w');if(!k)return;if(e.target.checked)sel[k]=1;else delete sel[k];ve()});
+  d.querySelector('[data-tim]').oninput=function(){q=boDau(this.value.trim());giua.scrollTop=0;ve()};
+  ve()}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ng]');if(b)bangNguoi(b.getAttribute('data-ng'))});
+/* ---------- sửa, xoá chủ đề (ASM). Xoá = ngừng dùng: khách và lượt đã gắn vẫn giữ tên ---------- */
+function bangChuDe(){
+  var d=moBang(dauBang('Sửa / xoá chủ đề')+'<div class="hint" style="margin-top:4px">Chủ đề dùng chung với Data mới, nên sửa hay xoá ở đây thì bên đó cũng đổi.</div>','');
+  var giua=d.querySelector('[data-giua]');
+  function dem(ma){return TAT.filter(function(x){return x.chu_de===ma}).length+' khách cũ · '+((P.D&&P.D.turns)||[]).filter(function(t){return t.ma_chu_de===ma}).length+' lượt Data mới'}
+  function ve(){var m=(P.D&&P.D.dm)||{},tat=Object.keys(m).map(function(x){return m[x]}).filter(function(c){return c.loai==='CHU_DE'}).sort(function(a,b){return (a.thu_tu||0)-(b.thu_tu||0)});
+   var con=tat.filter(function(c){return c.dang_dung!==false}),da=tat.filter(function(c){return c.dang_dung===false}),cu=giua.querySelector('details'),mo=cu&&cu.open;
+   giua.innerHTML=(con.map(function(c){return '<div style="border-bottom:1px solid var(--line);padding:10px 0"><input data-ten="'+esc(c.ma_dm)+'" value="'+esc(c.ten)+'" maxlength="60" aria-label="Tên chủ đề"><div style="display:flex;gap:8px;align-items:center;margin-top:6px"><span class="hint" style="flex:1">'+dem(c.ma_dm)+'</span><button type="button" class="btn o sm" data-luu="'+esc(c.ma_dm)+'">Lưu tên</button><button type="button" class="btn o sm" data-xoa="'+esc(c.ma_dm)+'" style="color:var(--bad);border-color:var(--bad)">Xoá</button></div></div>'}).join('')||'<div class="hint" style="padding:16px 0">Chưa có chủ đề nào.</div>')+
+    (da.length?'<details'+(mo?' open':'')+'><summary style="min-height:44px;cursor:pointer;font-weight:700;padding-top:10px">Đã xoá ('+da.length+')</summary>'+da.map(function(c){return '<div style="display:flex;gap:8px;align-items:center;padding:6px 0"><span style="flex:1">'+esc(c.ten)+'</span><button type="button" class="btn o sm" data-lai="'+esc(c.ma_dm)+'">Dùng lại</button></div>'}).join('')+'</details>':'')}
+  function luu(ma,ten,dung,nut,bao){nut.disabled=true;goi('u_asm_topic_save',{p_ma_dm:ma,p_ten:ten,p_dang_dung:dung,p_req:rid()}).then(function(){P.D.dm[ma].ten=ten;P.D.dm[ma].dang_dung=dung;var cu=$('#cdtep')?$('#cdtep').value:'';veCD(cu);if(cu===ma)boXemTruoc();toast(bao);ve();taiDs().then(ve)},function(e){nut.disabled=false;loi(e)})}
+  d.addEventListener('click',function(e){var b=e.target.closest('[data-dong],[data-luu],[data-xoa],[data-lai]'),ma;if(e.target===d||(b&&b.hasAttribute('data-dong'))){d.remove();return}if(!b)return;
+   if((ma=b.getAttribute('data-luu'))){var ten=giua.querySelector('[data-ten="'+ma+'"]').value.trim();if(!ten){toast('Nhập tên chủ đề.');return}luu(ma,ten,true,b,'Đã lưu tên chủ đề.')}
+   else if((ma=b.getAttribute('data-xoa'))){if(confirm('Xoá chủ đề "'+P.D.dm[ma].ten+'"?\nKhông còn trong danh sách chọn, cả bên Data mới. Khách và lượt đã gắn vẫn giữ tên này.'))luu(ma,P.D.dm[ma].ten,false,b,'Đã xoá chủ đề.')}
+   else{ma=b.getAttribute('data-lai');luu(ma,P.D.dm[ma].ten,true,b,'Đã dùng lại chủ đề.')}});
+  ve();taiDs().then(ve)}
 if(ME.vai_tro!=='NHAN_VIEN'){
  var R=function(v,t,h){return '<label style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;min-height:44px"><input type="radio" name="cc" value="'+v+'"'+(v==='NGUOI'?' checked':'')+' style="width:20px;height:20px;min-height:0;flex:none;margin-top:2px"><span><b>'+t+'</b><br><span class="hint">'+h+'</span></span></label>'};
  $('#cach').innerHTML='<div style="font-weight:800;margin:4px 0">Cách chia</div>'+R('NGUOI','Của ai người đó chăm','Giao cho người đã nhận cọc hoặc đang giữ khách.')+
   '<label id="klb" style="display:flex;gap:10px;align-items:center;min-height:40px;margin-left:30px;font-size:14px"><input type="checkbox" id="kchung" style="width:18px;height:18px;min-height:0;flex:none">Không khớp được ai thì để chung (bỏ tick: chia đều trong shop)</label>'+
-  R('CHIDINH','Tôi chỉ định người','Chia đều cả file cho những người anh/chị tick.')+R('CHUNG','Để chung, ai nhận người đó chăm','Nhân viên shop nguồn thấy và bấm Nhận.')+
+  R('CHIDINH','Tôi chỉ định người','Chia đều cả file cho những người anh/chị chọn.')+R('CHUNG','Để chung, ai nhận người đó chăm','Nhân viên shop nguồn thấy và bấm Nhận.')+
   '<div id="ccthem" hidden>'+oShop('shopthem')+'</div><div id="ccnguoi" hidden>'+oNguoi('ccn')+'</div>';
  $('#cach').onchange=function(){var v=cach();$('#klb').hidden=!/^NGUOI/.test(v);$('#ccnguoi').hidden=v!=='CHIDINH';$('#ccthem').hidden=!(v==='CHUNG'||v==='NGUOI_CHUNG');THU=null;if($('#kqthu'))$('#kqthu').innerHTML=''}}
 function cach(){var r=document.querySelector('input[name=cc]:checked');if(!r)return 'NGUOI';return r.value==='NGUOI'&&$('#kchung').checked?'NGUOI_CHUNG':r.value}
@@ -164,7 +210,7 @@ function bang(r,n){return '<div class="card" style="margin:10px 0 0;padding:10px
  (r.loi.length?'<div class="hint" style="margin-top:4px">'+Object.entries(r.loi.reduce(function(o,l){o[l.ly_do]=(o[l.ly_do]||0)+1;return o},{})).map(function(x){return esc(x[0])+': '+x[1]+' dòng'}).join('<br>')+'</div>':'')+
  (r.chia.length?'<div class="tw" style="margin-top:8px;max-height:300px;overflow:auto"><table><thead><tr><th>Shop</th><th>Người nhận</th><th>Số khách</th></tr></thead><tbody>'+r.chia.map(function(c){return '<tr><td>'+esc(c.shop||'—')+'</td><td>'+esc(c.nguoi)+'</td><td>'+c.so+'</td></tr>'}).join('')+'</tbody></table></div>':'')+'</div>'}
 function xemTruoc(){var rows=dongGui();if(!rows.length){toast('Chưa chọn sheet nào đủ cột.');return}var b=$('#xemtr');b.disabled=true;b.textContent='Đang tính…';
- if(cach()==='CHIDINH'&&!chonNguoi('ccn').length){b.disabled=false;b.textContent='Xem trước khi lưu';toast('Tick ít nhất một người để chỉ định.');return}
+ if(cach()==='CHIDINH'&&!chonNguoi('ccn').length){b.disabled=false;b.textContent='Xem trước khi lưu';toast('Chọn ít nhất một người để chỉ định.');return}
  goi('u_kc_nhap_tep',thamSo(rows,true,rid())).then(function(r){b.disabled=false;b.textContent='Xem trước khi lưu';THU={ts:thamSo(rows,false,rid())};
   $('#kqthu').innerHTML=bang(r,rows.length)+(r.tao+r.cap_nhat?'<button class="btn or" id="luutep" style="margin-top:10px">Lưu và chia</button>':'');var l=$('#luutep');
   if(l)l.onclick=function(){l.disabled=true;l.textContent='Đang lưu…';goi('u_kc_nhap_tep',THU.ts).then(function(r){$('#kqthu').innerHTML=bang(r,rows.length);toast('Đã lưu '+r.tao+' khách.');taiDs()},function(e){l.disabled=false;l.textContent='Lưu và chia';loi(e)})}},
@@ -266,7 +312,7 @@ if(ME.vai_tro!=='NHAN_VIEN'){
   box.innerHTML='<p style="margin:0 0 10px"><b>Lọc khách rồi chỉ định người chăm.</b> Kênh nguồn và shop nguồn được giữ nguyên.</p>'+sel('cd','Chủ đề')+sel('kenh','Kênh')+sel('goc','Shop nguồn')+sel('nhom','Nhóm việc')+sel('ai','Đang do')+
    '<div style="font-weight:800;margin:6px 0 10px">'+n+' khách đang mở khớp bộ lọc</div>'+
    (ME.vai_tro==='ASM'?'<button class="btn o" id="cdtai"'+(tat.length?'':' disabled')+'>⬇ Tải Excel ('+tat.length+' khách, cả đã đóng)</button><p class="hint" style="margin:6px 0 14px">File có tên và số điện thoại khách, giữ cẩn thận.</p>':'')+
-   '<div style="font-weight:800;margin:0 0 6px">Chỉ định người chăm</div>'+oNguoi('cdn')+'<button class="btn" id="cdgiao"'+(n?'':' disabled')+'>Chỉ định cho người đã tick (chia đều)</button>'+
+   '<div style="font-weight:800;margin:0 0 6px">Chỉ định người chăm</div>'+oNguoi('cdn')+'<button class="btn" id="cdgiao"'+(n?'':' disabled')+'>Chỉ định cho người đã chọn (chia đều)</button>'+
    '<div style="margin-top:14px">'+oShop('cdshop')+'<button class="btn o" id="cdchung"'+(n?'':' disabled')+'>Chuyển về để chung</button></div>'+
    GACH+'<label class="f">Đổi chủ đề cho '+n+' khách đang mở<select id="cddoi"><option value="?">Chọn chủ đề</option>'+opCD('')+'<option value="">Bỏ chủ đề</option></select></label><button class="btn o" id="cdgan"'+(n?'':' disabled')+'>Gắn chủ đề</button></div>';
   var tai=$('#cdtai');if(tai)tai.onclick=function(){taiExcel(TAT.filter(khop),'Khách cũ - '+(LOC.cd||'tất cả chủ đề')+' - '+HOMNAY.split('-').reverse().join('-'),this)};
@@ -275,10 +321,10 @@ if(ME.vai_tro!=='NHAN_VIEN'){
    goi('u_kc_chu_de',{p_ma_kcs:ds.map(function(x){return x.ma_kc}),p_chu_de:v,p_req:rid()}).then(function(r){xong('Đã đổi chủ đề '+r.so+' khách'+(r.bo_qua?', bỏ qua '+r.bo_qua+' khách đã có ở chủ đề đó':'')+'.')},function(e){b.disabled=false;loi(e)})};
   box.querySelectorAll('[data-loc]').forEach(function(e){e.onchange=function(){LOC[e.dataset.loc]=e.value;veChia()}});
   var xong=function(t){LOC=trongLoc();toast(t);taiDs()};
-  $('#cdgiao').onclick=function(){var ai=chonNguoi('cdn');if(!ai.length){toast('Tick ít nhất một người.');return}var ds=locRa(),b=this;
+  $('#cdgiao').onclick=function(){var ai=chonNguoi('cdn');if(!ai.length){toast('Chọn ít nhất một người.');return}var ds=locRa(),b=this;
    if(!confirm('Chỉ định '+ds.length+' khách cho '+ai.length+' người?'))return;b.disabled=true;
    var phan=ai.map(function(){return []}),ma={},i=0;ds.forEach(function(x){var khoa=x.ma_lcv||x.ma_kc;if(ma[khoa]===undefined)ma[khoa]=i++%ai.length;phan[ma[khoa]].push(x.ma_kc)});
-   ai.reduce(function(p,tk,j){return phan[j].length?p.then(function(){return goi('u_kc_giao',{p_ma_kcs:phan[j],p_ma_tk:tk,p_req:rid()})}):p},Promise.resolve()).then(function(){xong('Đã chỉ định '+ds.length+' khách.')},function(e){b.disabled=false;loi(e);taiDs()})};
+   ai.reduce(function(p,tk,j){return phan[j].length?p.then(function(){return goi('u_kc_giao',{p_ma_kcs:phan[j],p_ma_tk:tk,p_req:rid()})}):p},Promise.resolve()).then(function(){CHON.cdn={};xong('Đã chỉ định '+ds.length+' khách.')},function(e){b.disabled=false;loi(e);taiDs()})};
   $('#cdchung').onclick=function(){var ds=locRa(),b=this;if(!confirm('Chuyển '+ds.length+' khách về để chung?'))return;b.disabled=true;
    goi('u_kc_chung',{p_ma_kcs:ds.map(function(x){return x.ma_kc}),p_shop_them:$('#cdshop').value||null,p_req:rid()}).then(function(r){xong('Đã chuyển '+r.so+' khách về để chung.')},function(e){b.disabled=false;loi(e)})}}}
 })();
