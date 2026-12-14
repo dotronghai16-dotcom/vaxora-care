@@ -277,7 +277,8 @@ var ASM = (function () {
   var ST = { shop: '', band: '', f: '', q: '', pg: 1, sel: {}, selAll: false, imp: null, bcShop: '', bcSt: '', bcCd: '', pcTab: 'chia', hOpen: {}, hPg: 1 };
   function PAGEN() { return PGR.size() }
   function today0() { var d = new Date(); d.setHours(0, 0, 0, 0); return d }
-  function overdueDays(t) { if (!t.han_lien_he || !open_(t)) return 0; var h = new Date(t.han_lien_he + 'T00:00:00'), n = Math.floor((today0() - h) / 86400000); return n > 0 ? n : 0 }
+  /* Quá hạn gọi của Data TCQG: quy tắc chung treData trong index.html (đã hẹn thì quá ngày hẹn, chưa hẹn thì mốc D+1, D+3, D+7 từ ngày giao) */
+  function overdueDays(t) { return treData(t) }
   function ageMonths(c) { var b = c && c.ngay_sinh ? new Date(c.ngay_sinh + 'T00:00:00') : null; if (!b) return null; var n = new Date(); return (n.getFullYear() - b.getFullYear()) * 12 + n.getMonth() - b.getMonth() - (n.getDate() < b.getDate() ? 1 : 0) }
   function ageTxt(c) { var m = ageMonths(c); if (m === null) return ''; return m < 24 ? Math.max(0, m) + ' tháng' : Math.floor(m / 12) + ' tuổi' }
   var BANDS = [['', 'Mọi độ tuổi'], ['0', 'Dưới 2 tháng'], ['1', '2 – 6 tháng'], ['2', '6 – 12 tháng'], ['3', '1 – 2 tuổi'], ['4', '2 – 5 tuổi'], ['5', 'Trên 5 tuổi']];
@@ -483,7 +484,7 @@ var ASM = (function () {
       '<div class="kp2"><button data-go="a_kho"><b>' + tot + '</b> trong kho</button><button data-go="a_kho"><b>' + kho + '</b> chưa giao</button><button data-go="a_pc"><b>' + all.chia + '</b> chờ chia</button></div></section>';
     /* Tầng 2: điều hành */
     var sv = '', tl = [];
-    if (all.qh) tl.push('<button class="sv sv1' + dtOn('qh', 'al') + '" data-dt="qh" data-src="al" title="Data TCQG: quá ngày cần liên hệ. Cọc: trễ mốc chăm hoặc quá hẹn. Khách cũ: quá ngày hẹn."><span class="sl">Khẩn</span><span class="sn">' + all.qh + '</span><span class="sb">quá hạn gọi</span></button>');
+    if (all.qh) tl.push('<button class="sv sv1' + dtOn('qh', 'al') + '" data-dt="qh" data-src="al" title="Data TCQG (tính từ ngày giao) và Cọc (từ ngày phiếu): đã hẹn thì quá ngày hẹn, chưa hẹn thì trễ mốc D+1, D+3, D+7. Khách cũ: quá ngày hẹn."><span class="sl">Khẩn</span><span class="sn">' + all.qh + '</span><span class="sb">quá hạn gọi</span></button>');
     if (all.chia) tl.push('<button class="sv sv2' + dtOn('chia', 'al') + '" data-dt="chia" data-src="al" title="Quản lý chia khi bạn bật quyền cho lần giao đó"><span class="sl">Cần làm</span><span class="sn">' + all.chia + '</span><span class="sb">lượt chờ chia</span></button>');
     if (kho) tl.push('<button class="sv sv3' + dtOn('kho', 'al') + '" data-dt="kho" data-src="al" title="Khách đang nằm trong kho"><span class="sl">Nên làm</span><span class="sn">' + kho + '</span><span class="sb">chưa giao</span></button>');
     if (tl.length) sv = '<div class="svg3" style="--n:' + tl.length + '">' + tl.join('') + '</div>' + dtPanel('al');
