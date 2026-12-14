@@ -32,7 +32,8 @@ function khach(x){var id=SO[x.ma_kc]||(SO[x.ma_kc]=nid++),o=cu[x.ma_kc]||{};
 function tim(ma){return K.filter(function(k){return k.ma===ma})[0]}
 var daTai=false,loiTai='';
 function taiDs(){return goi('u_kc_ds',{p_gom_xong:true}).then(function(a){K.forEach(function(k){cu[k.ma]=k});TAT=a||[];K=TAT.filter(function(x){return x.cua_toi||x.nhan_duoc}).map(khach);if(window.veChia)veChia();daTai=true;loiTai='';
- if(cur!==null&&!K.some(function(k){return k.id===cur}))cur=null;drawL();chk();var k=K.filter(function(k){return k.id===cur})[0];if(k)return nap(k)},function(e){window.KCLIVE.loi=true;loiTai=(e&&e.message)||'Không tải được danh sách.';drawL();loi(e)})}
+ if(cur!==null&&!K.some(function(k){return k.id===cur}))cur=null;drawL();chk();hetCho();var k=K.filter(function(k){return k.id===cur})[0];if(k)return nap(k)},function(e){window.KCLIVE.loi=true;loiTai=(e&&e.message)||'Không tải được danh sách.';drawL();hetCho();loi(e)})}
+function hetCho(){document.documentElement.classList.remove('cho')}
 function gio(t){var v=VN(t);return (v.slice(0,10)===HOMNAY?'hôm nay':v.slice(8,10)+'/'+v.slice(5,7))+' '+v.slice(11,16)}
 function nap(k){return goi('u_kc_chi_tiet',{p_ma_kc:k.ma}).then(function(d){k=tim(k.ma);if(!k)return;
  var ghi=(d.ghi||[]).filter(function(g){return !g.huy_luc}),moc=ghi.length?new Date(ghi[0].thoi_gian).getTime():0,lh=d.lien_he||[],moi=lh.filter(function(l){return new Date(l.luc).getTime()>moc});
@@ -250,7 +251,7 @@ var cards1=cards;cards=function(k,t,step){return cards1(k,t,step).map(function(c
 var fullView0=fullView;fullView=function(text,title){fullView0(text,title);var all=document.querySelectorAll('.mm .cp');var b=all[all.length-1];if(b)b.onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(text).catch(function(){});toast('Đã chép tin.')}};
 var qt=document.querySelectorAll('.cs-rule p')[1];if(qt)qt.textContent='Mẫu tin lấy theo nhóm vaccine từ kho Nhắc mũi, Khách cũ và CSKH sau tiêm. Đọc lại tin trước khi gửi.';
 $('#fn').placeholder='Ví dụ: Bé Nguyễn Gia An';$('#fph').placeholder='Ví dụ: Chị Hạnh';$('#flcv').placeholder='Mã khách Long Châu';
-K=[];cur=null;drawL();chk();
+K=[];cur=null;$('#dt').innerHTML='<div class="cs-empty">Chọn một khách ở danh sách.</div>';drawL();chk();
 var HIEN=!!(window.frameElement&&window.frameElement.hasAttribute('data-kcf'));
 window.KCLIVE.ready=taiDs();
 if(HIEN&&P.KCMA){var moMa=P.KCMA;P.KCMA='';window.KCLIVE.ready.then(function(){var k=K.filter(function(k){return k.ma===moMa})[0];if(k){flt='all';drawL();openK(k.id)}})}   /* mở đúng khách từ bảng Tiến độ xử lý */
