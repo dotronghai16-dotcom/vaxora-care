@@ -253,7 +253,7 @@ var qt=document.querySelectorAll('.cs-rule p')[1];if(qt)qt.textContent='Mẫu ti
 $('#fn').placeholder='Ví dụ: Bé Nguyễn Gia An';$('#fph').placeholder='Ví dụ: Chị Hạnh';$('#flcv').placeholder='Mã khách Long Châu';
 K=[];cur=null;$('#dt').innerHTML='<div class="cs-empty">Chọn một khách ở danh sách.</div>';drawL();chk();
 var HIEN=!!(window.frameElement&&window.frameElement.hasAttribute('data-kcf'));
-window.KCLIVE.ready=taiDs();
+window.KCLIVE.tat=function(){return TAT};/* 16/12: Quản lý khách cũ dùng lại số đã tải */window.KCLIVE.ready=taiDs();
 /* 15/12: khung được giữ sẵn khi chuyển menu; quay lại sau 30 giây thì đọc lại danh sách (đang mở hộp ghi, đang gõ, hoặc đang xem một khách trên điện thoại thì để nguyên) */
 var lucTai=Date.now();window.KCLIVE.moi=function(){var a=document.activeElement;if(dangGhi||document.querySelector('.mm')||(innerWidth<960&&cur!==null)||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))||Date.now()-lucTai<30000)return;lucTai=Date.now();window.KCLIVE.ready=taiDs()};
 if(HIEN&&P.KCMA){var moMa=P.KCMA;P.KCMA='';window.KCLIVE.ready.then(function(){var k=K.filter(function(k){return k.ma===moMa})[0];if(k){flt='all';drawL();openK(k.id)}})}   /* mở đúng khách từ bảng Tiến độ xử lý */
@@ -276,6 +276,8 @@ var drawDC=drawD;drawD=function(){drawDC();var k=K.filter(function(k){return k.i
 var CDL='';
 $('#fl').insertAdjacentHTML('beforebegin','<label class="f" id="cdloc" hidden style="margin-bottom:8px">Chủ đề<select id="cdls"></select></label>');
 var listCD=list;list=function(){var a=listCD();return CDL?a.filter(function(x){return CDL==='-'?!x.k.cd:x.k.cd===CDL}):a};
+/* 16/12 (anh Hải: Khách cũ đơ): tra khách theo mã một lần cho mỗi lần vẽ, thay vì dò cả danh sách cho từng dòng */
+function theoId(){var M={};K.forEach(function(k){M[k.id]=k});return M}
 var drawLCD=drawL;drawL=function(){
  var dem={},trong=0;K.forEach(function(k){if(k.cd){dem[k.cd]=dem[k.cd]||[k.tcd||k.cd,0];dem[k.cd][1]++}else trong++});
  var ma=Object.keys(dem).sort(function(a,b){return dem[a][0].localeCompare(dem[b][0],'vi')});
@@ -285,7 +287,7 @@ var drawLCD=drawL;drawL=function(){
  $('#cdls').value=CDL;
  drawLCD();
  $('#cnt').textContent=listCD().filter(function(x){return pick(x,'can')}).length;
- [].forEach.call(document.querySelectorAll('#ls [data-i]'),function(e){var k=K.filter(function(k){return k.id===+e.dataset.i})[0],r=e.querySelector('.r3');if(k&&k.tcd&&r)r.insertAdjacentHTML('afterbegin','<span class="tg t-teal">🏷 '+esc(k.tcd)+'</span>')})};
+ var M=theoId();[].forEach.call(document.querySelectorAll('#ls [data-i]'),function(e){var k=M[e.dataset.i],r=e.querySelector('.r3');if(k&&k.tcd&&r)r.insertAdjacentHTML('afterbegin','<span class="tg t-teal">🏷 '+esc(k.tcd)+'</span>')})};
 $('#cdls').onchange=function(){CDL=this.value;cur=null;drawL()};
 var drawDCD=drawD;drawD=function(){drawDCD();var k=K.filter(function(k){return k.id===cur})[0],h=$('#dt .hd2');if(k&&k.tcd&&h)h.insertAdjacentHTML('afterend','<div style="margin:2px 0 6px"><span class="tg t-teal">🏷 Chủ đề: '+esc(k.tcd)+'</span></div>')};
 
@@ -305,10 +307,12 @@ function trangThai(k){var h=k.his&&k.his[0]&&k.his[0].lan===k.lan?k.his[0]:null;
 function mau(k){return k.xong||k.ngayGhi===HOMNAY?'#146767':'var(--mut)'}
 /* Kết quả lần gần nhất nằm trong chi tiết từng khách: lấy dần cho các thẻ đang hiện (tối đa 10, chỉ đọc) */
 var dangLay=false;
-function lay(a){if(dangLay||!a.length)return;dangLay=true;var i=0;(function buoc(){var k=a[i++];if(!k){dangLay=false;drawL();return}k._lay=1;nap(k).then(buoc,function(){dangLay=false})})()}
-var drawLT=drawL;drawL=function(){drawLT();var thieu=[];
- [].forEach.call(document.querySelectorAll('#ls [data-i]'),function(e){var k=K.filter(function(k){return k.id===+e.dataset.i})[0];if(!k||k.cho)return;var s=trangThai(k);if(!s)return;
-  e.insertAdjacentHTML('beforeend','<div style="margin-top:6px;font-size:13px;font-weight:700;color:'+mau(k)+'">'+esc(s)+'</div>');
+function lay(a){if(dangLay||!a.length)return;dangLay=true;var i=0;(function buoc(){var k=a[i++];if(!k){dangLay=false;veDong(a);return}k._lay=1;nap(k).then(buoc,function(){dangLay=false})})()}
+/* 16/12: lấy xong 10 khách thì chỉ sửa đúng 10 thẻ đó; trước đây vẽ lại cả danh sách rồi lại lấy 10 khách tiếp, lặp tới hết danh sách nên máy đơ liên tục */
+function veDong(a){a.forEach(function(x){var k=tim(x.ma),e=k&&document.querySelector('#ls [data-i="'+k.id+'"]');if(!e||k.cho)return;var o=e.querySelector('[data-tt]'),s=trangThai(k);if(o)o.remove();if(s)e.insertAdjacentHTML('beforeend','<div data-tt style="margin-top:6px;font-size:13px;font-weight:700;color:'+mau(k)+'">'+esc(s)+'</div>')})}
+var drawLT=drawL;drawL=function(){drawLT();var thieu=[],M=theoId();
+ [].forEach.call(document.querySelectorAll('#ls [data-i]'),function(e){var k=M[e.dataset.i];if(!k||k.cho)return;var s=trangThai(k);if(!s)return;
+  e.insertAdjacentHTML('beforeend','<div data-tt style="margin-top:6px;font-size:13px;font-weight:700;color:'+mau(k)+'">'+esc(s)+'</div>');
   if(!k.xong&&!(k.his&&k.his[0]&&k.his[0].lan===k.lan)&&!k._lay)thieu.push(k)});
  if(HIEN)lay(thieu.slice(0,10))};
 var drawDT=drawD;drawD=function(){drawDT();var k=K.filter(function(k){return k.id===cur})[0],h=$('#dt .hd2');if(!k||k.cho||!h)return;var s=trangThai(k);
