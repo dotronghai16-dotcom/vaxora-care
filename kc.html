@@ -3,7 +3,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <title>Demo Khai thác KH cũ · nhập khách và chăm sóc (dữ liệu giả)</title>
+<script>/* Nhúng trong app đã đăng nhập thật: che trang mẫu (khách giả) tới khi kc-that.js nối dữ liệu thật */
+(function(){try{var P=window.parent!==window&&window.parent;if(P&&!P.__DEMO_MOCK&&P.ME&&typeof P.rpc==='function')document.documentElement.classList.add('cho')}catch(e){}})()</script>
 <style>
+html.cho body>*{visibility:hidden}
+html.cho,html.cho body{background:transparent}
+html.cho body::before{content:'Đang tải khách cũ…';display:block;padding:28px 16px;text-align:center;color:var(--mut)}
+html.cho.loi body::before{content:'Chưa tải được danh sách khách cũ. Tải lại trang để thử lại.'}
 :root{--t:#04959B;--td:#067A84;--navy:#022383;--ink:#0B2A3E;--mut:#455768;--tint:#E3F5F6;--or:#EF7422;--bg:#F3F5F7;--line:#E0E5EB;--bad:#B3261E;--ok:#1B7F4F;--okb:#E3F4EA;--warn:#A85A00;--warnb:#FFF0DC;--badb:#FDE8E6}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:#DDE5EA;color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,sans-serif}
@@ -452,4 +458,5 @@ $('#t1').onclick=function(){tab(1)};$('#t2').onclick=function(){tab(2)};
 drawL();chk();
 /* Chế độ nhúng trong khung màn Trung tâm tiêm chủng: ẩn đầu trang và hàng tab riêng */
 if(/[?&]embed=1/.test(location.search)){document.body.classList.add('emb');var di=function(){var n=location.hash==='#cham'?2:1;if($('#p'+n).hidden)tab(n)};addEventListener('hashchange',di);di()}
-</script><script src="kc-that.js?v=1213d"></script></body></html>
+</script><script src="kc-that.js?v=1216a"></script>
+<script>if(document.documentElement.classList.contains('cho')&&!(window.KCLIVE&&window.KCLIVE.ready))document.documentElement.classList.add('loi')</script></body></html>

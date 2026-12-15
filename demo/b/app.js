@@ -852,7 +852,7 @@ var ASM = (function () {
 
   /* ---------- vẽ và gắn sự kiện ---------- */
   function render() {
-    document.body.setAttribute('data-role', 'asm'); shell(); var m = $('#main'), p = S.page; if (/^tn_/.test(p) && window.tnShow) { tnShow(m, p.slice(3)); return } if (/^coc_/.test(p) && window.cocShow) { cocShow(m, p.slice(4)); return } m.innerHTML = ({ a_tq: pgTq, a_kho: pgKho, a_pc: pgPc, a_nap: pgNap, a_bc: pgBc, acc: pgAcc }[p] || X.pages[p] || pgTq)(); stick(m); fitChart();
+    document.body.setAttribute('data-role', 'asm'); shell(); var m = $('#main'), p = S.page; /* 16/12 (anh Hải: Điều phối không thấy nội dung): menu ASM vẽ thẳng vào #main, phải ẩn khung giữ sẵn (Trắc nghiệm, Cọc, Khách cũ) và hiện lại #main */ if (!/^(tn_|coc_|kc_)/.test(p) && window.kfOff) kfOff(); if (/^tn_/.test(p) && window.tnShow) { tnShow(m, p.slice(3)); return } if (/^coc_/.test(p) && window.cocShow) { cocShow(m, p.slice(4)); return } m.innerHTML = ({ a_tq: pgTq, a_kho: pgKho, a_pc: pgPc, a_nap: pgNap, a_bc: pgBc, acc: pgAcc }[p] || X.pages[p] || pgTq)(); stick(m); fitChart();
     var x, on = function (sel, ev, fn) { var el = $(sel); if (el) el[ev] = function (e) { return fn.call(el, el, e) } };
     document.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { S.page = b.dataset.go; render() } });
     on('#fshop', 'onchange', function (x) { ST.shop = x.value; ST.dtPg = 1; render() });
