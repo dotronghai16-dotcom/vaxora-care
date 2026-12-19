@@ -399,7 +399,7 @@ function openResult(k){var host=document.createElement('div');host.className='mm
     '<div class="err" id="kqw" style="margin-top:10px"></div></div><div class="ft" style="grid-template-columns:1fr"><button class="p" id="rok">Ghi nhận</button></div></div>';
    host.querySelector('.body').scrollTop=y;
    host.querySelector('#rx').onclick=dong;
-   host.querySelectorAll('[data-r]').forEach(function(b){b.onclick=function(){pick=ds.filter(function(o){return o.m===b.dataset.r})[0];F={vac:pick.vac?VX[k.vx][0]:''};paint();var f=host.querySelector('.kqf');if(f)f.scrollIntoView({block:'nearest'})}});
+   host.querySelectorAll('[data-r]').forEach(function(b){b.onclick=function(){pick=ds.filter(function(o){return o.m===b.dataset.r})[0];F={vac:pick.vac?(window.KCVAC?KCVAC(k):VX[k.vx][0]):''};paint();var f=host.querySelector('.kqf');if(f)f.scrollIntoView({block:'nearest'})}});
    host.querySelectorAll('[data-ly]').forEach(function(b){b.onclick=function(){F.ly=b.dataset.ly;paint()}});
    host.querySelectorAll('[data-f]').forEach(function(e){e.oninput=e.onchange=function(){F[e.dataset.f]=e.value;cap()}});
    host.querySelector('#rok').onclick=luu;cap()}
@@ -458,5 +458,5 @@ $('#t1').onclick=function(){tab(1)};$('#t2').onclick=function(){tab(2)};
 drawL();chk();
 /* Chế độ nhúng trong khung màn Trung tâm tiêm chủng: ẩn đầu trang và hàng tab riêng */
 if(/[?&]embed=1/.test(location.search)){document.body.classList.add('emb');var di=function(){var n=location.hash==='#cham'?2:1;if($('#p'+n).hidden)tab(n)};addEventListener('hashchange',di);di()}
-</script><script src="kc-that.js?v=1216a"></script>
+</script><script src="kc-that.js?v=1219a"></script>
 <script>if(document.documentElement.classList.contains('cho')&&!(window.KCLIVE&&window.KCLIVE.ready))document.documentElement.classList.add('loi')</script></body></html>
