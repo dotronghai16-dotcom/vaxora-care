@@ -31,7 +31,8 @@ function khach(x){var id=SO[x.ma_kc]||(SO[x.ma_kc]=nid++),o=cu[x.ma_kc]||{};
   his:o.his||[],sent:o.sent||[],nhan:o.nhan||false,goi:o.goi||false,loi:o.loi||false}}
 function tim(ma){return K.filter(function(k){return k.ma===ma})[0]}
 var daTai=false,loiTai='';
-function taiDs(){return goi('u_kc_ds',{p_gom_xong:true}).then(function(a){K.forEach(function(k){cu[k.ma]=k});TAT=a||[];K=TAT.filter(function(x){return x.cua_toi||x.nhan_duoc}).map(khach);if(window.veChia)veChia();daTai=true;loiTai='';
+/* chung=1: dùng lại danh sách app vừa tải nếu còn mới; vừa ghi xong thì gọi taiDs() để đọc lại */
+function taiDs(chung){return (P.KCDS?P.KCDS(!chung):goi('u_kc_ds',{p_gom_xong:true})).then(function(a){window.KCLIVE.loi=false;K.forEach(function(k){cu[k.ma]=k});TAT=a||[];K=TAT.filter(function(x){return x.cua_toi||x.nhan_duoc}).map(khach);if(window.veChia)veChia();daTai=true;loiTai='';
  if(cur!==null&&!K.some(function(k){return k.id===cur}))cur=null;drawL();chk();hetCho();var k=K.filter(function(k){return k.id===cur})[0];if(k)return nap(k)},function(e){window.KCLIVE.loi=true;loiTai=(e&&e.message)||'Không tải được danh sách.';drawL();hetCho();loi(e)})}
 function hetCho(){document.documentElement.classList.remove('cho')}
 function gio(t){var v=VN(t);return (v.slice(0,10)===HOMNAY?'hôm nay':v.slice(8,10)+'/'+v.slice(5,7))+' '+v.slice(11,16)}
@@ -300,9 +301,9 @@ var qt=document.querySelectorAll('.cs-rule p')[1];if(qt)qt.textContent='Mẫu ti
 $('#fn').placeholder='Ví dụ: Bé Nguyễn Gia An';$('#fph').placeholder='Ví dụ: Chị Hạnh';$('#flcv').placeholder='Mã khách Long Châu';
 K=[];cur=null;$('#dt').innerHTML='<div class="cs-empty">Chọn một khách ở danh sách.</div>';drawL();chk();
 var HIEN=!!(window.frameElement&&window.frameElement.hasAttribute('data-kcf'));
-window.KCLIVE.tat=function(){return TAT};/* 16/12: Quản lý khách cũ dùng lại số đã tải */window.KCLIVE.ready=taiDs();
+window.KCLIVE.tat=function(){return TAT};/* 16/12: Quản lý khách cũ dùng lại số đã tải */window.KCLIVE.ready=taiDs(1);
 /* 15/12: khung được giữ sẵn khi chuyển menu; quay lại sau 30 giây thì đọc lại danh sách (đang mở hộp ghi, đang gõ, hoặc đang xem một khách trên điện thoại thì để nguyên) */
-var lucTai=Date.now();window.KCLIVE.moi=function(){var a=document.activeElement;if(dangGhi||document.querySelector('.mm')||(innerWidth<960&&cur!==null)||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))||Date.now()-lucTai<30000)return;lucTai=Date.now();window.KCLIVE.ready=taiDs()};
+var lucTai=Date.now();window.KCLIVE.moi=function(){var a=document.activeElement;if(dangGhi||document.querySelector('.mm')||(innerWidth<960&&cur!==null)||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))||Date.now()-lucTai<30000)return;lucTai=Date.now();window.KCLIVE.ready=taiDs(1)};
 if(HIEN&&P.KCMA){var moMa=P.KCMA;P.KCMA='';window.KCLIVE.ready.then(function(){var k=K.filter(function(k){return k.ma===moMa})[0];if(k){flt='all';drawL();openK(k.id)}})}   /* mở đúng khách từ bảng Tiến độ xử lý */
 
 /* ---------- khách để chung: chờ nhận ---------- */
@@ -385,8 +386,8 @@ if(ME.vai_tro!=='NHAN_VIEN'){
  $('#file').insertAdjacentHTML('afterend','<div id="chia" class="card" hidden></div>');
  var LOC={cd:'',kenh:'',goc:'',nhom:'',ai:''},trongLoc=function(){return {cd:'',kenh:'',goc:'',nhom:'',ai:''}},TICH={},SO={};
  var setM3=function(m){$('#manual').hidden=m!==1;$('#file').hidden=m!==2;$('#chia').hidden=m!==3;if($('#fcsb'))$('#fcsb').hidden=m!==1;[1,2,3].forEach(function(i){$('#m'+i).setAttribute('aria-pressed',m===i)})};
- $('#m1').onclick=function(){setM3(1)};$('#m2').onclick=function(){setM3(2)};$('#m3').onclick=function(){setM3(3);veChia();taiDs()};
- var moChia=function(cd){LOC=trongLoc();LOC.ai='Chưa chia';if(cd)LOC.cd=cd;TICH={};SO={};setM3(3);veChia();taiDs();window.scrollTo(0,0)};
+ $('#m1').onclick=function(){setM3(1)};$('#m2').onclick=function(){setM3(2)};$('#m3').onclick=function(){setM3(3);veChia();taiDs(1)};
+ var moChia=function(cd){LOC=trongLoc();LOC.ai='Chưa chia';if(cd)LOC.cd=cd;TICH={};SO={};setM3(3);veChia();taiDs(1);window.scrollTo(0,0)};
  var chuaChia=function(x){return !x.ma_tk_cham&&!x.id_shop&&!x.nhan_them};
  var gia={cd:function(x){return x.ten_chu_de||'Chưa gắn chủ đề'},kenh:function(x){return x.kenh||''},goc:function(x){return x.shop_goc||''},nhom:function(x){return x.loai_file||''},ai:function(x){return x.ma_tk_cham?(x.nguoi_cham||''):chuaChia(x)?'Chưa chia':'Chờ nhận'}};
  var khop=function(x){return Object.keys(LOC).every(function(f){return !LOC[f]||gia[f](x)===LOC[f]})};

@@ -537,7 +537,7 @@ function kfOff(){var b=$('#kf'),m=$('#main');if(b&&b.style.display!=='none')b.st
 function kfMoi(f){try{var w=f.contentWindow;if(w.drawL&&w.cur===null&&w.innerWidth>=960)w.drawL();if(w.KCLIVE&&w.KCLIVE.moi)w.KCLIVE.moi();else f.contentDocument.dispatchEvent(new Event('visibilitychange'))}catch(e){}}
 window.kfOn=kfOn;window.kfOff=kfOff;window.kfBox=kfBox;
 /* Ghi nhận lúc có ghi dữ liệu (kể cả trong khung Cọc, Khách cũ): rời các màn đó chỉ đọc lại số Hôm nay khi thật sự có ghi */
-function kfBoc(w){try{var o=w.fetch;if(!o||o.__kf)return;var n=function(u,op){var s=String(u&&u.url||u),r=s.match(/\/rpc\/(\w+)/);if(op&&op.method&&op.method!=='GET'&&!/\/auth\//.test(s)&&!(r&&/^u_kc_(ds|hoat_dong|chi_tiet)$/.test(r[1])))window.__kfGhi=Date.now();return o.apply(this,arguments)};n.__kf=1;w.fetch=n}catch(e){}}
+function kfBoc(w){try{var o=w.fetch;if(!o||o.__kf)return;var n=function(u,op){var s=String(u&&u.url||u),r=s.match(/\/rpc\/(\w+)/);if(op&&op.method&&op.method!=='GET'&&!/\/auth\//.test(s)&&!(r&&/^u_kc_(ds|hoat_dong|chi_tiet)$/.test(r[1]))){window.__kfGhi=Date.now();if(r&&/^u_kc_/.test(r[1]))window.__kcGhi=Date.now()}return o.apply(this,arguments)};n.__kf=1;w.fetch=n}catch(e){}}
 kfBoc(window);
 /* Tải sẵn khung Data Cọc khi máy rảnh sau đăng nhập (nhân viên, quản lý), lần đầu bấm Cọc là hiện ngay */
 function kfNapCoc(){if(!ME||ME.vai_tro==='ASM'||!D||document.querySelector('#kf>iframe[data-coc]:not([data-coc^="tn:"])'))return;kfBox().insertAdjacentHTML('beforeend','<iframe class="cocf" data-coc="my" title="Data Cọc" src="coc/?v=1213e&embed=1#my"></iframe>')}
@@ -890,6 +890,6 @@ start();
 </script>
 <script src="caunoi.js?v=1012a"></script>
 <script src="app.js?v=20261219a"></script>
-<script src="tttc.js?v=1219a"></script>
+<script src="tttc.js?v=1219b"></script>
 </body>
 </html>
