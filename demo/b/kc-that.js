@@ -305,7 +305,13 @@ var HIEN=!!(window.frameElement&&window.frameElement.hasAttribute('data-kcf'));
 window.KCLIVE.tat=function(){return TAT};/* 16/12: Quản lý khách cũ dùng lại số đã tải */window.KCLIVE.ready=taiDs(1);
 /* 15/12: khung được giữ sẵn khi chuyển menu; quay lại sau 30 giây thì đọc lại danh sách (đang mở hộp ghi, đang gõ, hoặc đang xem một khách trên điện thoại thì để nguyên) */
 var lucTai=Date.now();window.KCLIVE.moi=function(){var a=document.activeElement;if(dangGhi||document.querySelector('.mm')||(innerWidth<960&&cur!==null)||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))||Date.now()-lucTai<30000)return;lucTai=Date.now();window.KCLIVE.ready=taiDs(1)};
-if(HIEN&&P.KCMA){var moMa=P.KCMA;P.KCMA='';window.KCLIVE.ready.then(function(){var k=K.filter(function(k){return k.ma===moMa})[0];if(k){flt='all';drawL();openK(k.id)}})}   /* mở đúng khách từ bảng Tiến độ xử lý */
+/* mở đúng khách, đúng mục hoặc đúng ngày khi bấm từ màn khác. 19/12: gọi được cả khi khung đã giữ sẵn (trước đây chỉ chạy lúc khung mới tải nên bấm một khách lại ra khách đầu danh sách) */
+window.KCLIVE.loc=function(){var ma=P.KCMA||'',x=P.KCLOC;P.KCMA='';P.KCLOC=null;if(!ma&&!x)return;
+ if(x&&x.chia){moChia('');return}
+ window.KCLIVE.ready.then(function(){CDL='';Q='';$('#cs-q').value='';cur=null;$('#dt').classList.remove('open');if(innerWidth<960)$('#dt').hidden=true;
+  if(ma){raNgay('all');var k=tim(ma);drawL();if(k)openK(k.id);return}
+  if(x.ngay){chonNgay(x.ngay);return}raNgay(x.f||'can');drawL();window.scrollTo(0,0)})};
+setTimeout(function(){if(HIEN&&(P.KCMA||P.KCLOC))window.KCLIVE.loc()});
 
 /* ---------- khách để chung: chờ nhận ---------- */
 FL.splice(2,0,['cho','Chờ nhận']);var pickC=pick;pick=function(a,f){return a.k.cho?f==='cho':f==='cho'?false:pickC(a,f)};
@@ -322,7 +328,7 @@ var drawDC=drawD;drawD=function(){drawDC();var k=K.filter(function(k){return k.i
  $('#nhanbtn').onclick=function(){var me_=this;me_.disabled=true;goi('u_kc_nhan',{p_ma_kcs:cung.map(function(x){return x.ma}),p_req:rid()}).then(function(){toast('Đã nhận. Khách nằm trong danh sách của anh/chị.');flt='all';taiDs()},function(e){me_.disabled=false;loi(e);taiDs()})}};
 
 /* ---------- lọc và hiện chủ đề ở "Chăm sóc của tôi" ---------- */
-var CDL='';
+var CDL='',NG='';   /* NG: ngày đang lọc (khối cuối tệp) */
 $('#fl').insertAdjacentHTML('beforebegin','<label class="f" id="cdloc" hidden style="margin-bottom:8px">Chủ đề<select id="cdls"></select></label>');
 var listCD=list;list=function(){var a=listCD();return CDL?a.filter(function(x){return CDL==='-'?!x.k.cd:x.k.cd===CDL}):a};
 /* 16/12 (anh Hải: Khách cũ đơ): tra khách theo mã một lần cho mỗi lần vẽ, thay vì dò cả danh sách cho từng dòng */
@@ -561,7 +567,7 @@ var taskCd=task0;task0=function(k){var h=hsFile(k);if(!h||k.xong)return taskCd(k
  return {s:s,g:h.viec==='Nhắc cúm năm'?'mui':'moi',tag:h.tt?h.tt.split(' – ')[0]:h.viec,cls:s>=70?'hi':'md',why:h.viec==='Nối gói'?viecTxt(h)+'.':h.tt?h.tt+'. '+(h.viec==='Nhắc cúm năm'?'Nhắc tiêm cúm năm nay':'Mời theo thứ tự trong file')+', hỏi khách đã tiêm ở nơi khác chưa.':''}};
 
 var drawLF=drawL;drawL=function(){var co=K.some(function(k){return !k.xong&&hsFile(k)&&task(k).g==='moi'}),i=FL.map(function(f){return f[0]}).indexOf('moi');
- if(co&&i<0)FL.splice(FL.map(function(f){return f[0]}).indexOf('mui')+1,0,['moi','Mời tiêm']);if(!co&&i>=0){FL.splice(i,1);if(flt==='moi')flt='can'}
+ if(!NG&&co&&i<0)FL.splice(FL.map(function(f){return f[0]}).indexOf('mui')+1,0,['moi','Mời tiêm']);if(!co&&i>=0){FL.splice(i,1);if(flt==='moi')flt='can'}
  drawLF();var M=theoId();[].forEach.call(document.querySelectorAll('#ls [data-i]'),function(e){var k=M[e.dataset.i],h=k&&hsFile(k);if(!h)return;var a=e.querySelector('.r2'),b=e.querySelector('.vxl'),c=e.querySelector('.r1 .tg');
   if(a)a.textContent=h.gan?'Gần nhất: '+h.gan+(h.ganNgay?' · '+ngayVN(h.ganNgay):''):'Chưa rõ mũi gần nhất';
   if(b)b.innerHTML='<span>'+esc(h.viec==='Nối gói'?viecTxt(h):(h.viec==='Nhắc mũi'?'Nhắc: ':h.viec==='Nhắc cúm năm'?'Nhắc: ':'Mời: ')+(dsTen(h.chinh,3)||'theo tuổi')+(h.chinh.length===1&&h.chinh[0].mui?' · mũi '+h.chinh[0].mui:''))+'</span>';
@@ -582,4 +588,40 @@ var drawCd=drawD;drawD=function(){drawCd();var k=K.filter(function(k){return k.i
  if(!cu){cu=document.createElement('div');cu.className='sec'}cu.innerHTML=html;cu.id='vxfile';if(dau&&dau!==cu)dau.parentNode.insertBefore(cu,dau);else if(!dau)card.appendChild(cu);
  var gy=[].filter.call(card.querySelectorAll('.sec .hint'),function(x){return /^Gợi ý lần này/.test(x.textContent)})[0];
  if(gy)gy.innerHTML='Gợi ý lần này: <b>'+esc(h.viec==='Nối gói'?viecTxt(h):(h.viec==='Mời tiêm'?'Mời ':'Nhắc ')+(h.chinh[0]?h.chinh[0].ten:'theo tuổi'))+'</b>. Bấm Soạn tin để xem, đổi nội dung, rồi gửi Zalo / SMS hoặc chép tin.'};
+/* ========== 19/12 (anh Hải): lọc theo ngày ở "Chăm sóc của tôi" ==========
+   Chọn một ngày: hàng nút đổi thành kết quả đã ghi trong ngày đó kèm số khách, bấm nút nào ra danh sách khách nút đó. Chỉ đọc nhật ký sẵn có (u_kc_hoat_dong, 90 ngày). */
+var HDS=null,hdLuc=0,hdDang=false,hdLoi='',NGAY={},FL0=null;
+function homNay(){return VN(Date.now()).slice(0,10)}
+function ngayDu(d){return ['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'][new Date(d+'T00:00:00').getDay()]+' '+ngayVN(d)}
+document.head.insertAdjacentHTML('beforeend','<style>#lcn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}#lcn.mot{grid-template-columns:minmax(0,1fr)}#lcn #cdloc{margin:0!important;align-content:end}#lcn .f{font-weight:600;font-size:13px}#ngloc{display:grid;gap:5px;align-content:end}#ngloc .dn{display:flex;justify-content:space-between;align-items:center;gap:6px}#ngloc .lnk{min-height:0;padding:10px 4px;margin:-10px -4px;font-size:13px;font-family:inherit}.ngo{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:12px;padding:0 12px;min-height:48px;font-size:16px;font-weight:400;background:#fff}.ngo.co{border-color:var(--teal);background:#eef8f7;font-weight:700}.ngo:focus-within{outline:3px solid var(--teal);outline-offset:1px}.ngo svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}.ngo input{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;padding:0;border:0}.ngo input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer}#ls.hn [data-tt]{display:none}#ls.qk [data-tt]::before{content:"Hiện tại: "}@media(min-width:960px){#lcn{grid-template-columns:minmax(0,1fr) 260px}}</style>');
+$('#cdloc').insertAdjacentHTML('beforebegin','<div id="lcn"></div>');$('#lcn').appendChild($('#cdloc'));
+$('#lcn').insertAdjacentHTML('beforeend','<div class="f" id="ngloc"><span class="dn">Theo ngày<button type="button" class="lnk" id="nghn">Hôm nay</button></span><span class="ngo"><span id="ngt">Chọn ngày</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg><input type="date" id="ngi" aria-label="Xem khách đã chăm trong ngày"></span></div>');
+function taiHd(){if(hdDang)return;hdDang=true;hdLoi='';var l=Date.now();(P.KCHD?P.KCHD():goi('u_kc_hoat_dong',{})).then(function(a){HDS=a||[]},function(e){hdLoi=(e&&e.message)||'Không tải được nhật ký.';if(HDS)toast(hdLoi)}).then(function(){hdDang=false;hdLuc=l;if(NG)drawL()})}
+/* gom nhật ký của đúng ngày đang chọn theo khách: kết quả ghi sau cùng trong ngày; chỉ bấm gọi, nhắn mà chưa ghi thì để riêng */
+function gomNgay(d){var o={},co={};K.forEach(function(k){if(!k.cho)co[k.ma]=k});
+ (HDS||[]).forEach(function(h){if(h.huy||!co[h.ma_kc]||VN(h.luc).slice(0,10)!==d)return;var x=o[h.ma_kc]=o[h.ma_kc]||{luc:h.luc};if(h.kieu==='KQ'){if(!x.kq){x.kq=h.ma_kq;x.ten=TEN_KQ[h.ma_kq]||h.ten_kq||h.ma_kq;x.lan=h.vong;x.luc=h.luc}}else if(!x.kenh)x.kenh=h.kenh});
+ K.forEach(function(k){if(k.cho)return;var xg=k.xong&&k.xongLuc&&VN(k.xongLuc).slice(0,10)===d,x=o[k.ma];if(!xg&&!(k.ngayGhi===HOMNAY&&d===HOMNAY&&!(x&&x.kq)))return;x=o[k.ma]=x||{luc:k.xongLuc||''};if(xg)x.xong=1;if(!x.kq){x.kq=k.kq||'GHI';x.ten=TEN_KQ[k.kq]||(xg?'Hoàn tất':'Đã ghi nhận');if(k.xongLuc)x.luc=k.xongLuc}});return o}
+function raNgay(f){if(FL0){FL.splice.apply(FL,[0,FL.length].concat(FL0));FL0=null}NG='';NGAY={};if(f)flt=f;else if(flt.slice(0,2)==='n:')flt='can'}
+function chonNgay(d){if(!d){raNgay();cur=null;drawL();return}NG=d;flt='n:*';cur=null;hdLoi='';if(HDS&&Date.now()-hdLuc>30000)taiHd();drawL()}
+var listN=list;list=function(){var a=listN();return NG?a.filter(function(x){return NGAY[x.k.ma]}).sort(function(x,y){return String(NGAY[y.k.ma].luc).localeCompare(String(NGAY[x.k.ma].luc))}):a};
+var pickN=pick;pick=function(a,f){if(f.slice(0,2)!=='n:')return pickN(a,f);var x=NGAY[a.k.ma];return !!x&&(f==='n:*'?!!x.kq:f==='n:xong'?!!x.xong:f==='n:lh'?!x.kq:x.kq===f.slice(2))};
+function veO(){$('#lcn').classList.toggle('mot',$('#cdloc').hidden);$('#ngt').textContent=NG?ngayVN(NG):'Chọn ngày';$('.ngo').classList.toggle('co',!!NG);$('#nghn').textContent=NG?'Bỏ lọc':'Hôm nay';var i=$('#ngi');i.max=homNay();i.min=VN(Date.now()-90*864e5).slice(0,10);if(i.value!==NG)i.value=NG;$('#ls').classList.toggle('hn',!!NG&&NG===homNay());$('#ls').classList.toggle('qk',!!NG&&NG!==homNay())}
+var drawLN=drawL;drawL=function(){
+ if(NG&&flt.slice(0,2)!=='n:')raNgay(flt);   /* chỗ khác chuyển sang mục thường (vừa nhận khách...) thì thôi lọc ngày */
+ if(!NG){drawLN();veO();var nhom={thieu:1,sau:1,mui:1,moi:1,mua:1,cu:1}[flt];if(nhom)$('#cs-sum').textContent=VIS.length+' khách đang hiện · trong đó '+list().filter(function(x){return pick(x,flt)&&pick(x,'can')}).length+' cần làm';return}
+ if((!HDS&&!hdLoi)||(P.__kcGhi||0)>hdLuc)taiHd();   /* tải lỗi thì dừng, chọn lại ngày mới thử lại */
+ if(!HDS){veO();$('#fl').innerHTML='';$('#cs-sum').textContent=ngayDu(NG);$('#ls').innerHTML='<div class="cs-empty">'+esc(hdLoi||'Đang tải…')+'</div>';$('#dt').innerHTML='<div class="cs-empty">Chọn một khách ở danh sách.</div>';return}
+ NGAY=gomNgay(NG);if(!FL0)FL0=FL.slice();
+ var dem={},ten={},n=0,xg=0,lh=0;list().forEach(function(x){var o=NGAY[x.k.ma];if(o.xong)xg++;if(!o.kq){lh++;return}n++;dem[o.kq]=(dem[o.kq]||0)+1;ten[o.kq]=o.ten});
+ FL.splice.apply(FL,[0,FL.length,['n:*','Đã chăm'],['n:xong','Đã xong']].concat(Object.keys(dem).sort(function(a,b){return dem[b]-dem[a]}).map(function(m){return ['n:'+m,ten[m]]}),lh?[['n:lh','Mới gọi/nhắn, chưa ghi']]:[]));
+ if(!FL.some(function(f){return f[0]===flt})||(flt==='n:*'&&!n&&lh&&cur===null))flt=n||!lh?'n:*':'n:lh';
+ drawLN();veO();$('#cs-sum').textContent=ngayDu(NG)+': đã chăm '+n+' khách, '+xg+' đã xong'+(lh?', '+lh+' mới gọi hoặc nhắn':'');
+ var M=theoId();[].forEach.call(document.querySelectorAll('#ls [data-i]'),function(e){var k=M[e.dataset.i],o=k&&NGAY[k.ma];if(!o)return;var g=o.luc?VN(o.luc).slice(11,16)+' · ':'',s='<div data-ng style="margin-top:6px;font-size:13px;font-weight:700;color:#146767">'+(o.kq?'✓ '+g+(o.lan?'Lần '+o.lan+': ':'')+esc(o.ten):g+({GOI:'Đã bấm gọi',SAO_CHEP:'Đã chép tin'}[o.kenh]||'Đã mở '+(TEN_KENH[o.kenh]||'nhắn tin'))+', chưa ghi kết quả')+'</div>',tt=e.querySelector('[data-tt]');if(tt)tt.insertAdjacentHTML('beforebegin',s);else e.insertAdjacentHTML('beforeend',s)});
+ var tr=$('#ls .cs-empty');if(tr){if(cur===null)$('#dt').innerHTML='<div class="cs-empty">Chọn một khách ở danh sách.</div>';var co={},gan='';K.forEach(function(k){if(!k.cho)co[k.ma]=1});HDS.forEach(function(h){if(!gan&&h.kieu==='KQ'&&!h.huy&&co[h.ma_kc])gan=VN(h.luc).slice(0,10)});
+  tr.innerHTML=n+lh?'Không có khách ở mục này trong ngày '+ngayVN(NG)+'.':'Ngày '+ngayVN(NG)+' chưa ghi nhận khách nào.'+(gan&&gan!==NG?'<br><button type="button" class="btn o" id="nggan" style="margin-top:12px">Xem ngày gần nhất có làm: '+ngayVN(gan)+'</button>':'');var b=$('#nggan');if(b)b.onclick=function(){chonNgay(gan)}}};
+$('#ngi').onclick=function(){try{this.showPicker()}catch(e){}};
+$('#ngi').onchange=function(){var v=this.value;if(v&&(v<this.min||v>this.max)){toast(v>this.max?'Ngày này chưa tới.':'Chỉ xem được 90 ngày gần nhất.');veO();return}chonNgay(v)};
+$('#nghn').onclick=function(){chonNgay(NG?'':homNay())};
+var moiN=window.KCLIVE.moi;window.KCLIVE.moi=function(){var t=lucTai;moiN();if(NG&&lucTai!==t)taiHd()};   /* quay lại màn sau 30 giây: đọc lại cả nhật ký ngày */
+veO();
 })();
