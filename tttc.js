@@ -32,7 +32,7 @@ function skin(f){var d=f.contentDocument;if(!d||d.getElementById('skin'))return;
 function frame(){var m=document.getElementById('main'),f,h=S.page==='kc_nhap'?'#nhap':'#cham',src='kc.html';
  var note='';
  if(S.page==='kc_tt'){if(!MAU){kfOff();soThat(m);return}if(ME.vai_tro!=='ASM'){kfOff();m.innerHTML=note+trungTam();return}src='kc-asm.html';h=''}
- var k=kfOn('iframe[data-kcf][src^="'+src+'?"]','<iframe class="cocf" data-kcf title="Khách cũ" src="'+src+'?embed=1&v=1219b'+h+'"></iframe>');f=k.f;
+ var k=kfOn('iframe[data-kcf][src^="'+src+'?"]','<iframe class="cocf" data-kcf title="Khách cũ" src="'+src+'?embed=1&v=1219c'+h+'"></iframe>');f=k.f;
  if(!k.cu){f.onload=function(){skin(f);fit()}}else{try{if(f.contentWindow.location.hash!==h)f.contentWindow.location.hash=h}catch(e){}}fit()}
 function fit(){var f=document.querySelector('#kf>iframe.on[data-kcf]');if(!f)return;var tb=document.getElementById('tabs'),r=tb&&!tb.hidden?tb.getBoundingClientRect():null,bot=r&&r.height&&r.top>innerHeight/2?innerHeight-r.top:0;f.style.height=Math.max(320,innerHeight-f.getBoundingClientRect().top-bot-8)+'px'}
 addEventListener('resize',fit);
@@ -40,12 +40,22 @@ function trungTam(){var R=[['Nguyễn Demo An',7,3,2,1,1],['Trần Demo Bình',5
  return '<div class="card"><h2 style="font-size:18px;margin:0 0 4px">Khách cũ của trung tâm</h2><div class="meta">Số liệu để Bác sĩ trưởng nhắc việc. Phạm vi xem do ASM cấp; không hiện SĐT khách người khác giữ.</div></div><div class="card" style="overflow:auto"><table style="width:100%;border-collapse:collapse"><tr>'+['Nhân viên','Cần chăm','Sau tiêm','Đến hạn','Đã mua','Quá hạn'].map(function(x){return '<th style="text-align:left;padding:8px;font-size:12px;color:var(--soft)">'+x+'</th>'}).join('')+'</tr>'+R.map(function(a){return '<tr>'+a.map(function(x,i){return '<td style="padding:10px 8px;border-top:1px solid var(--line);white-space:nowrap">'+(i?x:'<b>'+x+'</b>')+'</td>'}).join('')+'</tr>'}).join('')+'</table></div>'}
 /* Số liệu thật cho Bác sĩ trưởng / ASM: đếm từ u_kc_ds theo phạm vi máy chủ cho phép (không hiện SĐT, không hiện tên khách) */
 function chu(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-/* 19/12 (file hơn 10.000 khách làm máy chủ quá giờ): cả app dùng chung MỘT lần tải danh sách khách cũ, trước đây mỗi lần mở app tải 3 lần.
+/* 19/12 (file hơn 10.000 khách làm máy chủ quá giờ): cả app dùng chung một lần tải danh sách khách cũ.
+   ASM: mở app chỉ tải khách đã giao + SỐ khách còn trong kho chưa chia (a.kho, a.du=false); KCDS(moi,1) tải thêm cả kho, chỉ gọi ở màn chia.
    Danh sách lớn giữ 3 phút, nhỏ giữ 30 giây; vừa ghi/giao/nạp khách cũ xong thì tải lại ngay. */
-var KD={tk:'',luc:0,n:0,p:null};
-window.KCDS=function(moi){if(!ME)return Promise.resolve([]);var nay=Date.now();
- if(!moi&&KD.p&&KD.tk===ME.ma_tk&&!((window.__kcGhi||0)>KD.luc)&&nay-KD.luc<(KD.n>2000?180000:30000))return KD.p;
- KD.tk=ME.ma_tk;KD.luc=nay;var p=KD.p=rpc('u_kc_ds',{p_gom_xong:true}).then(function(a){a=a||[];if(KD.p===p)KD.n=a.length;return a},function(e){if(KD.p===p)KD.p=null;if(e&&/statement timeout/i.test(e.message||''))e.message='Máy chủ đọc danh sách khách cũ quá lâu. Anh/chị thử lại sau ít phút.';throw e});return p};
+var KD={tk:'',o:{},cu:false},KC_COT=['ma_kc','ho_ten','sdt','ma_lcv','vaccine','ngay_hen','shop_goc','chu_de','kenh','loai_file','ngay_sinh','shop_cho','ma_tk_nhap','tao_luc','trang_thai','nguon','ma_tk_cham','id_shop','nhan_them','so_lan','sau_xong','hen_luc','can_bs','ma_kq','xong_luc','ghi_hom_nay'];
+function kcGiu(ten,moi,tai){var nay=Date.now(),x=KD.o[ten];if(!moi&&x&&!((window.__kcGhi||0)>x.luc)&&nay-x.luc<(x.n>2000?180000:30000))return x.p;
+ x=KD.o[ten]={luc:nay,n:0};x.p=tai().then(function(a){x.n=a.length;return a},function(e){if(KD.o[ten]===x)delete KD.o[ten];if(e&&/statement timeout/i.test(e.message||''))e.message='Máy chủ đọc danh sách khách cũ quá lâu. Anh/chị thử lại sau ít phút.';throw e});return x.p}
+function kcMo(o,kho){var a=o.ds.map(function(r){var x={};KC_COT.forEach(function(c,i){if(r[i]!=null)x[c]=r[i]});
+  if(kho){x.trang_thai='MO';x.nguon='TEP';x.so_lan=0;x.sau_xong=!!r[14];x.ghi_hom_nay=false}else if(r[26]){var d=r[26];Object.keys(d).forEach(function(c){x[c]=d[c]})}
+  x.thieu=x.sdt==='';x.ten_chu_de=o.cd[x.chu_de]||'';x.nguoi_cham=o.nv[x.ma_tk_cham]||null;x.cua_toi=!!r[26];x.nhan_duoc=false;return x});a.kho={so:o.kho_so||0,thieu:o.kho_thieu||0};a.du=!!kho;return a}
+window.KCDS=function(moi,du){if(!ME)return Promise.resolve([]);if(KD.tk!==ME.ma_tk)KD={tk:ME.ma_tk,o:{},cu:false};var tk=KD.tk;
+ function het(m){return kcGiu('het',m,function(){return rpc('u_kc_ds',{p_gom_xong:true}).then(function(a){return a||[]})})}
+ if(ME.vai_tro!=='ASM'||KD.cu)return het(moi);
+ var loi=function(e){if(/could not find|schema cache/i.test((e&&e.message)||'')&&KD.tk===tk){KD.cu=true;return het()}throw e},   /* máy chủ chưa có SQL 034: dùng cách cũ */
+  viec=kcGiu('viec',moi,function(){return rpc('u_kc_asm',{p_kho:false}).then(function(o){return kcMo(o)})});
+ if(!du)return viec.catch(loi);
+ return Promise.all([viec,kcGiu('kho',moi,function(){return rpc('u_kc_asm',{p_kho:true}).then(function(o){return kcMo(o,1)})})]).then(function(r){var a=r[0].concat(r[1]);a.du=true;return a}).catch(loi)};
 function soThat(m){var dau='<div class="card"><h2 style="font-size:18px;margin:0 0 4px">'+(ME.vai_tro==='ASM'?'Quản lý khách cũ':'Khách cũ của trung tâm')+'</h2><div class="meta">Số liệu thật theo người đang chăm sóc.</div></div>';
  /* 16/12 (anh Hải: Quản lý khách cũ chậm): có số đã tải (lần trước, hoặc khung Khách cũ đang giữ) thì hiện ngay, đồng thời tải số mới rồi vẽ lại */
  var cu=soThat.cu&&soThat.cu.tk===ME.ma_tk?soThat.cu.a:null;if(!cu){try{var kf=document.querySelector('#kf>iframe[data-kcf]'),kw=kf&&kf.contentWindow;if(kw&&kw.KCLIVE&&kw.KCLIVE.tat&&kw.KCLIVE.tat().length)cu=kw.KCLIVE.tat()}catch(_){}}
@@ -53,6 +63,7 @@ function soThat(m){var dau='<div class="card"><h2 style="font-size:18px;margin:0
  KCDS().then(function(a){soThat.cu={tk:ME.ma_tk,a:a||[]};if(S.page!=='kc_tt')return;ve(a)},
   function(e){var c=m.querySelector('[data-kctt]');if(c&&!cu)c.textContent=(e&&e.message)||'Không tải được số liệu.'})
  function ve(a){var o={},nay=Date.now();(a||[]).forEach(function(k){var cc=!k.ma_tk_cham&&!k.id_shop&&!k.nhan_them,g=cc?'chua-chia':k.ma_tk_cham,r=o[g]=o[g]||{ten:k.nguoi_cham||(cc?'Chưa chia':'Để chung, chờ nhận'),tong:0,mo:0,chua:0,hen:0,bs:0,xong:0,thieu:0};r.tong++;if(k.trang_thai==='XONG'){r.xong++;return}r.mo++;if(k.thieu)r.thieu++;if(!k.so_lan&&(!k.sau_xong||k.loai_file))r.chua++;if(k.hen_luc&&new Date(k.hen_luc).getTime()<nay)r.hen++;if(k.can_bs)r.bs++});
+  if(a&&a.du===false&&a.kho&&a.kho.so){var c=o['chua-chia']=o['chua-chia']||{ten:'Chưa chia',tong:0,mo:0,chua:0,hen:0,bs:0,xong:0,thieu:0};c.tong+=a.kho.so;c.mo+=a.kho.so;c.chua+=a.kho.so;c.thieu+=a.kho.thieu}
   var R=Object.keys(o).map(function(x){return o[x]}).sort(function(x,y){return y.mo-x.mo}),h=['Người chăm sóc','Tổng','Đang chăm','Chưa điền tên/SĐT','Chưa ghi lần nào','Quá giờ hẹn','Cần bác sĩ','Đã xong'];
   m.innerHTML=dau+(R.length?'<div class="card" data-kctt style="overflow:auto"><table style="width:100%;border-collapse:collapse"><tr>'+h.map(function(x){return '<th style="text-align:left;padding:8px;font-size:12px;color:var(--soft)">'+x+'</th>'}).join('')+'</tr>'+R.map(function(r){return '<tr>'+[r.ten,r.tong,r.mo,r.thieu,r.chua,r.hen,r.bs,r.xong].map(function(x,i){return '<td style="padding:10px 8px;border-top:1px solid var(--line);white-space:nowrap">'+(i?x:'<b>'+chu(x)+'</b>')+'</td>'}).join('')+'</tr>'}).join('')+'</table></div>':'<div class="card" data-kctt>Chưa có khách cũ nào được nhập.</div>')}}
 /* Đếm khách cũ lấy từ chính màn chăm sóc */
@@ -60,8 +71,8 @@ function soThat(m){var dau='<div class="card"><h2 style="font-size:18px;margin:0
 function count(){kcLuc=Date.now();var tk=kcDem=(ME&&ME.ma_tk)||'',f=null,g=document.querySelector('#kf>iframe[data-kcf][src^="kc.html?"]'),bo=function(){if(f)f.remove()};
  if(g){var gw=null;try{gw=g.contentWindow;if(!(gw.KCLIVE&&gw.KCLIVE.ready&&gw.K))gw=null}catch(e){gw=null}if(gw)dem(gw);else g.addEventListener('load',function(){dem(g.contentWindow)},{once:true});return}
  /* nhân viên, quản lý, ASM (16/12): tải luôn vào khung giữ sẵn, lần đầu bấm Khách cũ là hiện ngay; không tải lại trang ẩn mỗi lần đếm */
- if(window.kfBox&&!MAU&&ME){kfBox().insertAdjacentHTML('beforeend','<iframe class="cocf" data-kcf title="Khách cũ" src="kc.html?embed=1&v=1219b#cham"></iframe>');g=kfBox().lastElementChild;g.onload=function(){skin(g);fit();dem(g.contentWindow)};return}
- f=document.createElement('iframe');f.src='kc.html?embed=1&v=1219b';f.style.display='none';f.onload=function(){dem(f.contentWindow)};document.body.appendChild(f);
+ if(window.kfBox&&!MAU&&ME){kfBox().insertAdjacentHTML('beforeend','<iframe class="cocf" data-kcf title="Khách cũ" src="kc.html?embed=1&v=1219c#cham"></iframe>');g=kfBox().lastElementChild;g.onload=function(){skin(g);fit();dem(g.contentWindow)};return}
+ f=document.createElement('iframe');f.src='kc.html?embed=1&v=1219c';f.style.display='none';f.onload=function(){dem(f.contentWindow)};document.body.appendChild(f);
  function dem(w){(w.KCLIVE?w.KCLIVE.ready:Promise.resolve()).then(function(){
  /* đổi tài khoản giữa chừng, hoặc không tải được: bỏ lượt này, giữ số cũ (và không đếm nhầm khách mẫu) */
  if(!MAU&&(!ME||ME.ma_tk!==tk||!w.KCLIVE||w.KCLIVE.loi)){bo();return}
@@ -147,7 +158,7 @@ function dbBang(){var L=dbPham(),asm=ME.vai_tro==='ASM',o='<table><thead><tr><th
  [['*','Tổng']].concat(DB_LOAI).forEach(function(l){var san=l[0]==='*'?dbSan('coc')&&dbSan('kc'):dbSan(l[0]);
   o+='<tr'+(l[0]==='*'?' class="sum"':' class="trong"')+'><th>'+l[1]+'<small>'+(san?dbDem(L,l[0],'*')+' việc':DB.xong?'chưa tải được':'đang tải…')+'</small></th>'+DB_TT.map(function(t){var n=san?dbDem(L,l[0],t[0]):null;return '<td>'+(n===null?'<span>–</span>':n?'<button type="button" data-db="'+l[0]+':'+t[0]+'" aria-label="'+l[1]+', '+t[1]+': '+n+'">'+n+'</button>':'<span>0</span>')+'</td>'}).join('')+'</tr>'});
  o+='</tbody></table>';
- var het=L.filter(function(x){return x.loai==='coc'&&x.tt==='het'}).length,cho=DB.kc?DB.kc.filter(function(k){return !k.ma_tk_cham&&k.trang_thai==='MO'}).length:0;
+ var het=L.filter(function(x){return x.loai==='coc'&&x.tt==='het'}).length,cho=DB.kc?DB.kc.filter(function(k){return !k.ma_tk_cham&&k.trang_thai==='MO'}).length+(DB.kc.du===false&&DB.kc.kho?DB.kc.kho.so:0):0;
  var ghi=['Tổng là toàn bộ việc được giao; ba dòng dưới là trong đó. Bấm vào số để xem danh sách. “Hôm nay” là việc đã ghi nhận trong ngày.'];
  if(het)ghi.push(het+' phiếu cọc đã hết hạn chưa chốt (tính trong tổng) <button type="button" class="dbl" data-db="coc:het" style="padding:0">Xem</button>.');
  if(cho)ghi.push(cho+' khách cũ chưa có người nhận (chưa tính).');
