@@ -433,6 +433,34 @@ if(ME.vai_tro!=='NHAN_VIEN'){
   giua.addEventListener('change',function(e){var k=e.target.getAttribute('data-khoa');if(k===null)return;if(e.target.checked)TICH[k]=1;else delete TICH[k];dem()});
   d.querySelector('[data-tim]').oninput=function(){q=boDau(this.value.trim());hien=100;giua.scrollTop=0;ve()};
   ve()};
+ /* ASM thu hồi về kho, xoá (ẩn, khôi phục được) khách đã giao. Mặc định chừa khách đã có người gọi, ghi kết quả hoặc nhân viên tự nhập (Hải 19/12) */
+ var loi35=function(e){if(/could not find|schema cache/i.test((e&&e.message)||''))toast('Chưa dùng được: máy chủ chưa chạy bản SQL 035.');else loi(e)};
+ var khoiThu=function(ds,chon){if(ME.vai_tro!=='ASM')return '';
+  var co=chon.length||Object.keys(LOC).some(function(f){return LOC[f]}),t=co?dungDe(ds):[],nt=t.filter(function(g){return g.ds.some(function(x){return !chuaChia(x)})}).length;
+  return '<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><div style="font-weight:800;margin-bottom:8px">Thu hồi, xoá khách</div>'+(co?'':'<p class="hint" style="margin:0 0 8px">Chọn bộ lọc ở trên (ví dụ Đang do: tên nhân viên) hoặc tích khách trước.</p>')+
+   '<button type="button" class="btn o" id="cdthu"'+(nt?'':' disabled')+'>Thu hồi '+(nt?nt+' khách ':'')+'về kho chưa chia</button><button type="button" class="btn o" id="cdxoa" style="margin-top:8px;color:var(--bad);border-color:var(--bad)"'+(t.length?'':' disabled')+'>Xoá '+(t.length?t.length+' ':'')+'khách</button><button type="button" class="btn o" id="cddaxoa" style="margin-top:8px">Xem khách đã xoá, khôi phục</button></div>'};
+ var bangGo=function(thu,ds,xong){var ca=false,v=null,dang=false,ids=maKc(ds);
+  var d=moBang(dauBang(thu?'Thu hồi về kho chưa chia':'Xoá khách'),'<button type="button" class="btn" data-lam disabled'+(thu?'':' style="background:var(--bad);border-color:var(--bad)"')+'>Đang đếm…</button>'),giua=d.querySelector('[data-giua]'),nut=d.querySelector('[data-lam]');
+  var so=function(){return v?ca?v.tat:v.chua:0},ten=function(){nut.textContent=(thu?'Thu hồi ':'Xoá ')+so()+' khách';nut.disabled=dang||!so()};
+  var ve=function(){var giu=(v.da_lam||0)+(v.tu_nhap||0),y=giua.querySelector('[data-ly]'),ly=y?y.value:'';
+   giua.innerHTML='<p style="margin:12px 0 8px">'+(thu?'Khách rời khỏi màn của nhân viên và về kho để chia lại. Lịch sử gọi, nhắn vẫn giữ.':'Khách biến mất khỏi màn của nhân viên và mọi danh sách. Xoá nhầm thì khôi phục được.')+'</p>'+
+    v.ai.map(function(a){var n=ca?a.tat:a.chua;return n?'<div style="display:flex;gap:10px;min-height:40px;align-items:center;border-bottom:1px solid var(--line)"><span style="flex:1;min-width:0">'+esc(a.ten)+'</span><b>'+n+' khách</b></div>':''}).join('')+
+    (giu?'<label style="display:flex;gap:10px;align-items:flex-start;padding:12px 0"><input type="checkbox" data-ca'+(ca?' checked':'')+' style="width:20px;height:20px;min-height:0;flex:none;margin-top:2px"><span><b>'+(thu?'Thu hồi':'Xoá')+' cả '+giu+' khách nhân viên đã làm'+(v.tu_nhap?' hoặc tự nhập':'')+'</b><br><span class="hint">'+[v.da_lam?v.da_lam+' khách đã có người gọi, nhắn hoặc ghi kết quả':'',v.tu_nhap?v.tu_nhap+' khách nhân viên tự nhập':''].filter(Boolean).join(', ')+'.'+(thu?'':' Xoá thì phần việc này không còn tính trong tiến độ.')+'</span></span></label>':'')+
+    (v.o_kho?'<p class="hint" style="margin:8px 0">'+v.o_kho+' khách đã ở sẵn trong kho, không cần thu.</p>':'')+
+    (thu?'':'<label class="f" style="margin-top:8px">Lý do xoá (bắt buộc)<input data-ly maxlength="150" autocomplete="off" placeholder="Ví dụ: up nhầm file"></label>');
+   y=giua.querySelector('[data-ly]');if(y)y.value=ly;ten()};
+  goi('u_kc_xem_thu',{p_ma_kcs:ids,p_thu:thu}).then(function(r){v=r;ve()},function(e){d.remove();loi35(e)});
+  giua.addEventListener('change',function(e){if(e.target.hasAttribute('data-ca')){ca=e.target.checked;ve()}});
+  d.addEventListener('click',function(e){if(dang)return;if(e.target===d||e.target.closest('[data-dong]')){d.remove();return}if(!e.target.closest('[data-lam]'))return;
+   var y=giua.querySelector('[data-ly]'),ly=y?y.value.trim():'';if(!thu&&ly.length<5){toast('Ghi lý do xoá, ít nhất 5 ký tự.');y.focus();return}
+   /* mỗi phần tối đa 1.000 khách, không cắt đôi một khách; các phần của một lần xoá chung một mã đợt để khôi phục một lượt */
+   dang=true;nut.disabled=true;nut.textContent=thu?'Đang thu hồi…':'Đang xoá…';var phan=[],da=0,dot=null;for(var i=0;i<ds.length;i+=1000)phan.push(maKc(ds.slice(i,i+1000)));
+   phan.reduce(function(p,m){return p.then(function(){return goi(thu?'u_kc_thu':'u_kc_xoa_loat',thu?{p_ma_kcs:m,p_ca_da_lam:ca,p_req:rid()}:{p_ma_kcs:m,p_ca_da_lam:ca,p_ly_do:ly,p_dot:dot,p_req:rid()}).then(function(r){da+=r.khach;dot=r.dot||dot})})},Promise.resolve()).then(function(){d.remove();xong((thu?'Đã thu hồi ':'Đã xoá ')+da+' khách.')},function(e){d.remove();if(da)xong(((e&&e.message)||'Lỗi giữa chừng')+' · mới '+(thu?'thu hồi ':'xoá ')+da+' khách, làm lại cho phần còn lại.');else loi35(e)})})};
+ var bangDaXoa=function(xong){var d=moBang(dauBang('Khách đã xoá'),''),giua=d.querySelector('[data-giua]'),ds=[];giua.innerHTML='<p class="hint" style="padding:12px 0">Đang tải…</p>';
+  goi('u_kc_dot_xoa',{}).then(function(a){ds=a||[];giua.innerHTML=ds.map(function(x,i){return '<div style="display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0"><span style="flex:1;min-width:0"><b>'+x.khach+' khách</b> · '+ngayVN(x.luc)+' '+x.luc.slice(11,16)+'<br><span class="hint">'+esc(x.ly_do)+'</span></span><button type="button" class="btn o sm" data-kp="'+i+'">Khôi phục</button></div>'}).join('')||'<p class="hint" style="padding:12px 0">Chưa xoá khách nào.</p>'},function(e){d.remove();loi35(e)});
+  d.addEventListener('click',function(e){if(e.target===d||e.target.closest('[data-dong]')){d.remove();return}var b=e.target.closest('[data-kp]');if(!b)return;var x=ds[b.dataset.kp];
+   if(!confirm('Khôi phục '+x.khach+' khách?\nKhách về lại đúng người đang chăm lúc xoá.'))return;b.disabled=true;b.textContent='Đang khôi phục…';
+   goi('u_kc_khoi_phuc',{p_dot:x.dot,p_req:rid()}).then(function(r){d.remove();xong('Đã khôi phục '+r.khach+' khách.'+(r.con?' '+r.con+' việc đã được up lại nên giữ bản mới.':''))},function(e){b.disabled=false;b.textContent='Khôi phục';loi(e)})})};
  window.veChia=function(){var box=$('#chia');if(!box||box.hidden)return;
   if(!TDU){box.innerHTML=loiTai?'<p>'+esc(loiTai)+'</p><button type="button" class="btn o" id="cdlai">Thử lại</button>':'<p class="hint" style="margin:0">Đang tải khách chưa chia…</p>';if(loiTai)$('#cdlai').onclick=function(){loiTai='';veChia();taiDs(1)};return}
   var sel=function(f,nhan){var v={};TAT.forEach(function(x){var g=gia[f](x);if(g)v[g]=(v[g]||0)+(x.trang_thai==='MO'?1:0)});if(LOC[f]&&v[LOC[f]]===undefined)v[LOC[f]]=0;return '<label class="f">'+nhan+'<select data-loc="'+f+'"><option value="">Tất cả</option>'+Object.keys(v).sort().map(function(g){return '<option value="'+esc(g)+'"'+(LOC[f]===g?' selected':'')+'>'+esc(f==='nhom'?TEN_NHOM[g]||g:g)+' ('+v[g]+')</option>'}).join('')+'</select></label>'};
@@ -444,11 +472,12 @@ if(ME.vai_tro!=='NHAN_VIEN'){
    BUOC('2. Giao cho ai')+oNguoi('cdn')+'</div>'+
    BUOC('3. Mỗi người bao nhiêu')+hopSo()+'<button class="btn" id="cdgiao" disabled>Giao khách</button></div>'+
    GACH+oShop('cdshop')+'<button class="btn o" id="cdchung"'+(n?'':' disabled')+'>Chuyển '+n+' khách về để chung</button></div>'+
-   GACH+'<label class="f">Đổi chủ đề cho '+n+' khách<select id="cddoi"><option value="?">Chọn chủ đề</option>'+opCD('')+'<option value="">Bỏ chủ đề</option></select></label><button class="btn o" id="cdgan"'+(n?'':' disabled')+'>Gắn chủ đề</button></div>';
+   GACH+'<label class="f">Đổi chủ đề cho '+n+' khách<select id="cddoi"><option value="?">Chọn chủ đề</option>'+opCD('')+'<option value="">Bỏ chủ đề</option></select></label><button class="btn o" id="cdgan"'+(n?'':' disabled')+'>Gắn chủ đề</button></div>'+khoiThu(ds,chon);
   var tai=$('#cdtai');if(tai)tai.onclick=function(){taiExcel(TAT.filter(khop),'Khách cũ - '+(LOC.cd||'tất cả chủ đề')+' - '+HOMNAY.split('-').reverse().join('-'),this)};
   box.querySelectorAll('[data-loc]').forEach(function(e){e.onchange=function(){LOC[e.dataset.loc]=e.value;SO={};veChia()}});
   var xong=function(t){LOC=trongLoc();TICH={};SO={};toast(t);taiDs()};
   $('#cdkh').onclick=bangKhach;
+  if($('#cdthu')){$('#cdthu').onclick=function(){bangGo(true,dungDe(nhomKhach()),xong)};$('#cdxoa').onclick=function(){bangGo(false,dungDe(nhomKhach()),xong)};$('#cddaxoa').onclick=function(){bangDaXoa(xong)}}
   var hop=$('#cdso');if(hop)hop.oninput=function(e){var m=e.target.getAttribute('data-so');if(!m)return;var v=parseInt(e.target.value,10);SO[m]=v>0?v:0;veSo()};
   if($('#cddeu'))$('#cddeu').onclick=function(){SO={};veSo()};
   veSo();
