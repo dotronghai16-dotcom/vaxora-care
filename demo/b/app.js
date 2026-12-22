@@ -699,10 +699,21 @@ var ASM = (function () {
     NAP.forEach(function (f) { if (map[f[0]] != null) return; var best = -1, bl = 0; H.forEach(function (h, i) { if (used[i] || !h) return; f[2].forEach(function (al) { if (al.length >= 5 && h.indexOf(al) >= 0 && al.length > bl) { bl = al.length; best = i } }) }); if (best >= 0) { map[f[0]] = best; used[best] = 1 } });
     return map
   }
+  /* dòng tiêu đề gộp ô dọc (vd "Người chăm sóc" ở dòng trên, "Họ tên/SĐT" tách ở dòng dưới):
+     ô dòng dưới rỗng thì lấy chữ dòng trên, để dò được cả các cột con nằm ở dòng dưới. */
+  function mergeHeaderRow(aoa, i) {
+    var r0 = aoa[i - 1] || [], r1 = aoa[i] || [], n = Math.max(r0.length, r1.length), out = [];
+    for (var j = 0; j < n; j++) out[j] = (r1[j] != null && String(r1[j]).trim() !== '') ? r1[j] : r0[j];
+    return out
+  }
+  function headerScore(m) { return Object.keys(m).length + (m.ho_ten != null ? 2 : 0) + (m.ngay_sinh != null ? 2 : 0) + (m.sdt != null ? 1 : 0) }
   function findHeader(aoa) {
-    var bi = 0, bs = -1, bm = {};
-    for (var i = 0; i < Math.min(25, aoa.length); i++) { var r = aoa[i] || [], m = guessMap(r), sc = Object.keys(m).length + (m.ho_ten != null ? 2 : 0) + (m.ngay_sinh != null ? 2 : 0); if (sc > bs) { bs = sc; bi = i; bm = m } }
-    return { row: bi, map: bm, score: bs }
+    var bi = 0, bs = -1, bm = {}, bc = null;
+    for (var i = 0; i < Math.min(25, aoa.length); i++) {
+      var r = aoa[i] || [], m = guessMap(r), sc = headerScore(m); if (sc > bs) { bs = sc; bi = i; bm = m; bc = null }
+      if (i > 0) { var rm = mergeHeaderRow(aoa, i), mm = guessMap(rm), smm = headerScore(mm); if (smm > bs) { bs = smm; bi = i; bm = mm; bc = rm } }
+    }
+    return { row: bi, map: bm, score: bs, cols: bc }
   }
   function cellStr(v) { if (v == null) return ''; if (v instanceof Date) return v.toISOString().slice(0, 10); return String(v).trim() }
   function buildImp() {
@@ -725,7 +736,7 @@ var ASM = (function () {
       if (r.maLam) e = 'Mã hồ sơ quá dài, Excel đã làm tròn số cuối'; else if (!r.ho_ten) e = 'Thiếu họ tên'; else if (!r.iso) e = r.ngay_sinh ? 'Ngày sinh không đọc được' : 'Thiếu ngày sinh'; else if (r.ma_tcqg && have[r.ma_tcqg]) e = 'Đã có trong kho (bỏ qua)'; else if (r.ma_tcqg && seen[r.ma_tcqg]) e = 'Trùng Mã hồ sơ trong file (dòng ' + seen[r.ma_tcqg] + ')'; if (r.ma_tcqg && !r.maLam && !seen[r.ma_tcqg]) seen[r.ma_tcqg] = r._dong; r.err = e; r.cat = !e ? 'ok' : /bỏ qua/.test(e) ? 'dup' : /trong file/.test(e) ? 'trung' : 'loi'; return r })
   }
   function setSrc(aoa, name, kind, sheet, lossy) {
-    var hd = findHeader(aoa); ST.impSrc = { aoa: aoa, hdr: hd.row, map: hd.map, name: name, kind: kind, sheet: sheet || '', cols: (aoa[hd.row] || []).map(cellStr), lossy: lossy || {} };
+    var hd = findHeader(aoa); ST.impSrc = { aoa: aoa, hdr: hd.row, map: hd.map, name: name, kind: kind, sheet: sheet || '', cols: (hd.cols || aoa[hd.row] || []).map(cellStr), lossy: lossy || {} };
     ST.imp = buildImp(); ST.impRes = null; ST.impBad = false; ST.impF = ''; ST.impPg = 1; render()
   }
   /* Số có hơn 15 chữ số trong Excel: máy tính chỉ giữ được khoảng 15-17 chữ số, nên mã hồ sơ dài bị đổi các số cuối.
@@ -1635,7 +1646,7 @@ var ASMIMG = (function () {
     var filt = !!(f.q || f.nosdt), shown = SH.filter(function (s) { return (!f.shop || s.id_shop === f.shop) && (byShop[s.id_shop] || (!f.q && !f.nosdt)) });
     h += '<div class="shgs">' + shown.map(function (s) {
       var ms = qlList(s.id_shop), ps = byShop[s.id_shop] || [], o = f.open[s.id_shop], open = o != null ? o : ((filt && ps.length > 0) || f.shop === s.id_shop);
-      return '<details class="shg" data-s="' + esc(s.id_shop) + '"' + (open ? ' open' : '') + '><summary><span class="shn1"><b>' + esc(s.ten_shop) + '</b><small>' + (ms.length ? 'Quản lý: ' + ms.map(function (m) { return esc(m.ho_ten) }).join(', ') : '<span class="tag t-late">Chưa có Quản lý</span>') + '</small></span><span class="shcnt">' + ps.length + ' người</span></summary><div class="shb"><div class="shbt"><button class="btn b3" data-setql="' + esc(s.id_shop) + '" style="min-height:36px;font-size:13px">Chọn Quản lý</button>' + (accs().some(function (a) { return a.id_shop === s.id_shop }) ? '<button class="btn b3" data-delshop="' + esc(s.id_shop) + '" style="min-height:36px;font-size:13px;color:var(--bad)">Xóa cả Shop</button>' : '') + '</div>' +
+      return '<details class="shg" data-s="' + esc(s.id_shop) + '"' + (open ? ' open' : '') + '><summary><span class="shn1"><b>' + esc(s.ten_shop) + '</b><small>' + (ms.length ? 'Quản lý: ' + ms.map(function (m) { return esc(m.ho_ten) }).join(', ') : '<span class="tag t-late">Chưa có Quản lý</span>') + '</small></span><span class="shcnt">' + ps.length + ' người</span></summary><div class="shb"><div class="shbt"><button class="btn b3" data-setql="' + esc(s.id_shop) + '" style="min-height:36px;font-size:13px">Chọn Quản lý</button>' + (accs().some(function (a) { return a.id_shop === s.id_shop }) ? '<button class="btn b3" data-delshop="' + esc(s.id_shop) + '" style="min-height:36px;font-size:13px;color:var(--bad)">Xóa cả Shop</button>' : '<button class="btn b3" data-delshoprow="' + esc(s.id_shop) + '" style="min-height:36px;font-size:13px;color:var(--bad)">Xóa Shop</button>') + '</div>' +
         (ps.length ? '<div class="tw"><table class="rt rta" data-nopg><thead><tr><th>Họ tên</th><th>Vai trò</th><th>SĐT</th><th>Đang giữ</th><th>Trạng thái</th><th>Mật khẩu</th><th>Đăng nhập gần nhất</th><th style="min-width:270px"></th></tr></thead><tbody>' + ps.map(tkRow).join('') + '</tbody></table></div>' : '<div class="meta" style="padding:6px 2px 10px">Không có tài khoản phù hợp với bộ lọc.</div>') + '</div></details>'
     }).join('') + (shown.length ? '' : '<div class="card"><div class="meta">Không có Shop hoặc tài khoản phù hợp.</div></div>') + '</div>';
     return h
@@ -1741,6 +1752,17 @@ var ASMIMG = (function () {
           .then(function () { d.remove(); return load(true).then(render).then(function () { if (loi.length) fail({ message: 'Xong nhưng còn ' + loi.length + ' lỗi: ' + loi.join('; ') }); else toast('Đã xóa cả Shop ' + shopName(shopId) + ' (' + people.length + ' người)') }) })
       }
     }, function (e) { d.remove(); fail(e) })
+  }
+  function delShopRow(shopId) {
+    var d = modal();
+    sheet(d, '<h2 style="font-size:18px;margin:0 0 6px">Xóa Shop</h2><div class="meta" style="margin-bottom:10px">' + esc(shopName(shopId)) + ' · 0 người</div>' +
+      '<div class="ro">Shop này đã hết người. Xóa thì Shop biến mất khỏi danh sách; chỉ xóa được nếu Shop chưa từng phát sinh Data TCQG, Cọc hay Khách cũ nào (nếu đã có, app sẽ báo và không xóa).</div>' +
+      '<div class="acts" style="margin-top:10px"><button class="btn b3" id="dsr-x" style="flex:1">Hủy</button><button class="btn xdo" id="dsr-ok" style="flex:1.4">Xóa Shop</button></div>', 420);
+    q(d, '#dsr-x').onclick = function () { d.remove() };
+    q(d, '#dsr-ok').onclick = function () {
+      var ok = q(d, '#dsr-ok'); ok.disabled = true; ok.textContent = 'Đang xóa…';
+      rpc('u_asm_shop_xoa', { p_id_shop: shopId, p_req: rid() }).then(function () { d.remove(); done('Đã xóa Shop ' + shopName(shopId)) }, function (e) { d.remove(); fail(e) })
+    }
   }
 
   /* ================= THƯ VIỆN ================= */
@@ -1989,6 +2011,7 @@ var ASMIMG = (function () {
     all('[data-tkdel]', function (b) { b.onclick = function () { delAsm(byAcc(b.dataset.tkdel)) } });
     all('[data-setql]', function (b) { b.onclick = function () { setQl(b.dataset.setql) } });
     all('[data-delshop]', function (b) { b.onclick = function () { delShop(b.dataset.delshop) } });
+    all('[data-delshoprow]', function (b) { b.onclick = function () { delShopRow(b.dataset.delshoprow) } });
     /* nhớ nhóm Shop nào đang mở để vẽ lại không bị gập */
     all('.shg > summary', function (sm) { sm.addEventListener('click', function () { var d = sm.parentNode; setTimeout(function () { AS.tk.open[d.getAttribute('data-s')] = d.open }, 0) }) });
     all('#hrbox > summary', function (sm) { sm.addEventListener('click', function () { var d = sm.parentNode; setTimeout(function () { AS.tk.hrOpen = d.open }, 0) }) });
