@@ -3551,13 +3551,22 @@ var MSG = (function () {
   function coLoc() { return ['cd', 'dot', 'shop', 'nv', 'giao', 'tu', 'den'].some(function (k) { return T.loc[k] }) || soChon() > 0 }
   function soChon() { return T.chon ? Object.keys(T.ids).length : 0 }
   function loiTen(e) { return /could not find|schema cache/i.test((e && e.message) || '') ? 'Máy chủ chưa chạy bản SQL 036 nên chưa dùng được màn này.' : (e && e.message) || 'Có lỗi, thử lại.' }
-  function locGui(them) { var o = {}; ['cd', 'dot', 'shop', 'nv', 'giao', 'theo', 'tu', 'den'].forEach(function (k) { if (T.loc[k]) o[k] = T.loc[k] }); if (T.ca) o.ca = true; if (them) for (var k in them) o[k] = them[k]; return o }
-  /* a: số theo bộ lọc + danh sách để tích; b: số của riêng phần đã tích */
+  function locGui(them, dao) { var o = {}; ['cd', 'dot', 'shop', 'nv', 'giao', 'theo', 'tu', 'den'].forEach(function (k) { if (T.loc[k]) o[k] = T.loc[k] }); if (dao ? !T.ca : T.ca) o.ca = true; if (them) for (var k in them) o[k] = them[k]; return o }
+  /* a: số theo bộ lọc + danh sách để tích; b: số của riêng phần đã tích; d: cùng phần đó nhưng đảo "gồm cả data đã có người làm",
+     để biết tích ô đó thì thêm bao nhiêu KHÁCH (một khách có thể có nhiều việc, nhiều lượt) */
   function tai() {
     var l = ++lan, ids = T.chon ? Object.keys(T.ids) : [], me = T; T.dang = true; T.hoi = false; ve();
-    Promise.all([rpc('u_xoa_xem', { p_loai: T.loai, p_loc: locGui(T.chon ? { ds: 1, tim: T.tim } : null) }), ids.length ? rpc('u_xoa_xem', { p_loai: T.loai, p_loc: locGui({ ids: ids }) }) : null]).then(function (a) {
-      if (l !== lan || me !== T) return; T.dang = false; T.loi = ''; T.v = a[0]; T.c = a[1] || a[0]; ve()
+    Promise.all([rpc('u_xoa_xem', { p_loai: T.loai, p_loc: locGui(T.chon ? { ds: 1, tim: T.tim } : null) }), ids.length ? rpc('u_xoa_xem', { p_loai: T.loai, p_loc: locGui({ ids: ids }) }) : null,
+      coLoc() ? rpc('u_xoa_xem', { p_loai: T.loai, p_loc: locGui(ids.length ? { ids: ids } : null, true) }).then(null, function () { return null }) : null]).then(function (a) {
+      if (l !== lan || me !== T) return; T.dang = false; T.loi = ''; T.v = a[0]; T.c = a[1] || a[0]; T.giuK = a[2] ? Math.abs(a[2].khach - T.c.khach) : null; ve()
     }, function (e) { if (l !== lan || me !== T) return; T.dang = false; T.loi = loiTen(e); ve() })
+  }
+  /* "Gồm cả …": số khách thêm vào khi tích; việc, lượt của khách đã nằm trong phần xoá thì ghi số việc */
+  function giuChu(c) {
+    var x = T.giuK, y = c.giu, dv = T.loai === 'coc' ? 'khách' : 'lượt việc';
+    if (x == null) return so(y) + ' ' + dv + ' đã có người làm';
+    if (!x) return so(y) + ' ' + dv + ' đã có người làm, của khách đã nằm trong phần xoá';
+    return so(x) + ' khách đã có người làm' + (y !== x ? ' (' + so(y) + ' ' + dv + ')' : '');
   }
   function taiDot() { rpc('u_xoa_dot', {}).then(function (a) { DOT = a || []; dotLoi = ''; ve() }, function (e) { DOT = []; dotLoi = loiTen(e); ve() }) }
   /* vừa xoá hoặc khôi phục: số ở Tổng quan, Báo cáo, Cọc, Khách cũ phải đọc lại */
@@ -3591,7 +3600,7 @@ var MSG = (function () {
     var c = T.c, h = ''; if (!c) return '<div class="meta">Đang đếm…</div>';
     if (!coLoc()) return '<div class="meta">Đang có ' + so(c.tong) + ' ' + TEN[T.loai] + '. Chọn ít nhất một bộ lọc ở trên, hoặc bấm “Chọn từng khách”.</div>';
     h += '<div class="xdn"><b>' + so(c.khach) + '</b><span>khách' + (c.so !== c.khach ? ' (' + so(c.so) + ' lượt việc)' : '') + '<small>' + (c.ls ? 'kèm ' + so(c.ls) + ' lượt gọi, nhắn, ghi kết quả' : 'chưa có lịch sử gọi, nhắn') + '</small></span></div>';
-    if (c.giu) h += '<label class="xdc xdg"><input type="checkbox" id="xd-ca"' + (T.ca ? ' checked' : '') + '><span><b>Gồm cả ' + so(c.giu) + ' khách đã có người làm</b><small>' + (T.loai === 'kc' ? 'Đã gọi, nhắn, ghi kết quả, hoặc nhân viên tự nhập.' : 'Đã gọi, nhắn hoặc ghi kết quả.') + (T.ca ? ' Các khách này đang nằm trong phần xoá.' : ' Đang được chừa lại.') + '</small></span></label>';
+    if (c.giu) h += '<label class="xdc xdg"><input type="checkbox" id="xd-ca"' + (T.ca ? ' checked' : '') + '><span><b>Gồm cả ' + giuChu(c) + '</b><small>' + (T.loai === 'kc' ? 'Đã gọi, nhắn, ghi kết quả, hoặc nhân viên tự nhập.' : 'Đã gọi, nhắn hoặc ghi kết quả.') + (T.ca ? ' Đang nằm trong phần xoá.' : ' Đang được chừa lại.') + '</small></span></label>';
     var A = c.ai, n = T.het ? A.length : 6;
     return h + A.slice(0, n).map(function (a) { return '<div class="xda"><span><b>' + esc(a[4] ? ai(a[0], a[1]) : 'Trong kho, chưa giao') + '</b>' + (a[1] ? '<small>' + esc(shTen(a[1])) + '</small>' : '') + '</span><b>' + so(a[2]) + '</b></div>' }).join('') + (A.length > n ? '<button class="btn b3" id="xd-het" style="width:100%;margin-top:8px">Xem cả ' + A.length + ' người</button>' : '')
   }
