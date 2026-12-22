@@ -2471,6 +2471,7 @@ var MSG = (function () {
   function ttActive() { return (TTC.rows || []).filter(function (r) { return r.dang_dung && (r.ten || r.dia_chi) }) }
   function ttPick() {
     var L = ttActive(); if (!L.length) return null; var c = S && S.tt, r = L.filter(function (x) { return x.ma === c })[0];
+    if (!r) r = L.filter(function (x) { return x.ma === (ME && ME.id_trung_tam) })[0];
     if (!r) { var ls = ''; try { ls = localStorage.getItem('vx_tt') || '' } catch (e) { } r = L.filter(function (x) { return x.ma === ls })[0] || L.filter(function (x) { return x.mac_dinh })[0] || L[0] }
     return r
   }
