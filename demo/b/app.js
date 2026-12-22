@@ -658,7 +658,7 @@ var ASM = (function () {
   /* ---------- Nạp Data ---------- */
   var TPL = 'ma_tcqg,ho_ten,ngay_sinh,gioi_tinh,ten_lien_he,quan_he,sdt\nTC900001,Nguyễn Văn An,15/03/2026,M,Nguyễn Thị Lan,Mẹ,0900123456\nTC900002,Trần Bảo Ngọc,2026-01-20,F,Trần Văn Hùng,Bố,0900654321\n';
   var NAP = [
-    ['ma_tcqg', 'Mã hồ sơ', ['ma tcqg', 'ma ho so', 'ma doi tuong', 'ma dinh danh', 'ma tiem chung', 'ma khach', 'ma khach hang', 'ma'], 0],
+    ['ma_tcqg', 'Mã trẻ (mã TCQG)', ['ma tcqg', 'ma tre', 'ma so tre', 'ma tre em', 'ma ho so', 'ma doi tuong', 'ma dinh danh', 'ma tiem chung', 'ma khach', 'ma khach hang', 'ma'], 0],
     ['ho_ten', 'Họ tên', ['ho ten', 'ho va ten', 'ten doi tuong', 'ho ten doi tuong', 'ho ten tre', 'ten tre', 'ten khach', 'ten khach hang', 'ho ten khach hang', 'ho va ten doi tuong'], 1],
     ['ngay_sinh', 'Ngày sinh', ['ngay sinh', 'ngay thang nam sinh', 'sinh ngay', 'ngay sinh doi tuong', 'dob', 'ns'], 1],
     ['gioi_tinh', 'Giới tính', ['gioi tinh', 'gt', 'phai'], 0],
