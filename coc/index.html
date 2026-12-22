@@ -219,7 +219,7 @@ function vList(){var L=scopeList(),q=bo(S.q.trim()),cnt={};FN.forEach(function(f
  else{var sh=Object.keys(D.shops).filter(function(k){return D.phieu.some(function(c){return c.id_shop===k})}),nvs={};D.phieu.forEach(function(c){if(!S.shop||c.id_shop===S.shop)nvs[c.nguoi_nhap]=1});
   h+='<div class="card" style="margin-bottom:10px"><h2>'+(ME.vai_tro==='ASM'?'Danh sách cọc KV19':'Cọc của NV trong Shop')+'</h2><div class="muted small">Chỉ xem. Cọc của ai người đó xử lý.'+(ME.vai_tro==='QUAN_LY'?' Quản lý không thấy SĐT khách.':'')+'</div>'+
   '<div class="search">'+(ME.vai_tro==='ASM'?'<select id="fshop"><option value="">Tất cả Shop</option>'+sh.map(function(k){return '<option value="'+esc(k)+'"'+(S.shop===k?' selected':'')+'>'+esc(shopName(k))+'</option>'}).join('')+'</select>':'')+
-  '<select id="fnv"><option value="">Tất cả người nhập</option>'+Object.keys(nvs).map(function(k){return '<option value="'+esc(k)+'"'+(S.nv===k?' selected':'')+'>'+esc(nm(k))+'</option>'}).join('')+'</select></div>'+(ME.vai_tro==='ASM'?'<button class="btn sm" id="csv">⤓ Tải file CSV (theo bộ lọc)</button>':'')+'</div>'+khoSum()}
+  '<select id="fnv"><option value="">Tất cả người nhập</option>'+Object.keys(nvs).map(function(k){return '<option value="'+esc(k)+'"'+(S.nv===k?' selected':'')+'>'+esc(nm(k))+'</option>'}).join('')+'</select></div>'+(ME.vai_tro==='ASM'?'<div class="acts" style="margin-top:0"><button class="btn sm" id="csv">⤓ Tải file CSV (theo bộ lọc)</button><button class="btn sm danger" id="xoacoc">Xoá data cọc</button></div>':'')+'</div>'+khoSum()}
  h+='<div class="search"><input id="q" placeholder="Tìm tên, mã cọc, số đơn, vaccine'+(ME.vai_tro==='QUAN_LY'&&S.tab==='ds'?'':', SĐT')+'…" value="'+esc(S.q)+'"></div>';
  h+='<div class="chips">'+FN.map(function(f){return '<button class="chip'+(S.f===f[0]?' on':'')+'" data-f="'+f[0]+'">'+f[1]+'<em>'+cnt[f[0]]+'</em></button>'}).join('')+'</div>';
  if(!S.sel&&M.length&&innerWidth>=960)S.sel=M[0].ma_coc;
@@ -231,7 +231,7 @@ function bindList(){var q=$('#q');if(q)q.oninput=function(){S.q=q.value;var p=q.
  $$('[data-f]').forEach(function(b){b.onclick=function(){S.f=b.dataset.f;S.sel=null;S.more=0;render()}});
  var fs=$('#fshop');if(fs)fs.onchange=function(){S.shop=fs.value;S.nv='';S.sel=null;render()};var fn=$('#fnv');if(fn)fn.onchange=function(){S.nv=fn.value;S.sel=null;render()};
  $$('[data-g]').forEach(function(b){b.onclick=function(){var k=b.dataset.g;if(ME.vai_tro==='ASM'&&!S.shop){S.shop=k;S.nv=''}else S.nv=S.nv===k?'':k;S.sel=null;S.more=0;render()}});
- var mo=$('#more');if(mo)mo.onclick=function(){S.more=(S.more||60)+60;render()};var cv=$('#csv');if(cv)cv.onclick=csv;
+ var mo=$('#more');if(mo)mo.onclick=function(){S.more=(S.more||60)+60;render()};var cv=$('#csv');if(cv)cv.onclick=csv;var xc=$('#xoacoc');if(xc)xc.onclick=function(){if(window.parent!==window)window.parent.postMessage({xoaData:'coc',shop:S.shop||'',nv:S.nv||''},location.origin);else toast('Mở Vaxora Care, mục Xoá data.',0,1)};   /* 20/12: xoá ở màn chung Xoá data của ASM */
  $$('#list .cc').forEach(function(e){e.onclick=function(){S.sel=e.dataset.ma;if(innerWidth>=960)render();else openDetail(S.sel)}});bindDetail(document)}
 
 /* ===== Chi tiết + xử lý (giống Vaxora) ===== */
