@@ -1635,7 +1635,7 @@ var ASMIMG = (function () {
     var filt = !!(f.q || f.nosdt), shown = SH.filter(function (s) { return (!f.shop || s.id_shop === f.shop) && (byShop[s.id_shop] || (!f.q && !f.nosdt)) });
     h += '<div class="shgs">' + shown.map(function (s) {
       var ms = qlList(s.id_shop), ps = byShop[s.id_shop] || [], o = f.open[s.id_shop], open = o != null ? o : ((filt && ps.length > 0) || f.shop === s.id_shop);
-      return '<details class="shg" data-s="' + esc(s.id_shop) + '"' + (open ? ' open' : '') + '><summary><span class="shn1"><b>' + esc(s.ten_shop) + '</b><small>' + (ms.length ? 'Quản lý: ' + ms.map(function (m) { return esc(m.ho_ten) }).join(', ') : '<span class="tag t-late">Chưa có Quản lý</span>') + '</small></span><span class="shcnt">' + ps.length + ' người</span></summary><div class="shb"><div class="shbt"><button class="btn b3" data-setql="' + esc(s.id_shop) + '" style="min-height:36px;font-size:13px">Chọn Quản lý</button></div>' +
+      return '<details class="shg" data-s="' + esc(s.id_shop) + '"' + (open ? ' open' : '') + '><summary><span class="shn1"><b>' + esc(s.ten_shop) + '</b><small>' + (ms.length ? 'Quản lý: ' + ms.map(function (m) { return esc(m.ho_ten) }).join(', ') : '<span class="tag t-late">Chưa có Quản lý</span>') + '</small></span><span class="shcnt">' + ps.length + ' người</span></summary><div class="shb"><div class="shbt"><button class="btn b3" data-setql="' + esc(s.id_shop) + '" style="min-height:36px;font-size:13px">Chọn Quản lý</button>' + (accs().some(function (a) { return a.id_shop === s.id_shop }) ? '<button class="btn b3" data-delshop="' + esc(s.id_shop) + '" style="min-height:36px;font-size:13px;color:var(--bad)">Xóa cả Shop</button>' : '') + '</div>' +
         (ps.length ? '<div class="tw"><table class="rt rta" data-nopg><thead><tr><th>Họ tên</th><th>Vai trò</th><th>SĐT</th><th>Đang giữ</th><th>Trạng thái</th><th>Mật khẩu</th><th>Đăng nhập gần nhất</th><th style="min-width:270px"></th></tr></thead><tbody>' + ps.map(tkRow).join('') + '</tbody></table></div>' : '<div class="meta" style="padding:6px 2px 10px">Không có tài khoản phù hợp với bộ lọc.</div>') + '</div></details>'
     }).join('') + (shown.length ? '' : '<div class="card"><div class="meta">Không có Shop hoặc tài khoản phù hợp.</div></div>') + '</div>';
     return h
@@ -1646,21 +1646,30 @@ var ASMIMG = (function () {
     q(d, '#cc').onclick = function () { copy(txt); toast('Đã chép thông tin đăng nhập') }; q(d, '#cx').onclick = function () { d.remove() }
   }
   function accModal(a) {
-    var isNew = !a, SH = U.shops(), m = { ho_ten: a ? a.ho_ten : '', email: a ? a.email : '', vai_tro: a ? a.vai_tro : 'NHAN_VIEN', id_shop: a ? a.id_shop : (ST.shop || (SH[0] || {}).id_shop || ''), trang_thai: a ? a.trang_thai : 'HOAT_DONG', mk: isNew ? genPw() : '', thay: false, sdt: a ? a.sdt || '' : '' }, d = modal();
+    var isNew = !a, SH = U.shops(), m = { ho_ten: a ? a.ho_ten : '', email: a ? a.email : '', vai_tro: a ? a.vai_tro : 'NHAN_VIEN', id_shop: a ? a.id_shop : (ST.shop || (SH[0] || {}).id_shop || ''), trang_thai: a ? a.trang_thai : 'HOAT_DONG', mk: isNew ? genPw() : '', thay: false, sdt: a ? a.sdt || '' : '', shMa: '', shTen: '' }, d = modal();
     function draw() {
-      sheet(d, '<h2 style="font-size:18px;margin:0 0 10px">' + (isNew ? 'Thêm tài khoản' : 'Sửa tài khoản') + '</h2><div class="form2" style="margin-top:0"><div><label class="meta">Họ tên</label><input id="f-ten" value="' + esc(m.ho_ten) + '"></div><div><label class="meta">Email đăng nhập</label><input id="f-em" type="email" value="' + esc(m.email) + '"' + (isNew ? '' : ' disabled') + '></div><div><label class="meta">Vai trò</label>' + sel('f-vt', [['NHAN_VIEN', 'Nhân viên'], ['QUAN_LY', 'Quản lý']], m.vai_tro) + '</div><div><label class="meta">Shop</label>' + sel('f-sh', SH.map(function (s) { return [s.id_shop, s.ten_shop] }), m.id_shop) + '</div><div style="grid-column:1/-1"><label class="meta">SĐT nhân viên (hiện trong chữ ký mọi tin nhắn gửi khách, 10 số)</label><input id="f-sdt" type="tel" inputmode="tel" placeholder="Ví dụ 0912345678" value="' + esc(m.sdt) + '" autocomplete="off"></div>' +
+      var shopMoi = m.id_shop === '__new__';
+      sheet(d, '<h2 style="font-size:18px;margin:0 0 10px">' + (isNew ? 'Thêm tài khoản' : 'Sửa tài khoản') + '</h2><div class="form2" style="margin-top:0"><div><label class="meta">Họ tên</label><input id="f-ten" value="' + esc(m.ho_ten) + '"></div><div><label class="meta">Email đăng nhập</label><input id="f-em" type="email" value="' + esc(m.email) + '"' + (isNew ? '' : ' disabled') + '></div><div><label class="meta">Vai trò</label>' + sel('f-vt', [['NHAN_VIEN', 'Nhân viên'], ['QUAN_LY', 'Quản lý']], m.vai_tro) + '</div><div><label class="meta">Shop</label>' + sel('f-sh', SH.map(function (s) { return [s.id_shop, s.ten_shop] }).concat([['__new__', '+ Tạo Shop mới…']]), m.id_shop) + '</div>' +
+        (shopMoi ? '<div><label class="meta">Mã shop mới (3–20 chữ/số)</label><input id="f-shma" value="' + esc(m.shMa) + '" autocomplete="off"></div><div><label class="meta">Tên Shop mới</label><input id="f-shten" value="' + esc(m.shTen) + '" autocomplete="off"></div>' : '') +
+        '<div style="grid-column:1/-1"><label class="meta">SĐT nhân viên (hiện trong chữ ký mọi tin nhắn gửi khách, 10 số)</label><input id="f-sdt" type="tel" inputmode="tel" placeholder="Ví dụ 0912345678" value="' + esc(m.sdt) + '" autocomplete="off"></div>' +
         (isNew ? '<div style="grid-column:1/-1"><label class="meta">Mật khẩu ban đầu (tối thiểu 8 ký tự)</label><div class="row"><input id="f-mk" value="' + esc(m.mk) + '" autocomplete="off"><button class="btn b3" id="f-gen" style="min-height:44px">Tạo ngẫu nhiên</button></div></div>' : '<div><label class="meta">Trạng thái</label>' + sel('f-tt', [['HOAT_DONG', 'Đang hoạt động'], ['NGUNG', 'Đã khóa']], m.trang_thai) + '</div>') + '</div>' +
         (!isNew && a.vai_tro !== m.vai_tro || !isNew && a.id_shop !== m.id_shop ? '<div class="ro" style="margin-top:10px">Lượt đang giữ vẫn giữ tên người này và vẫn ghi Shop lúc giao. Quản lý cũ của Shop sẽ không còn xem được nếu người này chuyển Shop.</div>' : '') +
         '<div class="acts" style="margin-top:12px"><button class="btn b3" id="f-x" style="flex:1">Hủy</button><button class="btn b1" id="f-ok" style="flex:1.4">' + (isNew ? 'Tạo tài khoản' : 'Lưu') + '</button></div>');
       q(d, '#f-ten').oninput = function (e) { m.ho_ten = e.target.value }; q(d, '#f-sdt').oninput = function (e) { m.sdt = e.target.value }; var em = q(d, '#f-em'); em.oninput = function (e) { m.email = e.target.value };
       q(d, '#f-vt').onchange = function (e) { m.vai_tro = e.target.value; m.thay = false; m.ho_ten = q(d, '#f-ten').value; m.email = em.value; draw() }; q(d, '#f-sh').onchange = function (e) { m.id_shop = e.target.value; m.thay = false; m.ho_ten = q(d, '#f-ten').value; m.email = em.value; draw() };
+      var shma = q(d, '#f-shma'); if (shma) shma.oninput = function (e) { m.shMa = e.target.value }; var shten = q(d, '#f-shten'); if (shten) shten.oninput = function (e) { m.shTen = e.target.value };
       var tt = q(d, '#f-tt'); if (tt) tt.onchange = function (e) { m.trang_thai = e.target.value; m.ho_ten = q(d, '#f-ten').value; draw() };
       var mk = q(d, '#f-mk'); if (mk) { mk.oninput = function (e) { m.mk = e.target.value }; q(d, '#f-gen').onclick = function () { m.mk = genPw(); mk.value = m.mk } }
       q(d, '#f-x').onclick = function () { d.remove() };
       q(d, '#f-ok').onclick = function () {
-        m.ho_ten = q(d, '#f-ten').value; m.email = em.value; if (mk) m.mk = mk.value; var b = q(d, '#f-ok'); b.disabled = true;
-        var p = isNew ? rpc('u_asm_account_create', { p_ho_ten: m.ho_ten, p_email: m.email, p_vai_tro: m.vai_tro, p_id_shop: m.id_shop, p_mat_khau: m.mk, p_thay_ql: m.thay, p_req: rid(), p_sdt: m.sdt || null }) : rpc('u_asm_account_update', { p_ma_tk: a.ma_tk, p_ho_ten: m.ho_ten, p_vai_tro: m.vai_tro, p_id_shop: m.id_shop, p_trang_thai: m.trang_thai, p_thay_ql: m.thay, p_req: rid(), p_sdt: m.sdt || '' });
-        p.then(function (r) { d.remove(); if (isNew) { var pw0 = m.mk; creds('Đã tạo tài khoản', r.email, pw0); mkSave(r.ma_tk, pw0, 'ASM_TAO').then(function () { return load(true) }).then(render) } else done('Đã lưu' + (m.trang_thai === 'NGUNG' && r.luot_dang_giu ? '. Người này còn giữ ' + r.luot_dang_giu + ' lượt mở, hãy thu hồi hoặc giao lại ở mục Phân công.' : '')) }, function (e) { b.disabled = false; fail(e) })
+        m.ho_ten = q(d, '#f-ten').value; m.email = em.value; if (mk) m.mk = mk.value; if (shma) m.shMa = shma.value; if (shten) m.shTen = shten.value;
+        if (shopMoi && !/^[A-Za-z0-9]{3,20}$/.test(m.shMa.trim())) { fail({ message: 'Mã shop mới phải 3–20 chữ hoặc số.' }); return }
+        if (shopMoi && !m.shTen.trim()) { fail({ message: 'Thiếu tên Shop mới.' }); return }
+        var b = q(d, '#f-ok'); b.disabled = true;
+        (shopMoi ? rpc('u_asm_shop_save', { p_ma_shop: m.shMa.trim(), p_ten_shop: m.shTen.trim(), p_req: rid() }) : Promise.resolve(null)).then(function (sres) {
+          var idShop = sres ? sres.id_shop : m.id_shop;
+          return isNew ? rpc('u_asm_account_create', { p_ho_ten: m.ho_ten, p_email: m.email, p_vai_tro: m.vai_tro, p_id_shop: idShop, p_mat_khau: m.mk, p_thay_ql: m.thay, p_req: rid(), p_sdt: m.sdt || null }) : rpc('u_asm_account_update', { p_ma_tk: a.ma_tk, p_ho_ten: m.ho_ten, p_vai_tro: m.vai_tro, p_id_shop: idShop, p_trang_thai: m.trang_thai, p_thay_ql: m.thay, p_req: rid(), p_sdt: m.sdt || '' })
+        }).then(function (r) { d.remove(); if (isNew) { var pw0 = m.mk; creds('Đã tạo tài khoản', r.email, pw0); mkSave(r.ma_tk, pw0, 'ASM_TAO').then(function () { return load(true) }).then(render) } else done('Đã lưu' + (m.trang_thai === 'NGUNG' && r.luot_dang_giu ? '. Người này còn giữ ' + r.luot_dang_giu + ' lượt mở, hãy thu hồi hoặc giao lại ở mục Phân công.' : '')) }, function (e) { b.disabled = false; fail(e) })
       }
     }
     draw()
@@ -1688,11 +1697,50 @@ var ASMIMG = (function () {
         .then(function () { d.remove(); done('Đã cập nhật Quản lý của ' + shopName(shopId)) }, function (e) { ok.disabled = false; fail(e) })
     }
   }
+  function matSauXoa(x) {
+    var mat = [];
+    if (x.data_luot) mat.push(x.data_luot + ' lượt Data TCQG (' + x.data_khach + ' khách)');
+    if (x.coc_phieu) mat.push(x.coc_phieu + ' phiếu cọc');
+    if (x.kc_dang_cham) mat.push(x.kc_dang_cham + ' khách cũ đang chăm (' + x.kc_khach + ' khách)');
+    return mat
+  }
   function delAsm(a) {
     var n = openN(a.ma_tk), d = modal();
-    sheet(d, '<h2 style="font-size:18px;margin:0 0 6px">Xóa tài khoản</h2><div class="meta" style="margin-bottom:10px">' + esc(a.ho_ten) + ' · ' + esc(a.email) + '</div><div class="ro">Xóa hẳn tài khoản này, <b>không hoàn tác được</b>. Chỉ xóa được khi người này chưa có lịch sử làm việc (chưa được giao lượt, chưa liên hệ khách) — ví dụ nhập sai hoặc nghỉ trước khi làm gì. Nếu đã có lịch sử, hệ thống từ chối xóa và anh dùng <b>Khóa</b> để giữ lịch sử chăm sóc khách.' + (n ? ' <b>Người này đang giữ ' + n + ' lượt mở.</b>' : '') + '</div><div class="acts" style="margin-top:10px"><button class="btn b3" id="x-x" style="flex:1">Hủy</button><button class="btn b1" id="x-ok" style="flex:1.4;background:var(--bad)">Xóa hẳn</button></div>', 480);
-    q(d, '#x-x').onclick = function () { d.remove() };
-    q(d, '#x-ok').onclick = function () { var b = q(d, '#x-ok'); b.disabled = true; rpc('u_asm_account_delete', { p_ma_tk: a.ma_tk, p_req: rid() }).then(function () { d.remove(); done('Đã xóa ' + a.ho_ten) }, function (e) { b.disabled = false; fail(e) }) }
+    sheet(d, '<h2 style="font-size:18px;margin:0 0 6px">Xóa tài khoản</h2><div class="meta" style="margin-bottom:10px">' + esc(a.ho_ten) + ' · ' + esc(a.email) + '</div><div class="meta">Đang tính số liệu sẽ mất…</div>', 480);
+    rpc('u_asm_tk_xoa_xem', { p_ma_tk: a.ma_tk }).then(function (x) {
+      var mat = matSauXoa(x), giuThem = x.kc_da_nhap_rieng ? ' ' + x.kc_da_nhap_rieng + ' khách cũ do người này nhập nhưng người khác đang chăm sẽ được <b>giữ lại</b> (chỉ đổi người nhập).' : '';
+      sheet(d, '<h2 style="font-size:18px;margin:0 0 6px">Xóa tài khoản</h2><div class="meta" style="margin-bottom:10px">' + esc(a.ho_ten) + ' · ' + esc(a.email) + '</div>' +
+        (n ? '<div class="ro">Đang giữ ' + n + ' lượt mở.</div>' : '') +
+        '<div class="err">Xóa hẳn tài khoản này, <b>không hoàn tác được</b>. Người này sẽ không đăng nhập được nữa.' + (mat.length ? ' Mất luôn: ' + mat.join(', ') + ' — cả lịch sử gọi, nhắn, kết quả.' : ' Người này chưa có dữ liệu gì để mất.') + giuThem + '</div>' +
+        '<label class="gf">Gõ chữ XOA HAN để xác nhận<input id="x-go" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>' +
+        '<div class="acts" style="margin-top:10px"><button class="btn b3" id="x-x" style="flex:1">Hủy</button><button class="btn xdo" id="x-ok" style="flex:1.4" disabled>Xóa hẳn</button></div>', 480);
+      q(d, '#x-x').onclick = function () { d.remove() };
+      var go = q(d, '#x-go'), ok = q(d, '#x-ok'); go.oninput = function () { ok.disabled = go.value.trim().toUpperCase() !== 'XOA HAN' }; go.focus();
+      ok.onclick = function () { ok.disabled = true; rpc('u_asm_account_delete', { p_ma_tk: a.ma_tk, p_req: rid() }).then(function () { d.remove(); done('Đã xóa ' + a.ho_ten) }, function (e) { ok.disabled = false; fail(e) }) }
+    }, function (e) { d.remove(); fail(e) })
+  }
+  function delShop(shopId) {
+    var people = accs().filter(function (a) { return a.id_shop === shopId });
+    if (!people.length) { toast('Shop này không có tài khoản nào', 0, 1); return }
+    var d = modal();
+    sheet(d, '<h2 style="font-size:18px;margin:0 0 6px">Xóa cả Shop</h2><div class="meta" style="margin-bottom:10px">' + esc(shopName(shopId)) + ' · ' + people.length + ' người</div><div class="meta">Đang tính số liệu sẽ mất…</div>', 480);
+    Promise.all(people.map(function (a) { return rpc('u_asm_tk_xoa_xem', { p_ma_tk: a.ma_tk }) })).then(function (xs) {
+      var t = { data_luot: 0, data_khach: 0, coc_phieu: 0, kc_dang_cham: 0, kc_khach: 0 };
+      xs.forEach(function (x) { Object.keys(t).forEach(function (k) { t[k] += x[k] || 0 }) });
+      var mat = matSauXoa(t);
+      sheet(d, '<h2 style="font-size:18px;margin:0 0 6px">Xóa cả Shop</h2><div class="meta" style="margin-bottom:10px">' + esc(shopName(shopId)) + ' · <b>' + people.length + ' người</b></div>' +
+        '<div class="err">Xóa hẳn toàn bộ ' + people.length + ' tài khoản của Shop này, <b>không hoàn tác được</b>. Mọi người sẽ không đăng nhập được nữa.' + (mat.length ? ' Mất luôn: ' + mat.join(', ') + '.' : '') + ' Shop vẫn còn (chỉ hết người); dữ liệu lịch sử cũ của Shop không đổi.</div>' +
+        '<div style="font-size:13px;line-height:1.7;margin-bottom:10px">' + people.map(function (a) { return esc(a.ho_ten) }).join(', ') + '</div>' +
+        '<label class="gf">Gõ chữ XOA HAN để xác nhận<input id="ds-go" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>' +
+        '<div class="acts" style="margin-top:10px"><button class="btn b3" id="ds-x" style="flex:1">Hủy</button><button class="btn xdo" id="ds-ok" style="flex:1.4" disabled>Xóa cả Shop</button></div>', 480);
+      q(d, '#ds-x').onclick = function () { d.remove() };
+      var go = q(d, '#ds-go'), ok = q(d, '#ds-ok'); go.oninput = function () { ok.disabled = go.value.trim().toUpperCase() !== 'XOA HAN' }; go.focus();
+      ok.onclick = function () {
+        ok.disabled = true; ok.textContent = 'Đang xóa…'; var loi = [];
+        people.reduce(function (p, a) { return p.then(function () { return rpc('u_asm_account_delete', { p_ma_tk: a.ma_tk, p_req: rid() }).catch(function (e) { loi.push(a.ho_ten + ': ' + ((e && e.message) || 'lỗi')) }) }) }, Promise.resolve())
+          .then(function () { d.remove(); return load(true).then(render).then(function () { if (loi.length) fail({ message: 'Xong nhưng còn ' + loi.length + ' lỗi: ' + loi.join('; ') }); else toast('Đã xóa cả Shop ' + shopName(shopId) + ' (' + people.length + ' người)') }) })
+      }
+    }, function (e) { d.remove(); fail(e) })
   }
 
   /* ================= THƯ VIỆN ================= */
@@ -1940,6 +1988,7 @@ var ASMIMG = (function () {
     all('[data-tklock]', function (b) { b.onclick = function () { lockAsm(byAcc(b.dataset.tklock)) } });
     all('[data-tkdel]', function (b) { b.onclick = function () { delAsm(byAcc(b.dataset.tkdel)) } });
     all('[data-setql]', function (b) { b.onclick = function () { setQl(b.dataset.setql) } });
+    all('[data-delshop]', function (b) { b.onclick = function () { delShop(b.dataset.delshop) } });
     /* nhớ nhóm Shop nào đang mở để vẽ lại không bị gập */
     all('.shg > summary', function (sm) { sm.addEventListener('click', function () { var d = sm.parentNode; setTimeout(function () { AS.tk.open[d.getAttribute('data-s')] = d.open }, 0) }) });
     all('#hrbox > summary', function (sm) { sm.addEventListener('click', function () { var d = sm.parentNode; setTimeout(function () { AS.tk.hrOpen = d.open }, 0) }) });
