@@ -588,6 +588,10 @@ var drawCd=drawD;drawD=function(){drawCd();var k=K.filter(function(k){return k.i
  if(!cu){cu=document.createElement('div');cu.className='sec'}cu.innerHTML=html;cu.id='vxfile';if(dau&&dau!==cu)dau.parentNode.insertBefore(cu,dau);else if(!dau)card.appendChild(cu);
  var gy=[].filter.call(card.querySelectorAll('.sec .hint'),function(x){return /^Gợi ý lần này/.test(x.textContent)})[0];
  if(gy)gy.innerHTML='Gợi ý lần này: <b>'+esc(h.viec==='Nối gói'?viecTxt(h):(h.viec==='Mời tiêm'?'Mời ':'Nhắc ')+(h.chinh[0]?h.chinh[0].ten:'theo tuổi'))+'</b>. Bấm Soạn tin để xem, đổi nội dung, rồi gửi Zalo / SMS hoặc chép tin.'};
+/* 24/12: mở Tư vấn mũi tiêm (hoặc Theo tuổi khi chưa duyệt) với ngày sinh, giới tính, mũi gần nhất của khách đang xem */
+var drawTv=drawD;drawD=function(){drawTv();var k=K.filter(function(k){return k.id===cur})[0],card=$('#dt .card'),M;try{M=P.MSG}catch(e){}if(!k||!card||!M||!M.lookup||k.thieu||k.cho)return;
+ var s=[].filter.call(card.querySelectorAll('.sec'),function(x){var t=x.querySelector('h3');return t&&t.textContent==='Vaccine'})[0]||card,b=document.createElement('button');b.type='button';b.className='btn o';b.id='tvkc';b.style.marginTop='10px';b.textContent='Tư vấn vaccine cho khách';
+ b.onclick=function(){var h=hsFile(k);M.lookup({tab:'tuoi',kh:{khoa:'KC:'+k.ma,ten:k.ten,ns:k.sinh||'',gt:k.gt||'',da:h&&h.gan?[{ten:h.gan,ngay:h.ganNgay||''}]:[]}})};s.appendChild(b)};
 /* ========== 19/12 (anh Hải): lọc theo ngày ở "Chăm sóc của tôi" ==========
    Chọn một ngày: hàng nút đổi thành kết quả đã ghi trong ngày đó kèm số khách, bấm nút nào ra danh sách khách nút đó. Chỉ đọc nhật ký sẵn có (u_kc_hoat_dong, 90 ngày). */
 var HDS=null,hdLuc=0,hdDang=false,hdLoi='',NGAY={},FL0=null;

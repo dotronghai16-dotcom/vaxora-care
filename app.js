@@ -586,7 +586,7 @@ var ASM = (function () {
   function cdPick() { var TP = topicsOn(); if (ST.pcCd && !TP.some(function (c) { return c.ma_dm === ST.pcCd })) ST.pcCd = ''; return '<select id="pcsel-cd" aria-label="Chủ đề giao" title="Chủ đề của lần giao này" style="min-height:42px;max-width:230px;border:0;border-radius:var(--r-sm);padding:0 10px;background:#fff;color:var(--ink);font:inherit;font-weight:600">' + [['', 'Chọn chủ đề giao…']].concat(TP.map(function (c) { return [c.ma_dm, c.ten] })).map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === (ST.pcCd || '') ? ' selected' : '') + '>' + esc(o[1]) + '</option>' }).join('') + '</select>' }
   function assignModal() {
     var ks = Object.keys(ST.sel); if (!ks.length) return; var tc = turnsByCust(), openN = ks.filter(function (k) { return custState(tc[k]) === 'dang' }).length;
-    var m = { kieu: 'NHAN_VIEN', who: {}, shopSel: {}, ql: false, giaolai: false, cd: ST.pcCd || '', han: new Date().toISOString().slice(0, 10) };
+    var m = { kieu: 'NHAN_VIEN', who: {}, shopSel: {}, ql: true, giaolai: false, cd: ST.pcCd || '', han: new Date().toISOString().slice(0, 10) };
     var d = document.createElement('div'); d.className = 'modal';
     function draw() {
       var oldCard = d.querySelector('.card'), keepTop = oldCard ? oldCard.scrollTop : 0;
@@ -595,10 +595,10 @@ var ASM = (function () {
       d.innerHTML = '<div class="card" style="width:100%;max-width:640px;border-radius:22px 22px 0 0;padding:18px;max-height:92vh;overflow:auto"><h2 style="font-size:19px;margin:0 0 4px">Phân công ' + ks.length + ' khách</h2><div class="meta" style="margin-bottom:12px">Chia đều cho những người hoặc Shop bạn chọn. Mỗi khách một lượt giao riêng, giữ nguyên mã khách.</div>' +
         '<div class="form2" style="grid-template-columns:1fr;margin:0 0 12px"><div><label class="meta" for="mcd"><b style="color:var(--ink)">1. Chủ đề giao *</b></label><div style="display:flex;gap:8px">' + sel('mcd', [['', '— chọn chủ đề —']].concat(topics.map(function (c) { return [c.ma_dm, c.ten] })), m.cd) + '<button class="btn b3" id="mcdadd" style="min-height:44px;white-space:nowrap" title="Tạo chủ đề mới, ví dụ Cúm, HPV">+ Thêm chủ đề</button></div></div></div>' +
         '<div class="meta" style="margin:0 0 6px"><b style="color:var(--ink)">2. Người nhận</b></div>' +
-        '<div class="chips" style="margin-bottom:10px"><button class="chip ' + (m.kieu === 'NHAN_VIEN' ? 'on' : '') + '" data-kieu="NHAN_VIEN">Đích danh nhân viên</button><button class="chip ' + (m.kieu === 'SHOP' ? 'on' : '') + '" data-kieu="SHOP">Cả Shop</button></div>' +
+        '<div class="chips" style="margin-bottom:10px"><button class="chip ' + (m.kieu === 'NHAN_VIEN' ? 'on' : '') + '" data-kieu="NHAN_VIEN">Từng nhân viên</button><button class="chip ' + (m.kieu === 'SHOP' ? 'on' : '') + '" data-kieu="SHOP">Cả cục cho Shop</button></div>' +
         (m.kieu === 'NHAN_VIEN' ? SH.map(function (s) { var st = staffOf(s.id_shop); return st.length ? '<div class="sec"><h3>' + esc(s.ten_shop) + ' <a href="#" data-allshop="' + esc(s.id_shop) + '" style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--teal-d)">' + (st.every(function (a) { return m.who[a.ma_tk] }) ? 'bỏ chọn cả Shop' : 'chọn cả Shop') + ' (' + st.filter(function (a) { return m.who[a.ma_tk] }).length + '/' + st.length + ')</a></h3><div style="display:grid;gap:6px">' + st.map(function (a) { return '<label class="row" style="cursor:pointer"><input type="checkbox" data-w="' + esc(a.ma_tk) + '" ' + (m.who[a.ma_tk] ? 'checked' : '') + ' style="width:20px;height:20px;accent-color:var(--teal)"><span>' + esc(a.ho_ten) + ' <span class="meta">· ' + (a.vai_tro === 'QUAN_LY' ? 'Quản lý' : 'Nhân viên') + '</span></span></label>' }).join('') + '</div></div>' : '' }).join('')
-          : '<div class="sec"><h3>Chọn Shop nhận</h3><div style="display:grid;gap:6px">' + SH.map(function (s) { return '<label class="row" style="cursor:pointer"><input type="checkbox" data-sh="' + esc(s.id_shop) + '" ' + (m.shopSel[s.id_shop] ? 'checked' : '') + ' style="width:20px;height:20px;accent-color:var(--teal)"><span>' + esc(s.ten_shop) + ' <span class="meta">· Quản lý ' + esc(qlOf(s.id_shop)) + '</span></span></label>' }).join('') + '</div></div>' +
-            '<label class="sw"><input type="checkbox" id="mql" ' + (m.ql ? 'checked' : '') + '><div><b>Cho phép Quản lý chia lại cho nhân viên</b><small>Chỉ áp cho lần giao này. Bạn tắt được bất cứ lúc nào ở mục Phân công.</small></div></label>') +
+          : '<div class="meta" style="margin:-2px 0 10px">Giao nguyên cục cho Shop, Quản lý tự chia cho nhân viên theo số lượng từng người. Chọn nhiều Shop thì chia đều giữa các Shop.</div><div class="sec"><h3>Chọn Shop nhận</h3><div style="display:grid;gap:6px">' + SH.map(function (s) { return '<label class="row" style="cursor:pointer"><input type="checkbox" data-sh="' + esc(s.id_shop) + '" ' + (m.shopSel[s.id_shop] ? 'checked' : '') + ' style="width:20px;height:20px;accent-color:var(--teal)"><span>' + esc(s.ten_shop) + ' <span class="meta">· Quản lý ' + esc(qlOf(s.id_shop)) + '</span></span></label>' }).join('') + '</div></div>' +
+            '<label class="sw"><input type="checkbox" id="mql" ' + (m.ql ? 'checked' : '') + '><div><b>Quản lý được chia cho nhân viên</b><small>Bật sẵn. Tắt thì Quản lý chỉ xem, chưa chia được. Đổi lại được ở Phân công, Lịch sử giao.</small></div></label>') +
         '<div class="form2"><div><label class="meta" for="mhan">Hạn liên hệ</label><input type="date" id="mhan" value="' + esc(m.han) + '"></div><div></div></div>' +
         (openN ? '<label class="sw" style="margin-top:8px"><input type="checkbox" id="mgl" ' + (m.giaolai ? 'checked' : '') + '><div><b>Vẫn giao ' + openN + ' khách đang có lượt mở</b><small>Mặc định bỏ qua để tránh nhiều người cùng gọi một khách. Bật là giao ngoại lệ.</small></div></label>' : '') +
         '<div class="alert" style="margin-top:10px"><i>Σ</i><div><b>' + (n ? 'Giao ' + (ks.length - (m.giaolai ? 0 : openN)) + ' khách cho ' + n + (m.kieu === 'SHOP' ? ' Shop' : ' người') + ' · khoảng ' + per + ' khách mỗi nơi' : 'Chưa chọn người nhận') + '</b><small>' + (cdTen ? 'Chủ đề: ' + esc(cdTen) : 'Chưa chọn chủ đề giao (bắt buộc)') + '</small></div></div>' +
@@ -3375,7 +3375,7 @@ var MSG = (function () {
 
   /* ---------- TỪ ĐIỂN VACCINE (Hải 24-25/11): MỘT nút tra cứu mọi thứ về vaccine, lấy từ Thư viện đã duyệt ----------
    * Tab "Tìm vaccine": gõ tên, bệnh, nước sản xuất → hồ sơ: phác đồ, chống chỉ định, nguy cơ & đường lây, giá, khuyến mãi hôm nay, mẫu tư vấn, hỏi đáp & xử lý từ chối, tin sau tiêm.
-   * Tab "Theo tuổi": nhập năm sinh / ngày sinh / tuổi → những vaccine tiêm được hiện tại (theo tuổi bắt đầu, kết thúc trong Phác đồ) kèm giá và khuyến mãi.
+   * Tab "Tư vấn mũi tiêm" (tuvan.js) thay tab "Theo tuổi" khi máy chủ đã có quy tắc được duyệt. Tab "Theo tuổi": nhập năm sinh / ngày sinh / tuổi → những vaccine tiêm được hiện tại (theo tuổi bắt đầu, kết thúc trong Phác đồ) kèm giá và khuyến mãi.
    * Danh sách = khu "Phác đồ & từ điển vaccine" (nếu đã nạp), không thì Bảng giá. Mở từ màn soạn tin thì có nút "Dùng cho tin nhắn" để tự điền đúng vaccine đó. */
   var LK = null, lkHost = null;
   var LK_AGES = [['', 'Mọi lứa tuổi', null, null], ['A', 'Sơ sinh (dưới 1 tháng)', 0, 30], ['B', '1 – 12 tháng', 30, 365], ['C', '1 – 2 tuổi', 365, 730], ['D', '2 – 9 tuổi', 730, 3285], ['E', '9 – 18 tuổi', 3285, 6570], ['F', 'Người lớn 18 – 50 tuổi', 6570, 18263], ['G', 'Trên 50 tuổi', 18263, 40000]];
@@ -3445,9 +3445,21 @@ var MSG = (function () {
     return out.sort(function (a, b) { return (a.gen ? 1 : 0) - (b.gen ? 1 : 0) })
   }
   function lookup(opts) {
-    if (lkHost) return; opts = opts || {}; LK = { tab: opts.tab || 'tim', q: opts.q || '', age: '', benh: '', lim: 30, sel: null, fromSheet: !!(S && host), am: 'nam', av: '', done: {}, doneOpen: false, cp: {} };
+    if (lkHost) return; opts = opts || {}; LK = { tab: opts.tab || 'tim', q: opts.q || '', age: '', benh: '', lim: 30, sel: null, fromSheet: !!(S && host), am: 'nam', av: '', done: {}, doneOpen: false, cp: {}, tv: { kh: opts.kh || null }, cu: false };
+    if (opts.kh && opts.kh.ns) { LK.am = 'ngay'; LK.av = String(opts.kh.ns).slice(0, 10) }
     lkLock(true); lkHost = document.createElement('div'); lkHost.className = 'modal mm first'; lkHost.style.zIndex = 60; lkHost.onclick = function (e) { if (e.target === lkHost) lkClose() }; document.body.appendChild(lkHost);
-    document.addEventListener('keydown', lkKey); setTimeout(function () { if (lkHost) lkHost.classList.remove('first') }, 450); loadLib(); lkDraw()
+    document.addEventListener('keydown', lkKey); setTimeout(function () { if (lkHost) lkHost.classList.remove('first') }, 450); loadLib(); lkDraw(); tvTai()
+  }
+  /* 24/12: Tư vấn mũi tiêm (tuvan.js, chỉ tải khi mở từ điển). Quy tắc lấy từ máy chủ; chưa có hoặc bác sĩ chưa duyệt thì tab thứ hai vẫn là "Theo tuổi" như cũ. */
+  var TVN = null;
+  function tvNap() { return TVN || (TVN = new Promise(function (ok, loi) { if (window.TVTIEM) return ok(); var e = document.createElement('script'); e.src = 'tuvan.js?v=20261224a'; e.onload = ok; e.onerror = function () { TVN = null; e.remove(); loi() }; document.head.appendChild(e) })) }
+  function tvTai(lai) { return tvNap().then(function () { return TVTIEM.tai(rpc, ME && ME.ma_tk, lai) }).then(function () { if (lkHost && LK && !lai && TVTIEM.duoc() && !LK.sel) lkDraw() }, function () { }) }
+  function tvCo() { return !!(window.TVTIEM && TVTIEM.duoc()) }
+  function tvVe() {
+    TVTIEM.ve({ host: lkHost, S: LK.tv, asm: !!(ME && ME.vai_tro === 'ASM'), head: lkHead, bind: lkBindHead, nv: nv, has: has, esc: esc, ic: ic, money: money, dmy: dmy, rows: libRows, ctkm: ctkmGroups, nc: ncList, ncText: ncText, copy: copy, toast: toast, rpc: rpc, rid: rid, fail: fail, hoi: hoi,
+      tai: function () { return tvTai(true) },
+      hoSo: function (f) { var r = lkRowsT().filter(function (x) { return f(x.name) })[0]; if (!r) return false; LK.sel = r.id; lkDraw(); var nb = lkHost.querySelector('.mbody'); if (nb) nb.scrollTop = 0; return true },
+      cu: function (t) { LK.cu = true; if (t.av) { LK.am = t.am; LK.av = t.av } lkDraw() } })
   }
   var LKY = 0, LKN = 0;
   function lkLock(on) {
@@ -3458,15 +3470,15 @@ var MSG = (function () {
   function lkClose() { document.removeEventListener('keydown', lkKey); if (lkHost) lkHost.remove(); lkHost = null; LK = null; lkLock(false) }
   function lkKey(e) { if (e.key === 'Escape' && lkHost) { if (LK.sel) { LK.sel = null; lkDraw() } else lkClose() } }
   function lkDraw() {
-    if (!lkHost || !LK) return; var b = lkHost.querySelector('.mbody'), top = b ? b.scrollTop : 0; if (LK.sel) lkDetail(); else if (LK.tab === 'tuoi') lkAgeView(); else lkList(); if (top && !LK.sel) { var nb = lkHost.querySelector('.mbody'); if (nb) nb.scrollTop = top }
+    if (!lkHost || !LK) return; var b = lkHost.querySelector('.mbody'), top = b ? b.scrollTop : 0; if (LK.sel) lkDetail(); else if (LK.tab === 'tuoi') { if (tvCo() && !LK.cu) { tvVe(); return } lkAgeView() } else lkList(); if (top && !LK.sel) { var nb = lkHost.querySelector('.mbody'); if (nb) nb.scrollTop = top }
   }
   function lkHead(sub) {
     return '<div class="mhd"><div class="mtop"><div class="mav">' + ic('book') + '</div><div class="mtt"><div class="t1">Từ điển vaccine</div><div class="t2">' + esc(sub) + '</div></div><button class="mclose" id="lx" aria-label="Đóng">' + ic('x') + '</button></div>' +
-      '<div class="mseg" role="tablist"><button role="tab" aria-selected="' + (LK.tab === 'tim') + '" class="' + (LK.tab === 'tim' ? 'on' : '') + '" data-lt="tim">' + ic('search') + 'Tìm vaccine</button><button role="tab" aria-selected="' + (LK.tab === 'tuoi') + '" class="' + (LK.tab === 'tuoi' ? 'on' : '') + '" data-lt="tuoi">' + ic('clock') + 'Theo tuổi</button></div></div>'
+      '<div class="mseg" role="tablist"><button role="tab" aria-selected="' + (LK.tab === 'tim') + '" class="' + (LK.tab === 'tim' ? 'on' : '') + '" data-lt="tim">' + ic('search') + 'Tìm vaccine</button><button role="tab" aria-selected="' + (LK.tab === 'tuoi') + '" class="' + (LK.tab === 'tuoi' ? 'on' : '') + '" data-lt="tuoi">' + (tvCo() ? ic('shield') + 'Tư vấn mũi tiêm' : ic('clock') + 'Theo tuổi') + '</button></div></div>'
   }
   function lkBindHead() {
     lkHost.querySelector('#lx').onclick = lkClose;
-    [].slice.call(lkHost.querySelectorAll('[data-lt]')).forEach(function (b) { b.onclick = function () { LK.tab = b.dataset.lt; LK.lim = 30; lkDraw(); var nb = lkHost.querySelector('.mbody'); if (nb) nb.scrollTop = 0 } });
+    [].slice.call(lkHost.querySelectorAll('[data-lt]')).forEach(function (b) { b.onclick = function () { LK.tab = b.dataset.lt; LK.cu = false; LK.lim = 30; lkDraw(); var nb = lkHost.querySelector('.mbody'); if (nb) nb.scrollTop = 0 } });
     [].slice.call(lkHost.querySelectorAll('[data-lk]')).forEach(function (b) { b.onclick = function () { LK.sel = b.dataset.lk; lkDraw(); var nb = lkHost.querySelector('.mbody'); if (nb) nb.scrollTop = 0 } })
   }
   function lkSubline(rows) { var pdOn_ = rows.length && rows[0].src === 'PD'; return LIB.rows ? rows.length + ' vaccine' + (pdOn_ ? ' · phác đồ, giá, khuyến mãi, tư vấn' : ' · từ Bảng giá (chưa nạp phác đồ)') : 'Đang tải…' }
