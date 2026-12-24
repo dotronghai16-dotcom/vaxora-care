@@ -169,8 +169,8 @@ function soThat(m){var dau='<div class="card"><h2 style="font-size:18px;margin:0
 function count(){kcLuc=Date.now();var tk=kcDem=(ME&&ME.ma_tk)||'',f=null,g=document.querySelector('#kf>iframe[data-kcf][src^="kc.html?"]'),bo=function(){if(f)f.remove()};
  if(g){var gw=null;try{gw=g.contentWindow;if(!(gw.KCLIVE&&gw.KCLIVE.ready&&gw.K))gw=null}catch(e){gw=null}if(gw)dem(gw);else g.addEventListener('load',function(){dem(g.contentWindow)},{once:true});return}
  /* nhân viên, quản lý, ASM (16/12): tải luôn vào khung giữ sẵn, lần đầu bấm Khách cũ là hiện ngay; không tải lại trang ẩn mỗi lần đếm */
- if(window.kfBox&&!MAU&&ME){kfBox().insertAdjacentHTML('beforeend','<iframe class="cocf" data-kcf title="Khách cũ" src="kc.html?embed=1&v=1224b#cham"></iframe>');g=kfBox().lastElementChild;g.onload=function(){skin(g);fit();dem(g.contentWindow)};return}
- f=document.createElement('iframe');f.src='kc.html?embed=1&v=1224b';f.style.display='none';f.onload=function(){dem(f.contentWindow)};document.body.appendChild(f);
+ if(window.kfBox&&!MAU&&ME){kfBox().insertAdjacentHTML('beforeend','<iframe class="cocf" data-kcf title="Khách cũ" src="kc.html?embed=1&v=1224c#cham"></iframe>');g=kfBox().lastElementChild;g.onload=function(){skin(g);fit();dem(g.contentWindow)};return}
+ f=document.createElement('iframe');f.src='kc.html?embed=1&v=1224c';f.style.display='none';f.onload=function(){dem(f.contentWindow)};document.body.appendChild(f);
  function dem(w){(w.KCLIVE?w.KCLIVE.ready:Promise.resolve()).then(function(){
  /* đổi tài khoản giữa chừng, hoặc không tải được: bỏ lượt này, giữ số cũ (và không đếm nhầm khách mẫu) */
  if(!MAU&&(!ME||ME.ma_tk!==tk||!w.KCLIVE||w.KCLIVE.loi)){bo();return}
