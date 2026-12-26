@@ -56,7 +56,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;colo
 .tw{overflow-x:auto}.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:12px;padding:12px 16px;display:none;max-width:92vw;z-index:9}.toast.on{display:block}
 
 /* ===== Chăm sóc của tôi: bố cục giống màn Xử lý cọc ===== */
-#app.wide{max-width:1240px}
+#app.wide,#app.nap{max-width:1240px}
 :root{--teal:#1D8787;--teald:#146767;--orange:#FD8206;--soft:#7a8b9b;--okb:#e3f4ea;--wb:#fff0dc;--bb:#fde8e6;--nb:#eaeff4;--pb:#f1e9fb;--blb:#e5effa}
 .cs-head{margin-bottom:6px}.cs-head h2{margin:0}
 .cs-rule{background:var(--nen,#fff);border:1px solid var(--line);border-radius:12px;padding:0 12px;margin:8px 0}.cs-rule summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--td2,#146767)}
@@ -245,7 +245,7 @@ function drawL(){var a=list();$('#cnt').textContent=a.filter(function(x){return 
   $('#fl').querySelectorAll('[data-f]').forEach(function(b){b.onclick=function(){flt=b.dataset.f;drawL()}});
   var q=Q.trim().toLowerCase(),b=a.filter(function(x){return pick(x,flt)&&(!q||(x.k.ten+' '+x.k.sdt+' '+(x.k.lcv||'')+' '+(x.k.tqg||'')+' '+VX[x.k.vx][0]).toLowerCase().indexOf(q)>=0)});
   VIS=b.map(function(x){return x.k.id});$('#cs-sum').textContent=b.length+' khách đang hiện · '+a.filter(function(x){return pick(x,'can')}).length+' cần làm';
-  $('#ls').innerHTML=b.length?b.map(function(x){var k=x.k,t=x.t;return '<button class="cc '+kcls(t.cls)+(k.id===cur?' sel':'')+'" data-i="'+k.id+'"><div class="r1"><span class="nm">'+esc(k.ten)+'</span><span class="tg '+(k.loai==='tiem'?'t-blue':'t-pur')+'">'+(k.loai==='tiem'?'<i class="ei e-syr"></i>Đã tiêm':'<i class="ei e-cart"></i>Đã mua')+'</span></div><div class="r2">'+(k.lcv?esc(k.lcv)+' · ':'')+(k.loai==='tiem'?'tiêm ':'mua ')+dm(k.ngay)+' · mũi '+k.mui+'</div><div class="vxl"><span>'+VX[k.vx][0]+'</span></div><div class="r3"><span class="tg '+tcls(t.cls)+'">'+esc(t.tag)+'</span><span class="tg">Lần '+k.lan+'/3</span>'+(k.nhan&&!k.xong?'<span class="tg t-ok"><i class="ei e-msg"></i>Đã nhắn</span>':'')+'</div></button>'}).join(''):'<div class="cs-empty">Không có khách ở mục này.</div>';
+  $('#ls').innerHTML=b.length?b.map(function(x){var k=x.k,t=x.t;return '<button class="cc '+kcls(t.cls)+(k.id===cur?' sel':'')+'" data-i="'+k.id+'"><div class="r1"><span class="nm">'+esc(k.ten)+'<span data-lt="K:'+esc(k.ma||'')+'"></span></span><span class="tg '+(k.loai==='tiem'?'t-blue':'t-pur')+'">'+(k.loai==='tiem'?'<i class="ei e-syr"></i>Đã tiêm':'<i class="ei e-cart"></i>Đã mua')+'</span></div><div class="r2">'+(k.lcv?esc(k.lcv)+' · ':'')+(k.loai==='tiem'?'tiêm ':'mua ')+dm(k.ngay)+' · mũi '+k.mui+'</div><div class="vxl"><span>'+VX[k.vx][0]+'</span></div><div class="r3"><span class="tg '+tcls(t.cls)+'">'+esc(t.tag)+'</span><span class="tg">Lần '+k.lan+'/3</span>'+(k.nhan&&!k.xong?'<span class="tg t-ok"><i class="ei e-msg"></i>Đã nhắn</span>':'')+'</div></button>'}).join(''):'<div class="cs-empty">Không có khách ở mục này.</div>';
   $('#ls').querySelectorAll('[data-i]').forEach(function(e){e.onclick=function(){openK(+e.dataset.i)}});
   if(innerWidth>=960&&cur===null&&VIS.length)openK(VIS[0],1);else if(cur!==null)drawD()}
 function view(){}
@@ -476,5 +476,5 @@ $('#t1').onclick=function(){tab(1)};$('#t2').onclick=function(){tab(2)};
 drawL();chk();
 /* Chế độ nhúng trong khung màn Trung tâm tiêm chủng: ẩn đầu trang và hàng tab riêng */
 if(/[?&]embed=1/.test(location.search)){document.body.classList.add('emb');var di=function(){var n=location.hash==='#cham'?2:1;if($('#p'+n).hidden)tab(n)};addEventListener('hashchange',di);di()}
-</script><script src="kc-that.js?v=1224c"></script>
+</script><script src="kc-that.js?v=1226d"></script>
 <script>if(document.documentElement.classList.contains('cho')&&!(window.KCLIVE&&window.KCLIVE.ready))document.documentElement.classList.add('loi')</script></body></html>

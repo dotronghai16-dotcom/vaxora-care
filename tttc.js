@@ -12,13 +12,13 @@ function kcOn(){return String(S.page).indexOf('kc_')===0}
 function go(p){S.page=p;S.sel=null;S.open=false;window.scrollTo(0,0);render();document.querySelectorAll('.modal').forEach(function(m){m.remove()})}
 function btn(p,icon,label,cls,extra){var b=document.createElement('button');b.type='button';b.className=cls+(S.page===p?' on':'');b.dataset.kc=p;b.innerHTML=ic(icon)+label+(extra||'');b.onclick=function(){go(p)};return b}
 function decorate(){if(!ME)return;if(kcTk&&kcTk!==ME.ma_tk){KC=[];kcTk='';kcKy='';CNT=cntMoi()}var asm=ME.vai_tro==='ASM',ql=ME.vai_tro==='QUAN_LY',side=document.getElementById('side'),tabs=document.getElementById('tabs');
- if(side&&side.children.length&&!side.querySelector('[data-kc]')){var g=[].filter.call(side.querySelectorAll('.grp'),function(x){return x.textContent.trim()===(asm?'Dữ liệu':'Hiệu quả')})[0];if(g){var h=document.createElement('div');h.className='grp';h.textContent='Khách cũ';h.dataset.kcg=1;var a=[h,btn('kc_nhap','user','Nhập khách','nav'),btn('kc_cham','call','Chăm sóc khách cũ','nav',soKc())];if(ql)a.push(btn('kc_tt','chart','Khách cũ trung tâm','nav'));if(asm)a.push(btn('kc_tt','chart','Quản lý khách cũ','nav'));a.forEach(function(n){side.insertBefore(n,g)})}}
+ if(side&&side.children.length&&!side.querySelector('[data-kc]')){var g=[].filter.call(side.querySelectorAll('.grp'),function(x){return x.textContent.trim()===(asm?'Dữ liệu':'Hiệu quả')})[0];if(g){var h=document.createElement('div');h.className='grp';h.textContent='Khách cũ';h.dataset.kcg=1;var a=[h,btn('kc_nhap','user',asm?'Nhập tay, chỉ định':'Nhập khách','nav'),btn('kc_cham','call','Chăm sóc khách cũ','nav',soKc())];if(ql)a.push(btn('kc_tt','chart','Khách cũ trung tâm','nav'));if(asm)a.push(btn('kc_tt','chart','Quản lý khách cũ','nav'));a.forEach(function(n){side.insertBefore(n,g)})}}
  if(tabs&&tabs.children.length&&!tabs.querySelector('[data-kc]')){var t=btn('kc_cham','team','Khách cũ','tab',!MAU&&kcCan().length?'<i class="tdot" aria-hidden="true"></i>':'');t.style.position='relative';t.onclick=kcSheet;var more=tabs.querySelector('#tmore');more?tabs.insertBefore(t,more):tabs.appendChild(t);tabs.style.setProperty('--n',tabs.children.length)}
  document.querySelectorAll('[data-kc]').forEach(function(b){b.classList.toggle('on',b.dataset.kc===S.page||(b.classList.contains('tab')&&kcOn()))})}
 window.kcDemLai=function(){if(ME&&kcOn())count()};   /* vừa ghi hoặc hoàn tác xong: số trên menu, chuông giảm theo ngay, không đợi rời màn */
 window.kcMenu=decorate;   /* menu vừa vẽ xong là gắn nhóm Khách cũ ngay, không đợi nhịp sau (trước đây có lúc nháy hoặc thiếu) */
 function kcSheet(){var d=document.createElement('div');d.className='modal';var c=document.createElement('div');c.className='card';c.style.cssText='width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))';c.innerHTML='<h2 style="font-size:17px;margin:2px 4px 8px">Khách cũ</h2>';
- c.appendChild(btn('kc_nhap','user','Nhập khách','nav'));c.appendChild(btn('kc_cham','call','Chăm sóc khách cũ','nav',soKc()));if(ME.vai_tro==='ASM')c.appendChild(btn('kc_tt','chart','Quản lý khách cũ','nav'));if(ME.vai_tro==='QUAN_LY')c.appendChild(btn('kc_tt','chart','Khách cũ trung tâm','nav'));
+ c.appendChild(btn('kc_nhap','user',ME.vai_tro==='ASM'?'Nhập tay, chỉ định':'Nhập khách','nav'));c.appendChild(btn('kc_cham','call','Chăm sóc khách cũ','nav',soKc()));if(ME.vai_tro==='ASM')c.appendChild(btn('kc_tt','chart','Quản lý khách cũ','nav'));if(ME.vai_tro==='QUAN_LY')c.appendChild(btn('kc_tt','chart','Khách cũ trung tâm','nav'));
  d.appendChild(c);document.body.appendChild(d);d.onclick=function(e){if(e.target===d)d.remove()}}
 /* Hàng "Khách cũ" trên Hôm nay: nhân bản đúng ô của app rồi đổi chữ */
 function home(){return ME&&S.page===(ME.vai_tro==='ASM'?'a_tq':'today')}
@@ -49,12 +49,13 @@ function skin(f){var d=f.contentDocument;if(!d||d.getElementById('skin'))return;
  var s=d.createElement('style');s.id='skin';s.textContent=':root{'+v+'}body{background:transparent!important;font-family:'+getComputedStyle(document.body).fontFamily+' !important}main{padding-left:0!important;padding-right:0!important}';d.head.appendChild(s)}
 /* máy tự chuyển sáng, tối lúc đang mở app: lấy lại bảng màu cho khung Khách cũ, không thì chữ lẫn vào nền */
 try{matchMedia('(prefers-color-scheme:dark)').addEventListener('change',function(){[].forEach.call(document.querySelectorAll('iframe[data-kcf]'),function(f){var d=f.contentDocument,k=d&&d.getElementById('skin');if(k){k.remove();skin(f)}})})}catch(e){}
-function frame(){var m=document.getElementById('main'),f,h=S.page==='kc_nhap'?'#nhap':'#cham',src='kc.html';
+function frame(){var m=document.getElementById('main'),f,h=S.page==='kc_nhap'||S.page==='a_nap'?'#nhap':'#cham',src='kc.html';
  var note='';
  if(S.page==='kc_tt'){if(!MAU){kfOff();soThat(m);return}if(ME.vai_tro!=='ASM'){kfOff();m.innerHTML=note+trungTam();return}src='kc-asm.html';h=''}
- var k=kfOn('iframe[data-kcf][src^="'+src+'?"]','<iframe class="cocf" data-kcf title="Khách cũ" src="'+src+'?embed=1&v=1223a'+h+'"></iframe>');f=k.f;
- if(!k.cu){f.onload=function(){skin(f);fit()}}else{try{if(f.contentWindow.location.hash!==h)f.contentWindow.location.hash=h}catch(e){}}if(window.KCLOC||window.KCMA)try{f.contentWindow.KCLIVE.loc()}catch(e){}   /* khung chưa tải xong thì tự đọc KCLOC khi xong */
+ var k=kfOn('iframe[data-kcf][src^="'+src+'?"]','<iframe class="cocf" data-kcf title="Khách cũ" src="'+src+'?embed=1&v=1226d'+h+'"></iframe>');f=k.f;
+ if(!k.cu){f.onload=function(){skin(f);fit()}}else{try{if(f.contentWindow.location.hash!==h)f.contentWindow.location.hash=h}catch(e){}}try{f.contentWindow.KCLIVE.nap(S.page==='a_nap')}catch(e){}if(window.KCLOC||window.KCMA)try{f.contentWindow.KCLIVE.loc()}catch(e){}   /* khung chưa tải xong thì tự đọc KCLOC khi xong */
  fit()}
+window.kcNap=frame;   /* 26/12: màn Nạp khách của ASM dùng lại đúng phần tải file của khung này */
 function fit(){var f=document.querySelector('#kf>iframe.on[data-kcf]');if(!f)return;var tb=document.getElementById('tabs'),r=tb&&!tb.hidden?tb.getBoundingClientRect():null,bot=r&&r.height&&r.top>innerHeight/2?innerHeight-r.top:0;f.style.height=Math.max(320,innerHeight-f.getBoundingClientRect().top-bot-8)+'px'}
 addEventListener('resize',fit);
 function trungTam(){var R=[['Nguyễn Demo An',7,3,2,1,1],['Trần Demo Bình',5,2,2,1,0],['Lê Demo Chi',8,3,3,1,2],['Phạm Demo Dung',3,1,1,1,0]];
@@ -169,8 +170,8 @@ function soThat(m){var dau='<div class="card"><h2 style="font-size:18px;margin:0
 function count(){kcLuc=Date.now();var tk=kcDem=(ME&&ME.ma_tk)||'',f=null,g=document.querySelector('#kf>iframe[data-kcf][src^="kc.html?"]'),bo=function(){if(f)f.remove()};
  if(g){var gw=null;try{gw=g.contentWindow;if(!(gw.KCLIVE&&gw.KCLIVE.ready&&gw.K))gw=null}catch(e){gw=null}if(gw)dem(gw);else g.addEventListener('load',function(){dem(g.contentWindow)},{once:true});return}
  /* nhân viên, quản lý, ASM (16/12): tải luôn vào khung giữ sẵn, lần đầu bấm Khách cũ là hiện ngay; không tải lại trang ẩn mỗi lần đếm */
- if(window.kfBox&&!MAU&&ME){kfBox().insertAdjacentHTML('beforeend','<iframe class="cocf" data-kcf title="Khách cũ" src="kc.html?embed=1&v=1224c#cham"></iframe>');g=kfBox().lastElementChild;g.onload=function(){skin(g);fit();dem(g.contentWindow)};return}
- f=document.createElement('iframe');f.src='kc.html?embed=1&v=1224c';f.style.display='none';f.onload=function(){dem(f.contentWindow)};document.body.appendChild(f);
+ if(window.kfBox&&!MAU&&ME){kfBox().insertAdjacentHTML('beforeend','<iframe class="cocf" data-kcf title="Khách cũ" src="kc.html?embed=1&v=1226d#cham"></iframe>');g=kfBox().lastElementChild;g.onload=function(){skin(g);fit();dem(g.contentWindow)};return}
+ f=document.createElement('iframe');f.src='kc.html?embed=1&v=1226d';f.style.display='none';f.onload=function(){dem(f.contentWindow)};document.body.appendChild(f);
  function dem(w){(w.KCLIVE?w.KCLIVE.ready:Promise.resolve()).then(function(){
  /* đổi tài khoản giữa chừng, hoặc không tải được: bỏ lượt này, giữ số cũ (và không đếm nhầm khách mẫu) */
  if(!MAU&&(!ME||ME.ma_tk!==tk||!w.KCLIVE||w.KCLIVE.loi)){bo();return}
