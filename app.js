@@ -1776,7 +1776,7 @@ var ASMIMG = (function () {
   function delShopRow(shopId) {
     var d = modal();
     sheet(d, '<h2 style="font-size:18px;margin:0 0 6px">Xóa Shop</h2><div class="meta" style="margin-bottom:10px">' + esc(shopName(shopId)) + ' · 0 người</div>' +
-      '<div class="ro">Shop này đã hết người. Xóa thì Shop biến mất khỏi danh sách; chỉ xóa được nếu Shop chưa từng phát sinh Data TCQG, Cọc hay Khách cũ nào (nếu đã có, app sẽ báo và không xóa).</div>' +
+      '<div class="ro">Shop này đã hết người. Xóa thì Shop biến mất khỏi danh sách. Khách và báo cáo cũ của Shop vẫn giữ.</div>' +
       '<div class="acts" style="margin-top:10px"><button class="btn b3" id="dsr-x" style="flex:1">Hủy</button><button class="btn xdo" id="dsr-ok" style="flex:1.4">Xóa Shop</button></div>', 420);
     q(d, '#dsr-x').onclick = function () { d.remove() };
     q(d, '#dsr-ok').onclick = function () {
