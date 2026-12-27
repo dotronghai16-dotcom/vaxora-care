@@ -27,7 +27,7 @@ var SO={},cu={};
 var TAT=[];
 function khach(x){var id=SO[x.ma_kc]||(SO[x.ma_kc]=nid++),o=cu[x.ma_kc]||{};
  return {id:id,ma:x.ma_kc,cd:x.chu_de||'',tcd:x.ten_chu_de||'',ten:x.ho_ten?xung(x):'Khách chưa có tên',thieu:!!x.thieu,cho:!!x.nhan_duoc&&!x.cua_toi,tuNhap:x.ma_tk_nhap===ME.ma_tk,kenh:x.kenh||'',goc:x.shop_goc||'',coc:x.nguoi_coc||'',lf:x.loai_file||'',ngayHen:x.ngay_hen||'',them:x.them||{},loai:x.loai,vx:vxi(x.vaccine||'Chưa rõ vaccine'),mui:x.mui,ngay:x.ngay||'',sdt:x.sdt||'',sinh:x.ngay_sinh||'',lcv:x.ma_lcv||'',tqg:x.ma_tcqg||'',ph:x.phu_huynh||'',gt:x.gioi_tinh||'',gc:x.ghi_chu||'',
-  lan:x.so_lan,xong:x.trang_thai==='XONG'?1:0,sauXong:x.sau_xong?1:0,hen:x.hen_luc?VN(x.hen_luc).slice(0,16):null,bs:x.can_bs||null,ngayGhi:x.ghi_hom_nay?HOMNAY:null,kq:x.ma_kq||'',xongLuc:x.xong_luc||'',
+  lan:x.so_lan,xong:x.trang_thai==='XONG'?1:0,sauXong:x.sau_xong?1:0,daGhi:!!x.kq_gan||(!!x.sau_xong&&!x.loai_file&&x.nguon!=='TEP'),hen:x.hen_luc?VN(x.hen_luc).slice(0,16):null,bs:x.can_bs||null,ngayGhi:x.ghi_hom_nay?HOMNAY:null,kq:x.ma_kq||'',xongLuc:x.xong_luc||'',
   his:o.his||[],sent:o.sent||[],nhan:o.nhan||false,goi:o.goi||false,loi:o.loi||false}}
 function tim(ma){return K.filter(function(k){return k.ma===ma})[0]}
 var daTai=false,loiTai='',TDU=ME.vai_tro!=='ASM',lanTai=0,cuoiTai=null;   /* TDU=false: ASM mới tải khách đã giao, chưa tải kho chưa chia */
