@@ -456,6 +456,12 @@ button.kp-m{font:inherit;color:inherit;text-align:left;cursor:pointer;display:bl
 .chf{display:flex;align-items:center;gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}.chf .cht{flex:1;min-width:0;font-size:14px;line-height:1.35}.chf .btn{flex:none;min-width:132px}.chx{color:var(--bad)}
 @media(min-width:760px){#chs{align-items:center}.chs{border-radius:22px;max-height:86vh}}@media(max-width:420px){.chc button{width:38px}.chc input{width:40px}.chr{gap:8px;padding:8px}.chq .btn{flex:1 1 auto}}
 .tvbt{width:100%;margin:0 0 12px;min-height:46px}
+/* 27/12: bảng trượt trên điện thoại (Thêm, tài khoản, các hộp sửa) không cao quá màn, kéo được bên trong; thanh menu trái kéo tới cuối thì không kéo theo trang phía sau */
+@media (max-width:959px){
+ .modal>.card:is([class="card"],.avs){max-height:92vh!important;max-height:92dvh!important;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+ .tabs{overscroll-behavior:contain}
+}
+@media (max-width:959px) and (max-height:700px){.tabs{gap:2px}}
 </style>
 </head>
 <body>
