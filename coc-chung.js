@@ -1,0 +1,57 @@
+/* 27/12 (anh Hải: cọc vệ tinh): Data Cọc tải một lần, trang chính và khung coc/ dùng chung; lần sau chỉ hỏi phần vừa đổi (SQL 059, u_coc_tai).
+   Máy chủ chưa có 059 thì đọc ba bảng như cũ. */
+(function () {
+  'use strict';
+  var T = { tk: '' }, NH = { C: ['Đang cọc', 't-ok'], A: ['Đã mua, cọc tiếp', 't-teal'], D1: ['Mới hết cọc', 't-warn'], B: ['Đã mua', 't-blue'], D2: ['Hết cọc lâu', ''] }, TT = ['C', 'A', 'D1', 'B', 'D2'], HL = 30;
+  var VX = [[/GARDASIL|CERVARIX/, 'HPV'], [/MENQUADFI|MENACTRA|NIMENRIX/, 'Não mô cầu ACYW'], [/BEXSERO|VA-?MENGOC/, 'Não mô cầu B / BC'], [/QDENGA/, 'Sốt xuất huyết'], [/HEXAXIM|INFANRIX|HEXA/, '6 trong 1'], [/PENTAXIM/, '5 trong 1'], [/TETRAXIM|BOOSTRIX|ADACEL/, 'Bạch hầu – Ho gà – Uốn ván'], [/PREVENAR|SYNFLORIX|VAXNEUVANCE|PNEUMOVAX|PCV/, 'Phế cầu'], [/VAXIGRIP|INFLUVAC|GCFLU|IVACFLU|CUM/, 'Cúm'], [/ROTATEQ|ROTARIX|ROTAVIN/, 'Rota'], [/ABRYSVO|AREXVY|RSV/, 'RSV'], [/BCG/, 'Lao'], [/VAT\b|TETANUS|UON VAN/, 'Uốn ván'], [/MMR|PRIORIX/, 'Sởi – Quai bị – Rubella'], [/VARIVAX|VARILRIX/, 'Thủy đậu'], [/IMOJEV|JEEV|JEVAX/, 'Viêm não Nhật Bản'], [/TWINRIX/, 'Viêm gan A + B'], [/HAVAX|AVAXIM/, 'Viêm gan A'], [/ENGERIX|HEBERBIOVAC|EUVAX/, 'Viêm gan B'], [/TYPHIM|TYPHOID/, 'Thương hàn'], [/SHINGRIX/, 'Zona'], [/VERORAB|ABHAYRAB|INDIRAB/, 'Dại']];
+  function bo(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toUpperCase() }
+  function group(n) { var b = bo(n); for (var i = 0; i < VX.length; i++) if (VX[i][0].test(b)) return VX[i][1]; return '' }
+  var BENH = [[/sxh|sốt xuất huyết/, 'Sốt xuất huyết'], [/acyw/, 'Não mô cầu ACYW'], [/(nmc|não mô cầu)\s*bc/, 'Não mô cầu BC'], [/(nmc|não mô cầu)\s*b/, 'Não mô cầu B'], [/phế cầu/, 'Phế cầu'], [/hpv/, 'HPV'], [/rota/, 'Rota'], [/sởi/, 'Sởi, quai bị, Rubella'], [/6\s*(in|trong)\s*1/, '6 trong 1'], [/nhật bản/, 'Viêm não Nhật Bản'], [/uốn ván hấp phụ/, 'Uốn ván']];
+  /* tên bệnh trong file công ty sang tên dùng trong tin nhắn */
+  function benh(s) { s = String(s || '').normalize('NFC').replace(/\([^)]*\)/g, '').trim(); var t = s.toLowerCase(), b = BENH.filter(function (x) { return x[0].test(t) })[0]; return b ? b[1] : t.charAt(0).toUpperCase() + t.slice(1).replace(/ a\+b$/, ' A+B').replace(/ ([ab])$/, function (m) { return m.toUpperCase() }) }
+  function vn(d) { return new Date((d ? new Date(d) : new Date()).getTime() + 252e5).toISOString().slice(0, 10) }
+  function so(s) { return Math.round(Date.parse(String(s).slice(0, 10) + 'T00:00:00Z') / 864e5) }
+  var NAY = { t: 0, n: 0 }; function nay() { var t = Date.now(); if (t - NAY.t > 30000) NAY = { t: t, n: so(vn()) }; return NAY.n }
+  function file(c) { return c.nguon_nhap === 'FILE' }
+  /* cọc hệ thống tự huỷ sau 30 ngày: C sang D1, A sang B; cọc cuối quá 4 tháng là D2. Cọc mà file nói còn hiệu lực dù đã quá 30 ngày thì tin file, tới 90 ngày */
+  function nhom(c) {
+    if (!file(c)) return c.han && so(c.han) < nay() ? 'D1' : 'C'; var n = so(c.ngay_phieu || c.nhap_luc), d = nay() - n, g = c.nhom;
+    if (d > HL && (d > 90 || so(vn(c.nhap_luc)) - n <= HL)) g = g === 'C' ? 'D1' : g === 'A' ? 'B' : g; return g === 'D1' && d > 120 ? 'D2' : g
+  }
+  /* số ngày cọc còn hiệu lực; null = không còn cọc hiệu lực */
+  function con(c) { if (!file(c)) return c.han ? so(c.han) - nay() : null; var g = nhom(c), k = HL - (nay() - so(c.ngay_phieu)); return (g === 'C' || g === 'A') && k >= 0 ? k : null }
+  function het(c) { return c.trang_thai === 'MO' && !file(c) && con(c) < 0 }
+
+  function dat(r) {
+    var c = { ma_coc: r[0], ten_kh: r[1], ngay_phieu: r[2], nguoi_nhap: r[3], id_shop: r[4], nhom: r[5], so_lan_coc: r[6], lap3: !!r[7], hen_lc: r[8], trang_thai: r[9], ma_kq: r[10], xong_luc: r[11], nhap_luc: r[12], ma_kh_lcv: r[15], nguon_nhap: 'FILE', phan_loai: 'MOI', thieu: !r[14] }, x = r[16], k;
+    if (x) for (k in x) c[k] = x[k]; if (!c.han) c.han = new Date((so(vn(c.nhap_luc)) + 180) * 864e5).toISOString().slice(0, 10); return c
+  }
+  function xep(t) {
+    var o = { phieu: [], vx: {}, sdt: {}, ghi: [], vxL: [] }, k; for (k in t.R) { var r = t.R[k]; o.phieu.push(t.C[k] || (t.C[k] = dat(r))); if (r[14] && r[14] !== 1) o.sdt[k] = r[14]; if (r[13]) o.vx[k] = r[13].map(function (v) { var y = { ma_coc: k, id: v[0], ten: v[1], nhom: v[2], so_luong: v[3], phan_loai: v[4], lan_len_lai: v[5] }; o.vxL.push(y); return y }) }
+    o.phieu.sort(function (a, b) { return a.nhap_luc < b.nhap_luc ? 1 : a.nhap_luc > b.nhap_luc ? -1 : 0 });
+    for (k in t.G) if (t.R[t.G[k].ma_coc]) o.ghi.push(t.G[k]); o.ghi.sort(function (a, b) { return a.thoi_gian < b.thoi_gian ? -1 : a.thoi_gian > b.thoi_gian ? 1 : a.id - b.id }); return o
+  }
+  var KG = ['id', 'ma_coc', 'ma_tk', 'vong', 'ma_kq', 'thoi_gian', 'ngay_hen', 'huy_luc', 'ten_vaccine', 'ly_do', 'noi_tiem', 'ngay_tiem', 'ly_do_len_lai', 'ghi_chu'];
+  function hoi(t, rpc, dau) {
+    if (dau) { t.R = {}; t.C = {}; t.G = {}; t.moc = null; t.max = 0; t.out = null }
+    return rpc('u_coc_tai', { p_moc: t.moc, p_ghi: t.max }).then(function (r) {
+      var doi = !t.out; r.ds.forEach(function (d) { if (t.R[d[0]] && JSON.stringify(t.R[d[0]]) === JSON.stringify(d)) return; t.R[d[0]] = d; delete t.C[d[0]]; doi = true });
+      (r.bo || []).forEach(function (m) { if (t.R[m]) { delete t.R[m]; delete t.C[m]; doi = true } });
+      r.ghi.forEach(function (g) { var o = {}, c = t.G[g[0]]; KG.forEach(function (k, i) { o[k] = g[i] }); if (g[0] > t.max) t.max = g[0]; if (c && c.huy_luc === o.huy_luc) return; t.G[g[0]] = o; doi = true });
+      if (!dau && Object.keys(t.R).length !== r.so) return hoi(t, rpc, true);
+      t.moc = new Date(Date.parse(r.luc) - 15000).toISOString(); if (doi) t.out = xep(t); return t.out
+    })
+  }
+  function kieuCu(rest) {
+    return Promise.all([rest('coc_phieu?select=*&order=nhap_luc.desc&limit=10000'), rest('coc_vaccine?select=*&order=stt.asc&limit=30000'), rest('coc_ghi?select=*&order=thoi_gian.asc&limit=30000'), rest('coc_sdt?select=*&limit=10000')]).then(function (a) {
+      var o = { phieu: a[0], vx: {}, sdt: {}, ghi: a[2], vxL: a[1] }; a[1].forEach(function (v) { (o.vx[v.ma_coc] = o.vx[v.ma_coc] || []).push(v) }); a[3].forEach(function (x) { o.sdt[x.ma_coc] = x.sdt }); return o
+    })
+  }
+  function tai(tk, rpc, rest) {
+    if (T.tk !== tk) T = { tk: tk, R: {}, C: {}, G: {}, moc: null, max: 0, out: null, cu: false, p: null }; var t = T;
+    function chay() { return t.cu ? kieuCu(rest) : hoi(t, rpc, !t.moc).catch(function (e) { if (/could not find|schema cache|does not exist/i.test((e && e.message) || '')) { t.cu = true; return kieuCu(rest) } t.moc = null; throw e }) }
+    /* đang hỏi dở thì đợi xong rồi hỏi tiếp, để không bỏ sót lần ghi vừa lưu */
+    var p = t.p ? t.p.then(chay, chay) : chay(); t.p = p; p.then(function () { if (t.p === p) t.p = null }, function () { if (t.p === p) t.p = null }); return p
+  }
+  window.VXCOC = { tai: tai, nhom: nhom, con: con, het: het, file: file, NH: NH, TT: TT, VX: VX, group: group, bo: bo, vn: vn, benh: benh, ten: function (g) { return NH[g][0] }, xoa: function () { T = { tk: '' } } }
+})();
