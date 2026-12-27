@@ -197,7 +197,7 @@ function oNguoi(cls){return '<div id="ng_'+cls+'" style="margin-bottom:10px">'+t
 function moBang(tren,duoi){var d=document.createElement('div');d.setAttribute('role','dialog');d.style.cssText='position:fixed;inset:0;z-index:50;background:rgba(8,20,30,.5);display:flex;align-items:flex-end;justify-content:center';
   d.innerHTML='<div style="background:var(--nen,#fff);width:100%;max-width:640px;max-height:92%;border-radius:22px 22px 0 0;display:flex;flex-direction:column"><div style="padding:14px 16px 10px;border-bottom:1px solid var(--line)">'+tren+'</div><div data-giua style="overflow:auto;flex:1;min-height:0;padding:0 16px 10px"></div>'+(duoi?'<div style="border-top:1px solid var(--line);padding:10px 16px calc(12px + env(safe-area-inset-bottom))">'+duoi+'</div>':'')+'</div>';
   document.body.appendChild(d);var t=$('#ts');if(t)t.style.zIndex=60;return d}
-function dauBang(ten){return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:18px">'+ten+'</b><button type="button" class="btn o sm" data-dong>Đóng</button></div>'}
+function dauBang(ten){return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:18px">'+ten+'</b><button type="button" class="btn o sm" data-dong>Quay lại</button></div>'}
 function bangNguoi(cls){
   var sel=CHON[cls],truoc=chonNguoi(cls).join(),so=cls==='cdn'?phanChia().sach.length:0,q='',VN1=cls==='cdn'?viecNg():{};
   var d=moBang(dauBang('Chọn người chăm')+'<input type="search" data-tim autocomplete="off" placeholder="Tìm tên hoặc shop" aria-label="Tìm tên hoặc shop" style="margin-top:10px">',
@@ -293,7 +293,7 @@ var drawDF=drawD;drawD=function(){drawDF();var k=K.filter(function(k){return k.i
  var card=box.querySelector('.card');if(!card)return;
  if(!k.thieu){if(them)card.insertAdjacentHTML('beforeend',them);return}
  var t=task(k);
- card.innerHTML='<div class="hd2"><button class="xb mb" id="bk" aria-label="Về danh sách">‹</button><div style="flex:1"><h2>'+esc(k.ten)+'</h2><div class="hint">'+esc(VX[k.vx][0])+(k.mui?' · mũi '+k.mui:'')+'</div></div><span class="tg t-warn">Cần bổ sung</span></div>'+
+ card.innerHTML='<div class="hd2"><button class="xb mb lui" id="bk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>Quay lại</button><div style="flex:1"><h2>'+esc(k.ten)+'</h2><div class="hint">'+esc(VX[k.vx][0])+(k.mui?' · mũi '+k.mui:'')+'</div></div><span class="tg t-warn">Cần bổ sung</span></div>'+
   (k.xong?'<div class="hint">Đã đóng.</div>':'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0"><b style="word-break:break-all">Mã KH: '+esc(k.lcv)+'</b><button class="lnk" id="cma"><i class="ei e-copy"></i>Chép mã</button></div><div class="hint">'+esc(t.why)+' Tra mã này trên hệ thống công ty rồi điền vào đây.</div>'+
   '<label class="f">Tên khách hoặc tên bé<input id="bsten" autocomplete="off"></label><label class="f">Số điện thoại<input id="bssdt" inputmode="tel" autocomplete="off"></label><label class="f">Tên phụ huynh (không bắt buộc)<input id="bsph" autocomplete="off"></label><button class="btn" id="bsluu">Lưu thông tin</button>'+
   '<details class="sec"><summary style="min-height:40px;cursor:pointer;font-weight:700">Không tìm thấy khách</summary><label class="f">Đã tra ở đâu (ít nhất 10 ký tự)<input id="ktn" autocomplete="off"></label><button class="btn o" id="ktluu">Đóng: không tìm thấy</button></details>')+them;
@@ -329,7 +329,7 @@ var drawDC=drawD;drawD=function(){drawDC();var k=K.filter(function(k){return k.i
  var card=box.querySelector('.card');if(!card)return;
  if(!k.cho){if(ng)card.insertAdjacentHTML('beforeend',ng);return}
  var cung=K.filter(function(x){return x.cho&&(x.ma===k.ma||(k.lcv&&x.lcv===k.lcv))}),them=Object.keys(k.them||{});
- card.innerHTML='<div class="hd2"><button class="xb mb" id="bk" aria-label="Về danh sách">‹</button><div style="flex:1"><h2>'+esc(k.ten)+'</h2><div class="hint">'+esc(VX[k.vx][0])+(k.mui?' · mũi '+k.mui:'')+'</div></div><span class="tg t-warn">Chờ nhận</span></div>'+
+ card.innerHTML='<div class="hd2"><button class="xb mb lui" id="bk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>Quay lại</button><div style="flex:1"><h2>'+esc(k.ten)+'</h2><div class="hint">'+esc(VX[k.vx][0])+(k.mui?' · mũi '+k.mui:'')+'</div></div><span class="tg t-warn">Chờ nhận</span></div>'+
   '<div class="hint" style="margin:6px 0">Chưa ai chăm khách này. Bấm Nhận thì khách về danh sách của anh/chị'+(cung.length>1?' (cả '+cung.length+' việc cùng mã khách)':'')+'.</div><button class="btn" id="nhanbtn">Nhận khách</button>'+ng+
   (them.length?'<div class="sec"><h3>Thông tin từ file</h3><div class="kv">'+them.map(function(x){return '<span>'+esc(x)+'</span><b>'+esc(k.them[x])+'</b>'}).join('')+'</div></div>':'');
  var b;if((b=$('#bk')))b.onclick=function(){back(k.id)};
