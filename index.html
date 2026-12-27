@@ -473,6 +473,9 @@ button.kp-m{font:inherit;color:inherit;text-align:left;cursor:pointer;display:bl
  .cvg2 th:nth-child(3),.cvg2 td:nth-child(3),.cvg2 th:nth-child(n+5):not(:nth-child(8)),.cvg2 td:nth-child(n+5):not(:nth-child(8)){display:none}.cvg2 th,.cvg2 td{padding:9px 3px}.cvg2 th{font-size:11px;letter-spacing:0}.cvg2 .ksn{text-align:right}.cvg2 td .meta{min-height:0}.cvsh{display:none}
  .cvt,.cvt tbody{display:block}.cvt thead{display:none}.cvt tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:12px 2px;border-bottom:1px solid var(--line)}.cvt tr:last-child{border-bottom:0}.cvt td{display:block;border:0;padding:0;min-width:0}.cvt td:nth-child(1){grid-column:2;grid-row:1;color:var(--muted);font-size:13px}.cvt td:nth-child(2){grid-column:1;grid-row:1}.cvt td:nth-child(3){grid-column:1/-1}.cvt td:nth-child(3) small{display:inline;margin-left:8px}.cvt td:nth-child(4){grid-column:1/-1;font-size:14px}.cvt td:nth-child(5){grid-column:1/-1;font-size:13px;color:var(--muted)}.cvt td:nth-child(5) small{display:inline}.cvt td:nth-child(5) small::before{content:" · "}.cvt td.empty{grid-column:1/-1}.cvt td:nth-child(4):empty{display:none}}
 @media(prefers-color-scheme:dark){.cvt .ksl,.cvg2 .ksl,.cvh,.kslg details summary{color:#7fd6dc}}
+/* 27/12 tối: ảnh gửi nhân viên (biểu đồ, đánh giá: xem bieu-do.js) */
+.cvgm{width:100%;max-width:880px;border-radius:22px 22px 0 0;padding:16px;max-height:92vh;overflow:auto}.cvg3{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;margin-top:12px}.cvgi{border:1px solid var(--line);border-radius:var(--r-md);overflow:auto;max-height:66vh;min-height:200px;display:grid;align-items:start;background:#fff}.cvgi img{width:100%;display:block}.cvgi .spin{align-self:center}.cvgr{display:grid;gap:8px;align-content:start}.cvgr textarea{width:100%;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card);padding:10px;font-size:14px;line-height:1.5}.cvgc{display:flex;gap:8px;align-items:center;min-height:44px}.cvgc input{width:20px;height:20px;accent-color:var(--teal)}.cvgb{display:flex;gap:8px;flex-wrap:wrap}.cvgb .btn{flex:1 1 130px}
+@media(max-width:959px){.cvg3{grid-template-columns:minmax(0,1fr)}.cvgi{max-height:38vh}#cvds .row2{gap:4px 12px}}
 </style>
 </head>
 <body>
@@ -629,11 +632,11 @@ window.kfOn=kfOn;window.kfOff=kfOff;window.kfBox=kfBox;
 function kfBoc(w){try{var o=w.fetch;if(!o||o.__kf)return;var n=function(u,op){var s=String(u&&u.url||u),r=s.match(/\/rpc\/(\w+)/);if(op&&op.method&&op.method!=='GET'&&!/\/auth\//.test(s)&&!(r&&/^u_(kc_(ds|asm|hoat_dong|chi_tiet|xem_thu|dot_xoa|bao_cao)|xoa_(xem|dot))$/.test(r[1]))){window.__kfGhi=Date.now();if(r&&/^u_kc_/.test(r[1]))window.__kcGhi=Date.now()}return o.apply(this,arguments)};n.__kf=1;w.fetch=n}catch(e){}}
 kfBoc(window);
 /* Tải sẵn khung Data Cọc khi máy rảnh sau đăng nhập (nhân viên, quản lý), lần đầu bấm Cọc là hiện ngay */
-function kfNapCoc(){if(!ME||ME.vai_tro==='ASM'||!D||document.querySelector('#kf>iframe[data-coc]:not([data-coc^="tn:"])'))return;kfBox().insertAdjacentHTML('beforeend','<iframe class="cocf" data-coc="my" title="Data Cọc" src="coc/?v=1227c&embed=1#my"></iframe>')}
-function cocShow(m,t){var k=kfOn('iframe[data-coc]:not([data-coc^="tn:"])','<iframe class="cocf" data-coc="'+t+'" title="Data Cọc" src="coc/?v=1227c&embed=1#'+t+'"></iframe>'),f=k.f;if(k.cu&&f.dataset.coc!==t){f.dataset.coc=t;try{f.contentWindow.location.hash=t}catch(_){}}cocFit()}
+function kfNapCoc(){if(!ME||ME.vai_tro==='ASM'||!D||document.querySelector('#kf>iframe[data-coc]:not([data-coc^="tn:"])'))return;kfBox().insertAdjacentHTML('beforeend','<iframe class="cocf" data-coc="my" title="Data Cọc" src="coc/?v=1227f&embed=1#my"></iframe>')}
+function cocShow(m,t){var k=kfOn('iframe[data-coc]:not([data-coc^="tn:"])','<iframe class="cocf" data-coc="'+t+'" title="Data Cọc" src="coc/?v=1227f&embed=1#'+t+'"></iframe>'),f=k.f;if(k.cu&&f.dataset.coc!==t){f.dataset.coc=t;try{f.contentWindow.location.hash=t}catch(_){}}cocFit()}
 /* Trắc nghiệm (06/12): khung nhúng trang tn/, cùng cách với Data Cọc */
 /* 16/12 (anh Hải: Trắc nghiệm tải lâu): giữ sẵn trang Trắc nghiệm, quay lại không tải lại; quá 5 phút thì vẽ lại tab đang mở (không khi đang làm bài) */
-function tnShow(m,t){var k=kfOn('iframe[data-coc^="tn:"]','<iframe class="cocf" data-coc="tn:'+t+'" title="Trắc nghiệm" src="tn/?v=1226b&embed=1#'+t+'"></iframe>'),f=k.f;if(!k.cu)f.__luc=Date.now();
+function tnShow(m,t){var k=kfOn('iframe[data-coc^="tn:"]','<iframe class="cocf" data-coc="tn:'+t+'" title="Trắc nghiệm" src="tn/?v=1227f&embed=1#'+t+'"></iframe>'),f=k.f;if(!k.cu)f.__luc=Date.now();
  else{try{var w=f.contentWindow,ranh=w.ME&&!w.Q&&!w.P&&w.S&&typeof w.render==='function';if(ranh&&f.dataset.coc!=='tn:'+t){f.dataset.coc='tn:'+t;w.S.tab=t;try{w.history.replaceState(null,'','#'+t)}catch(_){}f.__luc=Date.now();w.render()}else if(ranh&&Date.now()-(f.__luc||0)>300000){f.__luc=Date.now();w.render()}}catch(_){}}cocFit()}
 window.tnShow=tnShow;
 function cocFit(){var f=document.querySelector('#kf>iframe.on')||document.querySelector('#main iframe.cocf');if(!f)return;var tb=$('#tabs'),r=tb&&!tb.hidden?tb.getBoundingClientRect():null,bot=r&&r.height&&r.top>innerHeight/2?innerHeight-r.top:0;f.style.height=Math.max(320,innerHeight-f.getBoundingClientRect().top-bot-8)+'px'}
@@ -1045,8 +1048,9 @@ start();
 </script>
 <script src="caunoi.js?v=1012a"></script>
 <script src="lien-thong.js?v=1226d"></script>
-<script src="app.js?v=20261227d"></script>
-<script src="cong-viec.js?v=1227c"></script>
-<script src="tttc.js?v=1227c"></script>
+<script src="app.js?v=20261227f"></script>
+<script src="bieu-do.js?v=1227f"></script>
+<script src="cong-viec.js?v=1227f"></script>
+<script src="tttc.js?v=1227f"></script>
 </body>
 </html>

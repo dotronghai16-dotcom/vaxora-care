@@ -160,6 +160,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--tint)}
 <nav class="tabs" id="tabs"></nav>
 <main id="main"><div class="empty">Đang tải…</div></main>
 <div id="toast"></div>
+<script src="../bieu-do.js?v=1227f"></script>
 <script>
 'use strict';
 /* ===== Cấu hình (cùng máy chủ, cùng phiên đăng nhập với Vaxora) ===== */
@@ -366,6 +367,18 @@ function sheet(html,wide){closeSheet();var d=document.createElement('div');d.cla
 function closeSheet(){var d=$('#sheetM');if(d)d.remove()}
 
 /* ================= QUẢN LÝ / ASM: KẾT QUẢ ================= */
+/* 27/12: biểu đồ, đánh giá theo quy chuẩn chung (../bieu-do.js), tính trên đúng các dòng của bảng bên dưới */
+function bdTn(nv,gop,sh,shs){if(!window.VXBD||!nv.length)return '';var c1=VXBD.phan,nhieu=shs.length>1&&!S.kqSh,A=nv.map(function(x){return gop?{tk:x.ma_tk,ten:x.ho_ten,shop:x.id_shop||'',giao:x.giao||0,lam:x.lam||0,dat:Math.min(x.dat||0,x.lam||0),d:(x.diem||0)*(x.lam||0)}:{tk:x.ma_tk,ten:x.ho_ten,shop:x.id_shop||'',giao:1,lam:x.so_lan?1:0,dat:x.da_dat?1:0,d:x.so_lan?x.diem_cao_nhat||0:0}}),don=gop?'bài':'người';
+ function cong(L){return L.reduce(function(o,x){o.giao+=x.giao;o.lam+=x.lam;o.dat+=x.dat;o.d+=x.d;o.ng++;if(!x.lam)o.khong++;return o},{giao:0,lam:0,dat:0,d:0,ng:0,khong:0})}
+ function nhom(x){var G={};A.forEach(function(a){var k=x==='shop'?a.shop:a.tk;(G[k]=G[k]||[]).push(a)});return Object.keys(G).map(function(k){var o=cong(G[k]);o.k=k;o.ten=x==='shop'?(sh[k]||'Chưa có Shop').replace(/^.* · /,''):G[k][0].ten;return o})}
+ function lay(k){var Sx=k.s==='kq'?[['chua','Chưa làm','chua'],['kd','Chưa đạt','dang'],['dat','Đạt','xong']]:[[k.s,k.tenS.replace('Tỷ lệ đ','Đ'),'tot']],R=nhom(k.x).map(function(o){var v=k.s==='kq'?[o.giao-o.lam,o.lam-o.dat,o.dat]:k.s==='lam'?[o.lam]:k.s==='dat'?[o.dat]:[o.d],n=k.s==='kq'||k.s==='lam'?o.giao:o.lam;return {k:o.k,ten:o.ten,n:n,v:v,p:n?v[0]/n/(k.diem?100:1):0}}).filter(function(r){return r.n});
+  return {S:Sx,R:VXBD.xep(k,R),n:R.reduce(function(t,r){return t+r.n},0),ma:function(a,r){return r?k.x+'>'+r.k:''}}}
+ function dg(){var o=cong(A),B=nhom(nhieu?'shop':'ng'),tot=[],can=[],td=o.lam?o.d/o.lam:0,m=(nhieu?'shop':'ng')+'>';if(!o.giao)return null;
+  B.forEach(function(b){var t=[],kd=b.lam-b.dat;if(b.lam&&b.dat&&b.d/b.lam>=Math.max(td,80)&&b.lam/b.giao>=o.lam/o.giao)tot.push([b.d/b.lam+b.lam/1e4,[b.ten,'điểm '+Math.round(b.d/b.lam)+(gop||nhieu?', đạt '+b.dat+'/'+b.giao+' '+don:''),m+b.k]]);
+   if(nhieu){if(b.khong)t.push(b.khong+'/'+b.ng+' người chưa làm bài nào');else if(b.giao>b.lam)t.push('còn '+(b.giao-b.lam)+' '+don+' chưa làm')}else if(!b.lam)t.push(gop?'chưa làm bài nào, được giao '+b.giao+' bài':'chưa làm');else if(b.giao>b.lam)t.push('còn '+(b.giao-b.lam)+' bài chưa làm');if(kd)t.push(gop||nhieu?kd+' '+don+' chưa đạt':'chưa đạt, điểm '+Math.round(b.d/b.lam));if(t.length)can.push([(b.giao-b.lam)*2+kd+b.khong*5,[b.ten,t.join(' · '),m+b.k]])});
+  function dau(L,n){return L.sort(function(a,b){return b[0]-a[0]}).slice(0,n).map(function(a){return a[1]})}
+  return {d:[['Đã làm',c1(o.lam,o.giao)+'%',o.lam+'/'+o.giao+' '+don+' được giao'],['Đạt',c1(o.dat,o.lam)+'%',o.dat+'/'+o.lam+' '+don+' đã làm'],['Điểm trung bình',o.lam?String(Math.round(td)):'–','thang 100'],['Chưa làm bài nào',o.khong+' người','trong '+o.ng+' người được giao']],tot:dau(tot,3),can:dau(can,5),tenCan:'Cần nhắc trước'}}
+ return VXBD.the('tn',{s:[['kq',gop?'Kết quả các bài':'Kết quả'],['lam','Tỷ lệ đã làm','le'],['dat','Tỷ lệ đạt','le'],['diem','Điểm trung bình','diem']],x:(nhieu?[['shop','Theo Shop']]:[]).concat([['ng','Theo nhân viên']]),don:don,mac:[{s:'kq',x:'',d:'cot'},{s:'kq',x:'',d:'tron'}],lay:lay,dg:dg,mo:function(v){v=v.split('>');if(v[0]==='shop'){S.kqSh=v[1];render()}else{var r=$$('tr[data-tk]').filter(function(e){return e.dataset.tk===v[1]})[0];if(r)r.click()}}})}
 function vKq(){return rpc('u_qz_de_list').then(function(L){var m=$('#main');
  if(!L.length){m.innerHTML='<div class="card empty">Chưa có đề nào.</div>';return}
  if(S.kqDe==null||(S.kqDe&&!L.some(function(x){return x.ma_de===S.kqDe})))S.kqDe='';
@@ -378,6 +391,7 @@ function vKq(){return rpc('u_qz_de_list').then(function(L){var m=$('#main');
   var h='<div class="card"><h2>Kết quả trắc nghiệm</h2><div class="search"><select id="kd" aria-label="Chọn đề"><option value="">Tất cả đề</option>'+L.map(function(x){return '<option value="'+esc(x.ma_de)+'"'+(x.ma_de===S.kqDe?' selected':'')+'>'+esc(x.ten)+' ('+x.so_cau+' câu)'+(x.trang_thai==='DONG'?' · đã đóng':'')+'</option>'}).join('')+'</select>'
    +(shs.length>1?'<select id="ks" aria-label="Lọc theo Shop"><option value="">Tất cả Shop</option>'+shs.map(function(x){return '<option value="'+esc(x)+'"'+(x===S.kqSh?' selected':'')+'>'+esc(sh[x]||x)+'</option>'}).join('')+'</select>':'')+'</div>'
    +'<div class="kg">'+(gop?o('Người được giao',nv.length)+o('Bài đã giao',cong('giao'))+o('Bài đã làm',cong('lam'))+o('Bài đã đạt',cong('dat'))+o('Điểm trung bình',tb):o('Được giao',nv.length)+o('Đã làm',lam.length)+o('Chưa làm',nv.length-lam.length)+o('Đã đạt',dat.length)+o('Điểm TB (lần cao nhất)',tb))+'</div></div>'+vdGon(a[2]);
+  h+=bdTn(nv,gop,sh,shs);
   if(!nv.length)h+='<div class="card empty" style="margin-top:10px">'+(gop?'Chưa giao bài cho ai.':'Đề này chưa giao cho ai.')+'</div>';
   else h+='<div class="tw"><table><thead><tr><th style="text-align:left">Nhân viên</th><th style="text-align:left">Shop</th>'+(gop?'<th>Đã làm</th><th>Đạt</th><th>Điểm TB</th><th>Kết quả</th>':'<th>Số lần</th><th>Điểm cao nhất</th><th>Kết quả</th>')+'</tr></thead><tbody>'
    +nv.map(function(x){return ten(x)+(gop?'<td>'+x.lam+'/'+x.giao+'</td><td>'+x.dat+'</td><td>'+(x.diem==null?'–':x.diem)+'</td><td>'+(x.dat>=x.giao?'<span class="tg t-ok">Đạt hết</span>':!x.lam?'<span class="tg t-bad">Chưa làm</span>':x.lam<x.giao?'<span class="tg t-warn">Còn '+(x.giao-x.lam)+' bài</span>':'<span class="tg t-warn">Chưa đạt '+(x.giao-x.dat)+'</span>')
