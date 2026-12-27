@@ -337,6 +337,7 @@ var ASM = (function () {
   function hang(b, n) { return b === 'thu' ? 99 : b === 'xong' ? 90 : b === 'chua' ? 0 : Math.max(1, n || 0) }
   function xepHang(L, h) { return L.map(function (x, i) { return [h(x), i, x] }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1] }).map(function (x) { return x[2] }) }
   function demLan() { var n = {}; D.tt.forEach(function (x) { if (x.vong != null && !x.huy_luc) n[x.ma_luot] = (n[x.ma_luot] || 0) + 1 }); return n }
+  function hangV() { var LAN = demLan(); return function (v) { return hang(v.b, v.loai === 'data' ? LAN[v.t.ma_luot] : v.x.lan) } }
   function turnList(title, sub, T) {
     var cache = {}, TT = buocTT(), LAN = demLan(); function lr(t) { return cache[t.ma_luot] || (cache[t.ma_luot] = lastRes(t)) }
     listModal({
@@ -349,7 +350,7 @@ var ASM = (function () {
   }
   /* Danh sách của một người nhận trong Báo cáo: cùng cột với turnList, thêm cột Loại */
   function vxList(title, sub, V, gon) {
-    var LAN = demLan(), ng = {}; V.forEach(function (v) { ng[v.ng || ''] = 1 }); var nhieu = Object.keys(ng).length > 1;   /* nhiều người thì ghi rõ ai đang giữ khách */
+    var ng = {}; V.forEach(function (v) { ng[v.ng || ''] = 1 }); var nhieu = Object.keys(ng).length > 1;   /* nhiều người thì ghi rõ ai đang giữ khách */
     var GR = nhomBuoc(function (v) { return v.b }).concat([['dy', 'Hẹn / tiêm', function (v) { return v.dy }], ['qh', 'Quá hạn gọi', function (v) { return v.tre > 0 }], ['thu', 'Đã thu hồi', function (v) { return v.b === 'thu' }]]);
     if (gon) GR = GR.filter(function (g) { var n = V.filter(g[2]).length; return n > 0 && n < V.length });
     var cache = {}; function lr(t) { return cache[t.ma_luot] || (cache[t.ma_luot] = lastRes(t)) }
@@ -365,7 +366,7 @@ var ASM = (function () {
         csv: [x.id, '', x.ten, x.ns, '', x.ng ? nm(x.ng) : 'Cả Shop', shopName(x.shop), x.cdTen, x.d_giao && !isNaN(x.d_giao) ? x.d_giao.toISOString() : '', s[1], x.kqg || x.kq, x.lan, x.hen ? String(x.hen).slice(0, 10) : '', x.phu, VX_LOAI[x.loai], x.nd] }
     }
     listModal({
-      title: title, sub: sub + ' · bấm tên khách để xem lịch sử chăm', items: xepHang(gon ? V : V.slice().sort(function (a, b) { return ((b.loai === 'data' ? b.t.d_giao : b.x.d_giao) || 0) - ((a.loai === 'data' ? a.t.d_giao : a.x.d_giao) || 0) }), function (v) { return hang(v.b, v.loai === 'data' ? LAN[v.t.ma_luot] : v.x.lan) }),
+      title: title, sub: sub + ' · bấm tên khách để xem lịch sử chăm', items: xepHang(gon ? V : V.slice().sort(function (a, b) { return ((b.loai === 'data' ? b.t.d_giao : b.x.d_giao) || 0) - ((a.loai === 'data' ? a.t.d_giao : a.x.d_giao) || 0) }), hangV()),
       cols: ['Khách'].concat(nhieu ? ['Nhân viên'] : [], ['Loại', 'Tuổi', 'Chủ đề / vaccine', 'Ngày giao', 'Trạng thái', 'Kết quả gần nhất', 'Lần xử lý', 'Hẹn / vaccine']),
       groups: GR,
       ve: window.LSVE, row: function (v) { var r = o(v); return [lsTen(v.loai, r.id, r.ten) + '<small>' + esc(r.phu) + '</small>'].concat(nhieu ? [v.ng ? esc(window.LSNV ? LSNV(v.ng) : nm(v.ng)) : '<span class="meta">Cả Shop</span>'] : [], [VX_LOAI[v.loai], esc(ageTxt(r.c)), esc(r.cd), r.giao ? dstr(r.giao).slice(0, 5) : '', r.tag, (esc(r.kq) || '<span class="meta">–</span>') + lsNote(v.loai, r.id, r.nd, r.kq), r.n ? r.n + '/3' : '<span class="meta">0</span>', esc(r.hen)]) },
@@ -491,6 +492,7 @@ var ASM = (function () {
     if (k === 'kho') { var tc = turnsByCust(); return Object.keys(D.cus).filter(function (m) { return custState(tc[m]) === 'kho' }).sort().map(function (m) { var c = D.cus[m]; return { a: c.ho_ten, b: [ageTxt(c), c.ma_tcqg || c.ma_khach].filter(Boolean).join(' · ') } }) }
     var V = viec(ST.shop).filter(function (v) { return k === 'chua' ? v.b === 'chua' : k === 'dy' ? v.dy : k === 'qh' ? v.tre > 0 : v.chia });
     if (k === 'qh' || k === 'chua') V.sort(function (a, b) { return b.tre - a.tre });
+    V = xepHang(V, hangV());
     return V.map(function (v) { return { h: window.LSTEN && LSTEN(v.loai, v.loai === 'data' ? v.t.ma_luot : v.x.id, vxTen(v), 'gon'), a: vxTen(v), b: [VX_LOAI[v.loai], shopName(v.shop), v.ng ? nm(v.ng) : 'Cả Shop (chưa chia)', v.tre > 0 ? 'quá hạn ' + v.tre + ' ngày' : ''].filter(Boolean).join(' · ') } })
   }
   function dtOn(k, src) { return ST.dt === k && ST.dtSrc === src ? ' on' : '' }
