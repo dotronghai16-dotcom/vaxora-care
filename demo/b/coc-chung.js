@@ -2,7 +2,7 @@
    Máy chủ chưa có 059 thì đọc ba bảng như cũ. */
 (function () {
   'use strict';
-  var T = { tk: '' }, NH = { C: ['Đang cọc', 't-ok'], A: ['Đã mua, còn cọc', 't-teal'], D1: ['Mới hết cọc', 't-warn'], B: ['Đã mua, hết cọc', 't-blue'], D2: ['Hết cọc lâu', ''] }, TT = ['C', 'A', 'D1', 'B', 'D2'], HL = 30;
+  var T = { tk: '' }, NH = { C: ['Đang cọc', 't-ok'], A: ['Đã mua, còn cọc', 't-cam'], D1: ['Mới hết cọc', 't-vang'], B: ['Đã mua, hết cọc', 't-blue'], D2: ['Hết cọc lâu', ''] }, TT = ['C', 'A', 'D1', 'B', 'D2'], HL = 30;
   var VX = [[/GARDASIL|CERVARIX/, 'HPV'], [/MENQUADFI|MENACTRA|NIMENRIX/, 'Não mô cầu ACYW'], [/BEXSERO|VA-?MENGOC/, 'Não mô cầu B / BC'], [/QDENGA/, 'Sốt xuất huyết'], [/HEXAXIM|INFANRIX|HEXA/, '6 trong 1'], [/PENTAXIM/, '5 trong 1'], [/TETRAXIM|BOOSTRIX|ADACEL/, 'Bạch hầu – Ho gà – Uốn ván'], [/PREVENAR|SYNFLORIX|VAXNEUVANCE|PNEUMOVAX|PCV/, 'Phế cầu'], [/VAXIGRIP|INFLUVAC|GCFLU|IVACFLU|CUM/, 'Cúm'], [/ROTATEQ|ROTARIX|ROTAVIN/, 'Rota'], [/ABRYSVO|AREXVY|RSV/, 'RSV'], [/BCG/, 'Lao'], [/VAT\b|TETANUS|UON VAN/, 'Uốn ván'], [/MMR|PRIORIX/, 'Sởi – Quai bị – Rubella'], [/VARIVAX|VARILRIX/, 'Thủy đậu'], [/IMOJEV|JEEV|JEVAX/, 'Viêm não Nhật Bản'], [/TWINRIX/, 'Viêm gan A + B'], [/HAVAX|AVAXIM/, 'Viêm gan A'], [/ENGERIX|HEBERBIOVAC|EUVAX/, 'Viêm gan B'], [/TYPHIM|TYPHOID/, 'Thương hàn'], [/SHINGRIX/, 'Zona'], [/VERORAB|ABHAYRAB|INDIRAB/, 'Dại']];
   function bo(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toUpperCase() }
   function group(n) { var b = bo(n); for (var i = 0; i < VX.length; i++) if (VX[i][0].test(b)) return VX[i][1]; return '' }

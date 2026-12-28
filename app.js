@@ -311,24 +311,25 @@ var ASM = (function () {
     var xs = D.tt.filter(function (x) { return x.ma_luot === t.ma_luot && !x.huy_luc && x.vong != null }), x = xs[xs.length - 1], rr = x ? (D.rr || []).filter(function (r) { return r.ma === x.ma_kq_goi })[0] : null;
     return { n: xs.length, ten: rr ? rr.ten : (x ? x.ma_kq_goi || '' : ((cat(t.ma_ket_qua) || {}).ten || '')), hen: (x && x.ngay_hen) || '', vac: (x && x.ten_vaccine) || '', nd: x && window.LSNDG ? LSNDG(x) : '' }
   }
-  /* Hộp thoại danh sách: nhóm lọc dạng chip, phân trang 10 dòng, tải CSV. o = {title, sub, cols, items, row(it)->[ô HTML], groups:[[mã, nhãn, hàm lọc]], g, csv:{name, head, row(it)->[giá trị]}, chieu, chon: phần tóm tắt trực quan ở trên, bấm để lọc (bieu-do.js)}; title, sub có thể là hàm(phần đang chọn, số khách) */
+  /* Hộp thoại danh sách: nhóm lọc dạng chip, phân trang 10 dòng, tải CSV. o = {title, sub, cols, items, row(it)->[ô HTML], groups:[[mã, nhãn, hàm lọc]], g, csv:{name, head, row(it)->[giá trị]}, chieu, chon: phần tóm tắt trực quan ở trên, bấm để lọc (bieu-do.js)}; title, sub có thể là hàm(phần đang chọn, số khách, nhóm, danh sách).
+     28/12: groups hiện thành hàng số liên quan ở trên; nhóm có phần thứ tư {an: ẩn tới khi được chọn, n: hàm(phần đang chọn) cho số đúng khi danh sách tải thiếu}; tat: tên nhóm đầu; nhip(phần đang chọn, nhóm) trả sóng theo ngày (VXBD.nhip) */
   function listModal(o) {
     var st = { g: o.g || '', p: 1 }, CH = o.chieu || [], T = VXBD.tomMoi(o.chon), d = document.createElement('div'); d.className = 'modal';
-    function chu_(v, n) { return typeof v === 'function' ? v(T.chon, n, st.g) : v }
+    function chu_(v, L) { return typeof v === 'function' ? v(T.chon, L.length, st.g, L) : v }
     function draw() {
-      var G = o.groups || [], gf = G.filter(function (x) { return x[0] === st.g })[0], I = gf ? o.items.filter(gf[2]) : o.items, K = VXBD.tomLoc(o.items, CH, T), L = VXBD.tomLoc(I, CH, T), y = d.firstChild ? d.firstChild.scrollTop : 0, per = 10, pages = Math.max(1, Math.ceil(L.length / per)); st.p = Math.min(st.p, pages);
-      var R = L.slice((st.p - 1) * per, st.p * per);
-      d.innerHTML = '<div class="card lm"><div class="luih">' + VXBD.lui('data-lmx') + '<div><h2 style="font-size:18px;margin:0 0 2px">' + esc(chu_(o.title, L.length)) + '</h2>' + (o.sub ? '<div class="meta">' + chu_(o.sub, L.length) + '</div>' : '') + '</div></div>' + VXBD.tom(I, CH, T) +
-        (G.length ? '<div class="chips ov" style="margin:10px 0 6px">' + [['', 'Tất cả', null]].concat(G).map(function (x) { return '<button class="chip ' + (st.g === x[0] ? 'on' : '') + '" data-lmg="' + x[0] + '">' + esc(x[1]) + '<em>' + (x[2] ? K.filter(x[2]).length : K.length) + '</em></button>' }).join('') + '</div>' : '') +
+      var G = o.groups || [], gf = G.filter(function (x) { return x[0] === st.g })[0], I = gf ? o.items.filter(gf[2]) : o.items, K = VXBD.tomLoc(o.items, CH, T, 'tt'), L = VXBD.tomLoc(I, CH, T), y = d.firstChild ? d.firstChild.scrollTop : 0, per = 10, pages = Math.max(1, Math.ceil(L.length / per)); st.p = Math.min(st.p, pages);
+      var R = L.slice((st.p - 1) * per, st.p * per), NH = o.nhip && o.nhip(T.chon, st.g), CU = [['', o.tat || 'Tất cả', null, { n: o.tatN }]].concat(G).filter(function (x) { return !x[2] || x[0] === st.g || !(x[3] && x[3].an) && (x[3] && x[3].n || o.items.some(x[2])) }).map(function (x) { var n = x[3] && x[3].n && x[3].n(T.chon); return { ma: x[0], ten: x[1], on: st.g === x[0] && (x[0] || T.chon.tt == null), n: n != null && n !== false && n !== undefined ? n : x[2] ? K.filter(x[2]).length : K.length } });
+      d.innerHTML = '<div class="card lm"><div class="luih">' + VXBD.lui('data-lmx') + '<div><h2 style="font-size:18px;margin:0 0 2px">' + esc(chu_(o.title, L)) + '</h2>' + (o.sub ? '<div class="meta">' + chu_(o.sub, L) + '</div>' : '') + '</div></div>' + (G.length ? VXBD.cum(CU, 'data-lmg') : '') + (NH && NH.tren ? VXBD.nhip(NH) + VXBD.tom(I, CH, T) : VXBD.tom(I, CH, T) + VXBD.nhip(NH)) +
         '<div class="tw"><table data-nopg' + (o.tb ? ' class="' + o.tb + '"' : '') + '><thead><tr>' + o.cols.map(function (c) { return '<th>' + c + '</th>' }).join('') + '</tr></thead><tbody>' + (R.length ? R.map(function (it) { return '<tr>' + o.row(it).map(function (c) { return '<td>' + c + '</td>' }).join('') + '</tr>' }).join('') : '<tr><td colspan="' + o.cols.length + '" class="empty">Không có dòng nào.</td></tr>') + '</tbody></table></div>' +
         '<div class="row2" style="padding:10px 0 0"><span class="meta">' + L.length + ' dòng · trang ' + st.p + '/' + pages + '</span><div style="display:flex;gap:8px">' + (o.csv ? '<button class="btn b3" data-lmcsv style="min-height:40px">' + ic('download') + 'Tải CSV</button>' : '') + '<button class="btn b3" data-lmp="-1" style="min-height:40px" aria-label="Trang trước"' + (st.p <= 1 ? ' disabled' : '') + '>‹</button><button class="btn b3" data-lmp="1" style="min-height:40px" aria-label="Trang sau"' + (st.p >= pages ? ' disabled' : '') + '>›</button></div></div></div>';
       d.querySelector('[data-lmx]').onclick = function () { if (VXBD.tomLui(T)) { st.p = 1; draw() } else d.remove() }; if (y) d.firstChild.scrollTop = y;
-      d.querySelectorAll('[data-lmg]').forEach(function (b) { b.onclick = function () { st.g = b.dataset.lmg; st.p = 1; draw() } });
+      d.querySelectorAll('[data-lmg]').forEach(function (b) { b.onclick = function () { st.g = b.dataset.lmg; st.p = 1; delete T.chon.tt; draw() } });
       d.querySelectorAll('[data-lmp]').forEach(function (b) { b.onclick = function () { st.p = Math.max(1, st.p + Number(b.dataset.lmp)); draw() } });
-      if (o.ve) o.ve(d);
+      if (o.ve) o.ve(d); d.__nh = NH; if (d.isConnected) VXBD.nhipVe(d, NH);
       var c = d.querySelector('[data-lmcsv]'); if (c) c.onclick = function () { download(o.csv.name + '-' + new Date().toISOString().slice(0, 10) + '.csv', o.csv.head.join(',') + '\n' + L.map(function (it) { return o.csv.row(it).map(csvCell).join(',') }).join('\n')); toast('Đã tải ' + L.length + ' dòng') }
     }
-    draw(); document.body.appendChild(d); d.onclick = function (e) { if (e.target === d) d.remove(); else if (VXBD.tomBam(e, T)) { st.p = 1; draw() } }
+    draw(); document.body.appendChild(d); VXBD.nhipVe(d, d.__nh);
+    d.onclick = function (e) { var b = e.target.closest('[data-bdm]'); if (e.target === d) d.remove(); else if (b && d.__nh) d.__nh.mo(b.dataset.bdm, function (g) { st.g = g; st.p = 1; draw() }); else if (VXBD.tomBam(e, T)) { st.p = 1; draw() } }
   }
   /* Danh sách khách của một nhóm lượt giao (một người nhận, một lần giao…) kèm trạng thái và kết quả */
   function lsTen(loai, id, ten) { return window.LSTEN ? LSTEN(loai, id, ten) : '<b>' + esc(ten) + '</b>' }
@@ -359,9 +360,9 @@ var ASM = (function () {
     })
   }
   /* Danh sách của một người nhận trong Báo cáo: cùng cột với turnList, thêm cột Loại */
-  function vxList(title, sub, V, gon, chon, g0) {
+  function vxList(title, sub, V, gon, chon, g0, nhip) {
     var ng = {}; V.forEach(function (v) { ng[v.ng || ''] = 1 }); var nhieu = Object.keys(ng).length > 1;   /* nhiều người thì ghi rõ ai đang giữ khách */
-    var GR = [['dy', 'Hẹn / tiêm', function (v) { return v.dy }], ['qh', 'Quá hạn gọi', function (v) { return v.tre > 0 }], ['thu', 'Đã thu hồi', function (v) { return v.b === 'thu' }]];
+    var GR = [['lam', 'Đã làm', function (v) { return v.b !== 'chua' && v.b !== 'thu' }], ['dy', 'Hẹn / tiêm', function (v) { return v.dy }], ['qh', 'Quá hạn gọi', function (v) { return v.tre > 0 }], ['het', 'Cọc hết hạn', function (v) { return !!v.x && v.x.tt === 'het' }], ['thu', 'Đã thu hồi', function (v) { return v.b === 'thu' }]];
     if (gon) GR = GR.filter(function (g) { var n = V.filter(g[2]).length; return g[0] === g0 || n > 0 && n < V.length });
     var cache = {}; function lr(t) { return cache[t.ma_luot] || (cache[t.ma_luot] = lastRes(t)) }
     function ngayVN(s) { return s ? String(s).slice(0, 10).split('-').reverse().join('/') : '' }
@@ -376,7 +377,7 @@ var ASM = (function () {
         csv: [x.id, '', x.ten, x.ns, '', x.ng ? nm(x.ng) : 'Cả Shop', shopName(x.shop), x.cdTen, x.d_giao && !isNaN(x.d_giao) ? x.d_giao.toISOString() : '', s[1], x.kqg || x.kq, x.lan, x.hen ? String(x.hen).slice(0, 10) : '', x.phu, VX_LOAI[x.loai], x.nd] }
     }
     listModal({
-      title: title, sub: sub, chon: chon, g: g0, chieu: chieuGon(chieuK(function (v) { return v.b }, function (v) { return v.loai }, function (v) { return v.shop }, function (v) { return v.ng }), V), items: xepHang(gon ? V : V.slice().sort(function (a, b) { return ((b.loai === 'data' ? b.t.d_giao : b.x.d_giao) || 0) - ((a.loai === 'data' ? a.t.d_giao : a.x.d_giao) || 0) }), hangV()),
+      title: title, sub: sub, chon: chon, g: g0, tat: 'Được giao', nhip: nhip, chieu: chieuGon(chieuK(function (v) { return v.b }, function (v) { return v.loai }, function (v) { return v.shop }, function (v) { return v.ng }), V), items: xepHang(gon ? V : V.slice().sort(function (a, b) { return ((b.loai === 'data' ? b.t.d_giao : b.x.d_giao) || 0) - ((a.loai === 'data' ? a.t.d_giao : a.x.d_giao) || 0) }), hangV()),
       cols: ['Khách'].concat(nhieu ? ['Nhân viên'] : [], ['Loại', 'Tuổi', 'Chủ đề / vaccine', 'Ngày giao', 'Trạng thái', 'Kết quả gần nhất', 'Lần xử lý', 'Hẹn / vaccine']),
       groups: GR,
       ve: window.LSVE, row: function (v) { var r = o(v); return [lsTen(v.loai, r.id, r.ten) + '<small>' + esc(r.phu) + '</small>'].concat(nhieu ? [v.ng ? esc(window.LSNV ? LSNV(v.ng) : nm(v.ng)) : '<span class="meta">Cả Shop</span>'] : [], [VX_LOAI[v.loai], esc(ageTxt(r.c)), esc(r.cd), r.giao ? dstr(r.giao).slice(0, 5) : '', r.tag, (esc(r.kq) || '<span class="meta">–</span>') + lsNote(v.loai, r.id, r.nd, r.kq), r.n ? r.n + '/3' : '<span class="meta">0</span>', esc(r.hen)]) },
@@ -384,7 +385,7 @@ var ASM = (function () {
     })
   }
   /* 27/12: mở từ các số ở Tổng quan Shop, KPI, Tiến độ; L là danh sách của tttc.js nên khớp đúng số vừa bấm */
-  function vxMo(title, sub, L, chon, g) { vxList(title, sub, L.map(function (x) { return { loai: x.loai, t: x.t, x: x, b: window.VXBUOC(x), shop: x.shop, ng: x.ng, dy: x.tot, tre: x.tre } }), true, chon, g) }
+  function vxMo(title, sub, L, chon, g, nhip) { vxList(title, sub, L.map(function (x) { return { loai: x.loai, t: x.t, x: x, b: window.VXBUOC(x), shop: x.shop, ng: x.ng, dy: x.tot, tre: x.tre } }), true, chon, g, nhip) }
   function sel(id, opts, val) { return '<select id="' + id + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(val) ? ' selected' : '') + '>' + esc(o[1]) + '</option>' }).join('') + '</select>' }
 
   /* ---------- khung ---------- */
@@ -411,7 +412,7 @@ var ASM = (function () {
   /* Hải 13/12: mọi con số tiến độ của ASM tính trên toàn bộ việc được giao (Data TCQG, Data Cọc, Khách cũ), không tách theo loại.
      Lượt đã thu hồi không còn là việc được giao. Cọc và Khách cũ do khối đồng bộ trong tttc.js đưa sang (window.VXTHEM). */
   var VX_LOAI = { data: 'Data TCQG', coc: 'Data Cọc', kc: 'Khách cũ' };
-  var VX_TT = { chua: ['t-new', 'Chưa làm'], dang: ['t-prog', 'Đang chăm'], hen: ['t-prog', 'Có hẹn'], xong: ['t-ok', 'Đã xong'], het: ['t-late', 'Hết hạn'], thu: ['t-late', 'Đã thu hồi'] };
+  var VX_TT = { chua: ['t-new', 'Chưa làm'], dang: ['t-dang', 'Đang chăm'], hen: ['t-hen', 'Có hẹn'], xong: ['t-ok', 'Đã xong'], het: ['t-late', 'Hết hạn'], thu: ['t-late', 'Đã thu hồi'] };
   function vxThem() { return window.VXTHEM ? window.VXTHEM() : null }
   /* 23/12: khách đã xử lý hôm nay, hôm qua (tttc.js, VXNS); chưa tải xong thì hiện dấu … */
   function nsBang(l) { return (window.VXNS && window.VXNS(l)) || { du: false, so: function () { return 0 }, o: function () { return '<span class="meta">…</span>' }, nguoi: function () { return [] } } }
@@ -446,43 +447,13 @@ var ASM = (function () {
   }
   /* Tổng quan (26/11/2026): 3 tầng. Tầng 1 chỉ số có thứ bậc, tầng 2 việc cần xử lý ngay + xu hướng 14 ngày, tầng 3 so sánh Shop có tìm kiếm, lọc, sắp xếp. */
   function dkey(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) }
-  function series(shopId, n) {
-    var days = [], i, ix = {}, d0 = today0();
-    for (i = n - 1; i >= 0; i--) { var d = new Date(d0.getTime() - i * 864e5); ix[dkey(d)] = days.length; days.push({ d: d, giao: 0, xong: 0 }) }
-    var dau = days[0].d.getTime();
-    function dem(giao, xong) {
-      if (!(giao >= dau) && !(xong && xong >= dau)) return;   /* cũ hơn khoảng đang xem */
-      if (giao && !isNaN(giao)) { var k = dkey(giao); if (ix[k] != null) days[ix[k]].giao++ }
-      if (xong && !isNaN(xong)) { var k2 = dkey(xong); if (ix[k2] != null) days[ix[k2]].xong++ }
-    }
-    D.turns.forEach(function (t) { if (t.trang_thai !== 'THU_HOI' && (!shopId || t.id_shop === shopId)) dem(t.d_giao, t.trang_thai === 'HOAN_THANH' && t.d_xong) });
-    var E = vxThem(); if (E) E.ds.forEach(function (x) { if (!shopId || x.shop === shopId) dem(x.d_giao, x.tt === 'xong' && x.d_xong) });
-    return days
-  }
-  /* Biểu đồ vẽ theo bề rộng thật của khung (W = số điểm ảnh) để chữ trục luôn đủ lớn: điện thoại 7 ngày, máy tính 14 ngày */
   /* Ghim cụm đầu trang (tiêu đề + ô tìm + bộ lọc + chip) ở mọi menu: gom các phần tử đầu trang vào một khung dính */
   function stick(m) {
-    var kids = [].slice.call(m.children), grab = [], i;
+    var kids = [].slice.call(m.children), grab = [], i; if (kids[0] && kids[0].classList.contains('luim')) kids.shift();   /* nút Quay lại nằm trên cụm ghim */
     for (i = 0; i < kids.length; i++) { var k = kids[i]; if ((i === 0 && k.classList.contains('row2')) || (i > 0 && k.matches && k.matches('.kf,.chips,.top,.tbar2,.seg2'))) grab.push(k); else break }
     if (!grab.length) return; var w = document.createElement('div'); w.className = 'stk'; m.insertBefore(w, grab[0]); grab.forEach(function (k) { w.appendChild(k) });
     /* dòng mô tả trang cuộn đi bình thường, chỉ tiêu đề + công cụ được ghim */
     var pp = w.querySelector('.greet p'); if (pp) { var d = document.createElement('div'); d.className = 'pgd'; d.innerHTML = pp.innerHTML; pp.parentNode.removeChild(pp); w.parentNode.insertBefore(d, w.nextSibling) }
-  }
-  var LASTDAYS = null;
-  function fitChart() {
-    var w = $('#chw'); if (!w || !LASTDAYS) return; var cw = Math.floor(w.clientWidth);
-    if (cw >= 200 && Math.abs(cw - Number(w.getAttribute('data-w') || 0)) > 6) { w.setAttribute('data-w', cw); w.innerHTML = chartSvg(LASTDAYS, Math.min(cw, 760)) }
-  }
-  function chartSvg(days, W) {
-    W = W || 560; var H = W < 400 ? 150 : 170, L = 30, B = 24, T = 10, R = 6, n = days.length, mx = 1; days.forEach(function (x) { mx = Math.max(mx, x.giao, x.xong) });
-    var step = Math.max(1, Math.ceil(mx / 4)), p10 = Math.pow(10, Math.max(0, String(step).length - 2)); step = Math.ceil(step / p10) * p10; mx = step * 4; L = Math.max(30, 12 + so(mx).length * 6.2);   /* mốc tròn số, chừa đủ chỗ cho số lớn */ var cw = (W - L - R) / n, bw = Math.min(14, cw * .36), g = '', b = '', lb = '', i, lstep = cw >= 36 ? 1 : cw >= 17 ? 2 : 3;
-    for (i = 0; i <= 4; i++) { var y = T + (H - T - B) * (1 - i / 4); g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" class="gl"/><text x="' + (L - 6) + '" y="' + (y + 3.5).toFixed(1) + '" class="gt" text-anchor="end">' + so(step * i) + '</text>' }
-    days.forEach(function (x, j) {
-      var cx = L + cw * j + cw / 2, hg = (H - T - B) * x.giao / mx, hx = (H - T - B) * x.xong / mx, lab = ('0' + x.d.getDate()).slice(-2) + '/' + ('0' + (x.d.getMonth() + 1)).slice(-2);
-      b += '<rect x="' + (cx - bw - 1).toFixed(1) + '" y="' + (H - B - hg).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, hg).toFixed(1) + '" rx="3" class="bg"><title>' + lab + ': giao ' + x.giao + '</title></rect><rect x="' + (cx + 1).toFixed(1) + '" y="' + (H - B - hx).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, hx).toFixed(1) + '" rx="3" class="bx"><title>' + lab + ': đã xong ' + x.xong + '</title></rect>';
-      if ((n - 1 - j) % lstep === 0) lb += '<text x="' + cx.toFixed(1) + '" y="' + (H - 6) + '" class="gt" text-anchor="middle">' + lab + '</text>'
-    });
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="chart" role="img" aria-label="Biểu đồ được giao và đã xong ' + n + ' ngày gần nhất">' + g + b + lb + '</svg>'
   }
   function shopRows() {
     var N = nsBang(), SH = shops(), rows = SH.map(function (s) { var x = statsFor(s.id_shop); return { s: s, x: x, hn: N.so(0, s.id_shop), hq: N.so(1, s.id_shop), ptr: x.luot ? Math.round(x.xong / x.luot * 100) : -1, plam: x.luot ? Math.round(x.lam / x.luot * 100) : -1, ql: qlOf(s.id_shop), nv: staffOf(s.id_shop).length } });
@@ -496,58 +467,33 @@ var ASM = (function () {
     return rows
   }
   function sortTh(key, label, num) { var on = (ST.ssort || 'qh') === key, dir = ST.sdir || -1; return '<th class="' + (num ? 'num ' : '') + (key === 'hn' || key === 'hq' ? 'nsc ' : '') + (on ? 'on' : '') + '"><button class="srt" data-sort="' + key + '" aria-label="Sắp xếp theo ' + esc(label) + '">' + esc(label) + '<i>' + (on ? (dir < 0 ? '▼' : '▲') : '') + '</i></button></th>' }
-  /* Danh sách đằng sau mỗi ô số liệu ở Tổng quan: hiện tại chỗ (không nhảy màn hình), có nút qua lại */
-  var DT_N = 5, DT_TT = { chua: 'Chưa làm', dy: 'Hẹn / tiêm', qh: 'Quá hạn gọi', chia: 'Lượt chờ chia', kho: 'Data TCQG chưa giao' };
-  function dtItems(k) {
-    if (k === 'kho') { var tc = turnsByCust(); return Object.keys(D.cus).filter(function (m) { return custState(tc[m]) === 'kho' }).sort().map(function (m) { var c = D.cus[m]; return { a: c.ho_ten, b: [ageTxt(c), c.ma_tcqg || c.ma_khach].filter(Boolean).join(' · ') } }) }
-    var V = viec(ST.shop).filter(function (v) { return k === 'chua' ? v.b === 'chua' : k === 'dy' ? v.dy : k === 'qh' ? v.tre > 0 : v.chia });
-    if (k === 'qh' || k === 'chua') V.sort(function (a, b) { return b.tre - a.tre });
-    V = xepHang(V, hangV());
-    return V.map(function (v) { return { h: window.LSTEN && LSTEN(v.loai, v.loai === 'data' ? v.t.ma_luot : v.x.id, vxTen(v), 'gon'), a: vxTen(v), b: [VX_LOAI[v.loai], shopName(v.shop), v.ng ? nm(v.ng) : 'Cả Shop (chưa chia)', v.tre > 0 ? 'quá hạn ' + v.tre + ' ngày' : ''].filter(Boolean).join(' · ') } })
-  }
-  function dtOn(k, src) { return ST.dt === k && ST.dtSrc === src ? ' on' : '' }
-  function dtPanel(src) {
-    var k = ST.dt; if (!k || ST.dtSrc !== src) return '';
-    var L = dtItems(k), pages = Math.max(1, Math.ceil(L.length / DT_N)); ST.dtPg = Math.min(Math.max(1, ST.dtPg || 1), pages);
-    var rows = L.slice((ST.dtPg - 1) * DT_N, ST.dtPg * DT_N), go = k === 'kho' ? 'a_kho' : k === 'chia' ? 'a_pc' : k === 'qh' ? 'late' : 'shop';
-    return '<div class="dtp"><div class="dth"><b>' + DT_TT[k] + '</b><span class="meta">' + L.length + ' mục</span><span class="sp"></span><button class="ibtn dtx" data-dtx="1" aria-label="Đóng danh sách">' + ic('x') + '</button></div>' +
-      (rows.length ? rows.map(function (r) { return '<div class="dti"><b>' + (r.h || esc(r.a)) + '</b><small>' + esc(r.b) + '</small></div>' }).join('') : '<div class="meta" style="padding:8px 2px">Không có mục nào.</div>') +
-      '<div class="dtf"><button class="btn b3 dtn" data-dtp="-1"' + (ST.dtPg <= 1 ? ' disabled' : '') + ' aria-label="Trang trước">' + ic('back') + '</button><span class="meta">' + ST.dtPg + ' / ' + pages + '</span><button class="btn b3 dtn" data-dtp="1"' + (ST.dtPg >= pages ? ' disabled' : '') + ' aria-label="Trang sau">' + ic('chev') + '</button><span class="sp"></span><button class="btn b3" data-dtgo="' + go + '">' + (k === 'kho' ? 'Mở Kho Data' : k === 'chia' ? 'Mở Phân công' : 'Xem theo Shop') + '</button></div></div>'
-  }
+  /* 28/12: ô số ở Tổng quan mở cả cụm liên quan (hộp chung của tttc.js), không còn danh sách trơn tại chỗ */
+  function lsd(c) { return ' data-lsd="' + c + '|' + (ST.shop ? esc(ST.shop) : '*') + '|*|*" title="Xem khách và các số liên quan"' }
   function pgTq() {
     var tc = turnsByCust(), kho = 0, tot = Object.keys(D.cus).length; Object.keys(D.cus).forEach(function (k) { if (custState(tc[k]) === 'kho') kho++ });
     var all = statsFor(ST.shop), first = ME.ho_ten.trim().split(/\s+/).pop(), SH = shops(), plam = pct(all.lam, all.luot);
     var h = head('Chào ' + (window.buoi ? 'buổi ' + buoi() + ' ' : '') + 'anh ' + esc(first), 'Tổng hợp ' + (ST.shop ? esc(shopName(ST.shop)) : 'toàn khu vực (' + SH.length + ' Shop)') + ' · ' + new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' }),
       '<div style="display:flex;gap:8px;align-items:center"><span class="meta">Shop:</span>' + sel('fshop', [['', 'Tất cả Shop']].concat(SH.map(function (s) { return [s.id_shop, s.ten_shop] })), ST.shop) + '</div>');
-    /* Tầng 1: tổng quan, 1 chỉ số chính + 3 chỉ số quan trọng + 2 chỉ số phụ */
-    h += '<section class="tier tov"><h2 class="tl">Tổng quan <small>gồm Data TCQG, Data Cọc, Khách cũ đã giao</small></h2><div class="kp"><div class="card kp-hero"><div class="l">Đã làm / được giao</div><div class="big">' + plam + '<small>%</small></div><div class="pb" role="progressbar" aria-label="Đã làm" aria-valuenow="' + plam + '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + plam + '%"></i></div>' + vxDong(all) + nsDong() + '</div>' +
-      '<button class="card kp-m' + dtOn('chua', 'kp') + '" data-dt="chua" data-src="kp"><span class="l">Chưa làm</span><span class="v">' + so(all.chua) + '</span></button><button class="card kp-m' + dtOn('dy', 'kp') + '" data-dt="dy" data-src="kp"><span class="l">Hẹn / tiêm</span><span class="v ok">' + so(all.dy) + '</span></button><button class="card kp-m' + (all.qh ? ' bad' : '') + dtOn('qh', 'kp') + '" data-dt="qh" data-src="kp"><span class="l">Quá hạn gọi</span><span class="v">' + so(all.qh) + '</span></button></div>' + dtPanel('kp') +
-      '<div class="kp2"><button data-go="a_kho"><b>' + so(tot) + '</b> Data TCQG trong kho</button><button data-go="a_kho"><b>' + so(kho) + '</b> Data TCQG chưa giao</button><button data-go="a_pc"><b>' + so(all.chia) + '</b> chờ chia</button></div></section>';
-    /* Tầng 2: điều hành */
-    var sv = '', tl = [];
-    if (all.qh) tl.push('<button class="sv sv1' + dtOn('qh', 'al') + '" data-dt="qh" data-src="al" title="Data TCQG (tính từ ngày giao) và Cọc (từ ngày phiếu): đã hẹn thì quá ngày hẹn, chưa hẹn thì trễ mốc D+1, D+3, D+7. Khách cũ: quá ngày hẹn."><span class="sl">Khẩn</span><span class="sn">' + so(all.qh) + '</span><span class="sb">quá hạn gọi</span></button>');
-    if (all.chia) tl.push('<button class="sv sv2' + dtOn('chia', 'al') + '" data-dt="chia" data-src="al" title="Quản lý chia khi bạn bật quyền cho lần giao đó"><span class="sl">Cần làm</span><span class="sn">' + so(all.chia) + '</span><span class="sb">lượt chờ chia</span></button>');
-    if (kho) tl.push('<button class="sv sv3' + dtOn('kho', 'al') + '" data-dt="kho" data-src="al" title="Khách đang nằm trong kho"><span class="sl">Nên làm</span><span class="sn">' + so(kho) + '</span><span class="sb">Data TCQG chưa giao</span></button>');
-    if (tl.length) sv = '<div class="svg3" style="--n:' + tl.length + '">' + tl.join('') + '</div>' + dtPanel('al');
-    var days = series(ST.shop, 14), w1 = 0, w0 = 0; days.forEach(function (x, i) { if (i >= 7) w1 += x.xong; else w0 += x.xong }); var dl = w1 - w0;
-    var narrow = window.innerWidth < 960, shown = narrow ? days.slice(-7) : days; LASTDAYS = shown;
-    h += '<section class="tier tops"><h2 class="tl">Điều hành</h2><div class="t2"><div class="card cal"><h2>Cần xử lý ngay</h2>' + (sv || '<div class="alert"><i>' + ic('ok') + '</i><div><b>Chưa có gì cần xử lý</b></div></div>') + '</div>' +
-      '<div class="card cch"><div class="row2"><h2 style="margin:0">Tiến độ ' + shown.length + ' ngày gần nhất</h2><span class="trend ' + (dl > 0 ? 'up' : dl < 0 ? 'down' : '') + '">' + (dl > 0 ? '▲ +' + so(dl) : dl < 0 ? '▼ ' + so(dl) : '–') + ' so với 7 ngày trước</span></div><div class="chw" id="chw" data-w="0">' + chartSvg(shown, narrow ? 250 : 560) + '</div><div class="lg"><span><i class="bg"></i>Được giao</span><span><i class="bx"></i>Đã xong</span><span class="meta">7 ngày gần: ' + so(w1) + ' đã xong</span></div></div></div></section>';
-    /* Tầng 3: phân tích */
-    var rows = shopRows(), NS = nsBang();
-    var tb = rows.map(function (r) { var x = r.x; return '<tr class="click' + (x.luot ? '' : ' idle') + '" data-shop="' + esc(r.s.id_shop) + '"' + (ST.shop === r.s.id_shop ? ' style="background:var(--tint)"' : '') + '><td class="nm"><b>' + esc(r.s.ten_shop) + '</b> ' + (r.tag ? '<span class="tag ' + (r.tag === 'Dẫn đầu' ? 't-ok' : 't-late') + '">' + r.tag + '</span>' : '') + '<small>' + esc(r.s.ma_shop) + ' · QL ' + esc(r.ql) + ' · ' + r.nv + ' NV</small></td><td class="num nsc">' + NS.o(0, r.s.id_shop) + '</td><td class="num nsc">' + NS.o(1, r.s.id_shop) + '</td><td class="num">' + so(x.luot) + '</td><td class="num">' + so(x.chua) + '</td><td class="num pc"><b>' + so(x.lam) + '</b>' + (r.plam < 0 ? '' : ' <i class="bqs">' + r.plam + '%</i>') + '<div class="bar2"><i style="width:' + Math.max(0, r.plam) + '%"></i></div></td><td class="num">' + so(x.dang) + '</td><td class="num">' + so(x.hen) + '</td><td class="num"><b>' + so(x.xong) + '</b>' + (r.ptr < 0 ? '' : ' <i class="bqs">' + r.ptr + '%</i>') + '</td><td class="num">' + so(x.dy) + '</td><td class="num">' + (x.qh ? '<span class="tag t-late">' + so(x.qh) + '</span>' : '0') + '</td></tr>' }).join('');
-    h += '<section class="tier"><h2 class="tl">Phân tích</h2>' + (!ST.shop && window.VXTDMAN ? VXTDMAN('tq', '') : '') + '<div class="card" style="padding:12px 12px 6px"><div class="row2" style="margin-bottom:8px"><h2 style="margin:0">So sánh các Shop <span class="meta">' + rows.length + '/' + SH.length + '</span></h2><div class="shtool"><div class="search">' + ic('search') + '<input id="sq" placeholder="Tìm Shop, quản lý…" aria-label="Tìm Shop" value="' + esc(ST.sq || '') + '"></div><button class="chip' + (ST.late ? ' on' : '') + '" id="slate">Chỉ Shop quá hạn</button></div></div>' +
+    /* 28/12 (anh Hải: Tổng quan và Báo cáo nhìn giống nhau, dài): màn này chỉ trả lời "khu vực tới đâu, cần xử lý gì".
+       Số chung, biểu đồ, ba nguồn khách, chỗ cần xử lý trước, so sánh các Shop. Ai làm gì mỗi ngày thì xem ở Báo cáo. */
+    h += '<section class="tier tov"><h2 class="tl">' + (ST.shop ? esc(shopName(ST.shop)) : 'Toàn khu vực') + '</h2><div class="kp"><div class="card kp-hero"><div class="l">Đã làm / được giao</div><button type="button" class="big"' + lsd('lam') + '>' + plam + '<small>%</small></button><div class="pb" role="progressbar" aria-label="Đã làm" aria-valuenow="' + plam + '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + plam + '%"></i></div>' + vxDong(all) + nsDong() + '</div>' +
+      '<button class="card kp-m"' + lsd('chua') + '><span class="l">Chưa làm</span><span class="v">' + so(all.chua) + '</span></button><button class="card kp-m"' + lsd('tot') + '><span class="l">Hẹn / tiêm</span><span class="v ok">' + so(all.dy) + '</span></button><button class="card kp-m' + (all.qh ? ' bad' : '') + '"' + lsd('tre') + '><span class="l">Quá hạn gọi</span><span class="v">' + so(all.qh) + '</span></button></div>' +
+      (ST.shop ? '' : (window.VXTDMAN ? VXTDMAN('tq', '', null, 'bd') : '') + (window.VXNGUON ? VXNGUON(kho, tot, all.chia) : '') + (window.VXTDMAN ? VXTDMAN('tq', '', null, 'dg') : '')) + '</section>';
+    var rows = shopRows(), NS = nsBang(), O = function (n, c, r) { return window.LSO ? LSO(n, c, r.s.id_shop, null, null, 'nsi') : so(n) };
+    var tb = rows.map(function (r) { var x = r.x; return '<tr class="click' + (x.luot ? '' : ' idle') + '" data-shop="' + esc(r.s.id_shop) + '"' + '><td class="nm"><b>' + esc(r.s.ten_shop) + '</b> ' + (r.tag ? '<span class="tag ' + (r.tag === 'Dẫn đầu' ? 't-ok' : 't-late') + '">' + r.tag + '</span>' : '') + '<small>' + esc(r.s.ma_shop) + ' · QL ' + esc(r.ql) + ' · ' + r.nv + ' NV</small></td><td class="num nsc">' + NS.o(0, r.s.id_shop) + '</td><td class="num nsc">' + NS.o(1, r.s.id_shop) + '</td><td class="num">' + O(x.luot, 'tat', r) + '</td><td class="num">' + O(x.chua, 'chua', r) + '</td><td class="num pc"><b>' + O(x.lam, 'lam', r) + '</b>' + (r.plam < 0 ? '' : ' <i class="bqs">' + r.plam + '%</i>') + '<div class="bar2"><i style="width:' + Math.max(0, r.plam) + '%"></i></div></td><td class="num">' + O(x.dang, 'dang', r) + '</td><td class="num">' + O(x.hen, 'hen', r) + '</td><td class="num"><b>' + O(x.xong, 'xong', r) + '</b>' + (r.ptr < 0 ? '' : ' <i class="bqs">' + r.ptr + '%</i>') + '</td><td class="num">' + O(x.dy, 'tot', r) + '</td><td class="num">' + (x.qh ? '<span class="tag t-late">' + O(x.qh, 'tre', r) + '</span>' : '0') + '</td></tr>' }).join('');
+    var SS = '<section class="tier"><div class="card" style="padding:12px 12px 6px"><div class="row2" style="margin-bottom:8px"><h2 style="margin:0">So sánh các Shop <span class="meta">' + rows.length + '/' + SH.length + '</span></h2><div class="shtool"><div class="search">' + ic('search') + '<input id="sq" placeholder="Tìm Shop, quản lý…" aria-label="Tìm Shop" value="' + esc(ST.sq || '') + '"></div><button class="chip' + (ST.late ? ' on' : '') + '" id="slate">Chỉ Shop quá hạn</button></div></div>' +
       '<div class="tw"><table class="shtb"><thead><tr class="bqg"><th colspan="6"></th><th colspan="3"><span>Trong số đã làm</span></th><th colspan="2"></th></tr><tr>' + sortTh('ten', 'Shop', 0) + sortTh('hn', 'Hôm nay', 1) + sortTh('hq', 'Hôm qua', 1) + sortTh('luot', 'Được giao', 1) + sortTh('chua', 'Chưa làm', 1) + sortTh('lam', 'Đã làm', 1) + sortTh('dang', 'Đang chăm', 1) + sortTh('hen', 'Có hẹn', 1) + sortTh('ptr', 'Đã xong', 1) + sortTh('dy', 'Hẹn\u00a0/ tiêm', 1) + sortTh('qh', 'Quá hạn', 1) + '</tr></thead><tbody>' + (tb || '<tr><td colspan="11" class="empty">Không có Shop phù hợp.</td></tr>') + '</tbody></table></div>' +
-      '<div class="meta" style="padding:8px 4px">Bấm một Shop để xem theo loại data và từng nhân viên bên dưới. Bấm tiêu đề cột để sắp xếp (Đã làm, Đã xong: theo %).<br><b>Đã làm</b>: khách đã chăm ít nhất một lần, gồm Đang chăm, Có hẹn và Đã xong. <b>Hôm nay, Hôm qua</b>: số khách đã ghi kết quả trong ngày, bấm số để xem. ' + (rows.some(function (r) { return r.tag }) ? 'Nhãn Dẫn đầu, Cần hỗ trợ: theo tỉ lệ Đã làm.' : '') + '</div></div></section>';
+      '<div class="meta" style="padding:8px 4px 0">Bấm tên Shop để xem từng nhân viên, bấm con số để xem khách và các số liên quan.</div><details class="cdem"><summary>Cách đếm</summary><b>Đã làm</b>: khách đã chăm ít nhất một lần, gồm Đang chăm, Có hẹn và Đã xong. <b>Đang chăm</b>: đã chăm nhưng chưa có ngày hẹn và chưa xong. <b>Hẹn / tiêm</b>: khách đồng ý, hẹn qua tiêm hoặc đã tiêm. <b>Hôm nay, Hôm qua</b>: số khách đã ghi kết quả trong ngày.' + (rows.some(function (r) { return r.tag }) ? ' Nhãn Dẫn đầu, Cần hỗ trợ tính theo tỉ lệ Đã làm.' : '') + '</details></div>' + '</section>';
+    if (ST.shop) h = '<div class="luim">' + VXBD.lui('data-shop=""', 'Quay lại toàn khu vực') + '</div>' + h;
     var BQ = ST.shop && window.VXSHOP && window.VXSHOP(ST.shop);
-    if (BQ) h += '<section class="tier"><h2 class="tl">Toàn Shop <small>' + esc(shopName(ST.shop)) + '</small></h2>' + BQ.loai + (window.VXTDMAN ? VXTDMAN('shop', ST.shop) : '') + BQ.nguoi + '</section>';
+    if (BQ) h += '<section class="tier">' + BQ.loai + BQ.nguoi + (window.VXTDMAN ? VXTDMAN('shop', ST.shop) : '') + '</section>';
     else if (ST.shop) {
       var staff = staffOf(ST.shop), VS = viec('');
       h += '<div class="card" style="padding:6px 8px"><h2 style="padding:10px 10px 0">Nhân viên · ' + esc(shopName(ST.shop)) + '</h2><div class="tw"><table><thead><tr><th>Nhân viên</th><th class="nsc">Hôm nay</th><th class="nsc">Hôm qua</th><th>Chức danh</th><th>Được giao</th><th>Chưa làm</th><th>Đã làm</th><th>Đã xong</th><th>Hẹn / tiêm</th><th>Quá hạn</th></tr></thead><tbody>' + staff.map(function (a) {
         var T = VS.filter(function (v) { return v.ng === a.ma_tk }), cl = T.filter(function (v) { return v.b === 'chua' }).length, xx = T.filter(function (v) { return v.xong }).length, dy = T.filter(function (v) { return v.dy }).length, qh = T.filter(function (v) { return v.tre > 0 }).length;
         return '<tr><td><b>' + esc(a.ho_ten) + '</b></td><td class="nsc">' + NS.o(0, null, a.ma_tk) + '</td><td class="nsc">' + NS.o(1, null, a.ma_tk) + '</td><td>' + (a.vai_tro === 'QUAN_LY' ? 'Quản lý' : 'Nhân viên') + '</td><td>' + T.length + '</td><td>' + cl + '</td><td>' + (T.length - cl) + '</td><td>' + xx + '</td><td>' + dy + '</td><td>' + (qh ? '<span class="tag t-late">' + qh + '</span>' : '0') + '</td></tr>' }).join('') + '</tbody></table></div></div>';
     }
-    return h
+    return h + (ST.shop ? '' : SS)
   }
 
   /* ---------- Kho Data ---------- */
@@ -1092,7 +1038,7 @@ var ASM = (function () {
     return V.filter(function (v) { return (!ST.bcCd || vxChuDe(v) === ST.bcCd) && (!st || st === 'THU_HOI' || v.b === st) })
   }
   /* 20/12 (anh Hải: báo cáo mới liệt kê, cần tổng quan và biểu đồ). Mọi số lấy từ đúng các việc đang lọc; bấm vào số, cột, thanh nào là ra danh sách khách của phần đó. */
-  var BC_SEG = [['chua', 'Chưa làm'], ['dang', 'Đang chăm'], ['hen', 'Có hẹn'], ['xong', 'Đã xong']], BC_LOAI = ['kc', 'coc', 'data'], BC_NHOM = [['shop', 'Shop'], ['ng', 'Nhân viên'], ['loai', 'Loại data'], ['cd', 'Chủ đề']], BC = null;
+  var BC_SEG = [['chua', 'Chưa làm'], ['dang', 'Đang chăm'], ['hen', 'Có hẹn'], ['xong', 'Đã xong']], BC_NHOM = [['shop', 'Shop'], ['ng', 'Nhân viên'], ['loai', 'Loại data'], ['cd', 'Chủ đề']], BC = null;
   var BC_GOP = { 'Hẹn liên hệ lại': 'Hẹn gọi lại', 'Đồng ý tiêm (chưa chốt ngày)': 'Đồng ý, chưa chốt ngày', 'Đang tiêm nơi khác': 'Tiêm nơi khác', 'Không muốn tiêm': 'Từ chối', 'Khách từ chối': 'Từ chối', 'Sai số / không đúng người': 'Sai số', 'Sai số, không đúng người': 'Sai số', 'Không phản hồi sau 3 lần': 'Không liên lạc được sau 3 lần', 'Cần bác sĩ tư vấn thêm': 'Cần bác sĩ tư vấn' };
   function so(n) { return n.toLocaleString('vi-VN') }
   /* Gắn cho mỗi việc: trạng thái, đã làm hay chưa, kết quả GẦN NHẤT (không chỉ kết quả chốt) */
@@ -1107,89 +1053,52 @@ var ASM = (function () {
   }
   function bcTen(k, v) { return k === 'shop' ? shopName(v.shop) : k === 'ng' ? (v.ng ? nm(v.ng) : 'Cả Shop (chưa chia)') : k === 'loai' ? VX_LOAI[v.loai] : (cat(vxChuDe(v)) || {}).ten || (v.loai === 'kc' && v.x.cdTen) || 'Không gắn chủ đề' }
   function bcKhoa(k, v) { return k === 'shop' ? v.shop : k === 'ng' ? v.ng || 'SHOP:' + v.shop : k === 'loai' ? v.loai : vxChuDe(v) || '-' }
-  /* Lượt ghi kết quả theo ngày, tách theo loại data. Khách cũ lấy số máy chủ gom sẵn; máy chủ chưa có thì đếm từ nhật ký */
-  function bcNgay(n) {
-    var days = [], ix = {}, d0 = today0(), E = vxThem() || {}, i; for (i = n - 1; i >= 0; i--) { var d = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - i); ix[dkey(d)] = days.length; days.push({ d: d, kc: 0, coc: 0, data: 0, t: 0 }) }
-    function them(loai, k, sl) { var x = days[ix[k]]; if (x) { x[loai] += sl; x.t += sl } }
-    function ok(shop, cd) { return (!ST.bcShop || shop === ST.bcShop) && (!ST.bcCd || cd === ST.bcCd) }
-    var KC = {}, CO = {}; (E.ds || []).forEach(function (x) { if (x.loai !== 'kc') CO[x.id] = x; else if (!E.bc) KC[x.id] = x });
-    if (E.bc) E.bc.ngay.forEach(function (r) { if (ok(r[2], r[3])) them('kc', r[0], r[4]) });
-    else (E.hd || []).forEach(function (h) { var x = KC[h.ma_kc]; if (h.kieu === 'KQ' && !h.huy && x && ok(x.shop, x.cd)) them('kc', dkey(new Date(h.luc)), 1) });
-    (E.ghi || []).forEach(function (g) { var x = CO[g.ma_coc]; if (!g.huy_luc && x && ok(x.shop, '')) them('coc', dkey(new Date(g.thoi_gian)), 1) });
-    var T = {}; D.turns.forEach(function (t) { T[t.ma_luot] = t }); D.tt.forEach(function (x) { var t = T[x.ma_luot]; if (!x.huy_luc && x.vong != null && t && ok(t.id_shop, chuDeOf(t))) them('data', dkey(new Date(x.thoi_gian)), 1) });
-    return days
-  }
-  function bcCot(days, W) {
-    var n = days.length, het = n <= 14, H = W < 480 ? 190 : 210, L = het ? 4 : 34, R = 4, T = 20, B = 24, mx = 1, g = '', b = '', i; days.forEach(function (x) { mx = Math.max(mx, x.t) });
-    var step = Math.max(1, Math.ceil(mx / 4)), p10 = Math.pow(10, Math.max(0, String(step).length - 1)); step = Math.ceil(step / p10) * p10; if (!het) mx = step * Math.ceil(mx / step);
-    var cw = (W - L - R) / n, bw = Math.min(24, cw * .62), h = H - T - B, dinh = days.reduce(function (a, x, k) { return x.t > days[a].t ? k : a }, 0), ls = cw >= 38 ? 1 : cw >= 19 ? 2 : 5;
-    if (!het) for (i = 0; i * step <= mx; i++) { var y = T + h * (1 - i * step / mx); g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" class="gl"/><text x="' + (L - 6) + '" y="' + (y + 3.5).toFixed(1) + '" class="gt" text-anchor="end">' + so(i * step) + '</text>' }
-    else g = '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + (H - B) + '" y2="' + (H - B) + '" class="gl"/>';
-    days.forEach(function (x, k) {
-      var cx = L + cw * k + cw / 2, x0 = (cx - bw / 2), day = H - B, lab = dstr(x.d).slice(0, 5), P = BC_LOAI.filter(function (l) { return x[l] }), o = '';
-      P.forEach(function (l, m) { var cao = Math.max(2, h * x[l] / mx - (m ? 2 : 0)), tr = day - cao, cuoi = m === P.length - 1, r = cuoi ? Math.min(4, cao, bw / 2) : 0; o += '<path class="bl-' + l + '" d="M' + x0.toFixed(1) + ' ' + day.toFixed(1) + 'V' + (tr + r).toFixed(1) + (r ? 'q0 -' + r + ' ' + r + ' -' + r : '') + 'H' + (x0 + bw - r).toFixed(1) + (r ? 'q' + r + ' 0 ' + r + ' ' + r : '') + 'V' + day.toFixed(1) + 'z"/>'; day = tr - 2 });
-      if (x.t && (het || k === dinh || k === n - 1)) o += '<text x="' + cx.toFixed(1) + '" y="' + (day - 3).toFixed(1) + '" class="gt gv" text-anchor="middle">' + so(x.t) + '</text>';
-      b += '<g class="bcd" data-bcn="' + k + '" tabindex="0" role="img" aria-label="' + lab + ': ' + x.t + ' lượt' + P.map(function (l) { return ', ' + VX_LOAI[l] + ' ' + x[l] }).join('') + '"><rect x="' + (L + cw * k).toFixed(1) + '" y="0" width="' + cw.toFixed(1) + '" height="' + (H - B) + '" class="bh"/>' + o + '</g>';
-      if ((n - 1 - k) % ls === 0) b += '<text x="' + cx.toFixed(1) + '" y="' + (H - 7) + '" class="gt" text-anchor="middle">' + lab + '</text>'
-    });
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="chart bcs" role="group" aria-label="Lượt chăm theo ngày, ' + n + ' ngày gần nhất">' + g + b + '</svg><div class="bctip" hidden></div>'
-  }
-  function fitBc() {
-    var w = $('#bcw'); if (!w || !BC) return; var cw = Math.floor(w.clientWidth); if (cw < 200 || Math.abs(cw - Number(w.getAttribute('data-w') || 0)) <= 6) return; w.setAttribute('data-w', cw); w.innerHTML = bcCot(BC.days, cw); var tip = w.querySelector('.bctip');
-    function hien(g) { var x = BC.days[+g.dataset.bcn], r = g.getBoundingClientRect(), o = w.getBoundingClientRect(); tip.innerHTML = '<b>' + so(x.t) + ' lượt</b><span>' + x.d.toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' }) + '</span>' + BC_LOAI.filter(function (l) { return x[l] }).map(function (l) { return '<div><i class="bl-' + l + '"></i><b>' + so(x[l]) + '</b> ' + VX_LOAI[l] + '</div>' }).join(''); tip.hidden = false; var tw = tip.offsetWidth, c = r.left - o.left + r.width / 2; tip.style.left = Math.max(0, Math.min(o.width - tw, c - tw / 2)) + 'px' }
-    w.querySelectorAll('[data-bcn]').forEach(function (g) { g.onmouseenter = g.onfocus = g.onclick = function () { hien(g) }; g.onmouseleave = g.onblur = function () { tip.hidden = true } })
-  }
   /* Một thanh = toàn bộ việc của nhóm, chia theo trạng thái */
   function bcThanh(V, lop) {
     var c = {}, n = V.length || 1; V.forEach(function (v) { c[v.seg] = (c[v.seg] || 0) + 1 });
-    return '<span class="' + lop + '">' + BC_SEG.filter(function (s) { return c[s[0]] }).map(function (s) { var p = c[s[0]] / n * 100; return '<i class="sg-' + s[0] + '" style="flex:' + c[s[0]] + ' 1 0" title="' + s[1] + ': ' + so(c[s[0]]) + ' (' + bcPct(c[s[0]], n) + ')">' + (lop === 'bct' && p >= 9 ? bcPct(c[s[0]], n) : '') + '</i>' }).join('') + '</span>'
+    return '<span class="' + lop + '">' + BC_SEG.filter(function (s) { return c[s[0]] }).map(function (s) { var p = c[s[0]] / n * 100; return '<i class="sg-' + s[0] + '"' + (lop === 'bct' ? ' data-bcx="seg|' + s[0] + '"' : '') + ' style="flex:' + c[s[0]] + ' 1 0" title="' + s[1] + ': ' + so(c[s[0]]) + ' (' + bcPct(c[s[0]], n) + ')">' + (lop === 'bct' && p >= 9 ? bcPct(c[s[0]], n) : '') + '</i>' }).join('') + '</span>'
   }
   function bcPct(a, b) { if (!b || !a) return '0%'; var p = a / b * 100; return (p < 1 ? '<1' : p > 99 && p < 100 ? '>99' : Math.round(p)) + '%' }
   function pgBc() {
     if (window.CV && CV.la()) return CV.trang();   /* 27/12: công việc đã làm, gộp cả ba nguồn (cong-viec.js) */
-    var T = bcBo(bcTurns()), SH = shops(), by = {}, kq = {}, N = { lam: 0, xong: 0, dy: 0, dt: 0, qh: 0, kq: 0, het: 0 }, seg = {}, hep = window.innerWidth < 960;
+    var T = bcBo(bcTurns()), SH = shops(), by = {}, kq = {}, N = { lam: 0, xong: 0, dy: 0, qh: 0, kq: 0, het: 0 }, seg = {};
     T.forEach(function (v) {
       var k = v.ng || 'SHOP:' + v.shop, r = by[k] = by[k] || { k: k, shop: v.shop, n: 0, chua: 0, dang: 0, hen: 0, xong: 0, dy: 0, lam: 0, qh: 0 }; r.n++; r[v.seg]++;
-      if (v.x && v.x.tt === 'het') N.het++; if (v.xong) N.xong++; if (v.dy) { r.dy++; N.dy++ } if (v.dt) N.dt++; if (v.lam) { r.lam++; N.lam++ } if (v.tre > 0) { r.qh++; N.qh++ }
+      if (v.x && v.x.tt === 'het') N.het++; if (v.xong) N.xong++; if (v.dy) { r.dy++; N.dy++ } if (v.lam) { r.lam++; N.lam++ } if (v.tre > 0) { r.qh++; N.qh++ }
       seg[v.seg] = (seg[v.seg] || 0) + 1; if (v.lam && v.kq) { kq[v.kq] = (kq[v.kq] || 0) + 1; N.kq++ }
     });
-    var h = head('Báo cáo', 'Kết quả chăm sóc theo Shop và nhân viên, gồm Data TCQG, Data Cọc và Khách cũ. Bấm vào số, thanh hoặc tên để xem danh sách khách, bấm tiếp tên khách để xem đã chăm thế nào. Xuất file CSV mở được bằng Excel.', '') + (window.CV ? CV.tab() : '');
+    var h = head('Báo cáo', 'Khách mỗi người đang giữ đã chăm tới đâu. Lọc theo Shop, trạng thái, chủ đề rồi xuất file.', '') + (window.CV ? CV.tab() : '');
     h += '<div class="tbar2 bctb">' + sel('bshop', [['', 'Tất cả Shop']].concat(SH.map(function (s) { return [s.id_shop, s.ten_shop] })), ST.bcShop) + sel('bst', [['', 'Mọi trạng thái']].concat(BC_SEG, [['THU_HOI', 'Đã thu hồi']]), ST.bcSt) + sel('bcd', [['', 'Mọi chủ đề']].concat(topicsAll().map(function (c) { return [c.ma_dm, c.ten] })), ST.bcCd) +
       '<details class="xp"><summary class="btn b1">' + ic('download') + 'Xuất file</summary><div class="xpm"><button class="btn b3" id="xl">Theo từng lượt (' + T.length + ')</button><button class="btn b3" id="xn">Theo nhân viên</button></div></details></div>';
     if (vxThieu()) h += '<div class="note">Số dưới đây chưa phải toàn bộ: ' + vxThieu() + '.</div>';
-    BC = { T: T, days: [] };
-    function the(k, ten, n, phu, lop) { return '<button type="button" class="card kp-m' + (lop || '') + '" data-bcx="' + k + '"><span class="l">' + ten + '</span><span class="v">' + so(n) + (phu ? '<small> ' + phu + '</small>' : '') + '</span></button>' }
-    h += '<div class="kp3 kp5b">' + the('tat', 'Được giao', T.length) + the('lam', 'Đã làm', N.lam, bcPct(N.lam, T.length)) + the('dy', 'Hẹn / tiêm', N.dy, N.dt ? so(N.dt) + ' đã tiêm' : '') + the('xong', 'Đã xong', N.xong, bcPct(N.xong, T.length)) + the('qh', 'Quá hạn gọi', N.qh, '', N.qh ? ' bad' : '') + '</div>';
+    BC = { T: T };
     if (!T.length) return h + '<div class="card empty">Không có lượt nào trong phạm vi lọc.</div>';
     /* Toàn cảnh + so sánh theo nhóm */
-    var nh = ST.bcNhom || 'shop', G = {}; T.forEach(function (v) { var k = bcKhoa(nh, v); (G[k] = G[k] || []).push(v) }); var gs = Object.keys(G).sort(function (a, b) { return G[b].length - G[a].length }), hien = ST.bcHet ? gs : gs.slice(0, 10);
-    var A = '<div class="card"><div class="row2"><h2 style="margin:0">Tiến độ chung</h2><span class="meta">Đã làm ' + so(N.lam) + '/' + so(T.length) + ' việc được giao</span></div>' + bcThanh(T, 'bct') + '<div class="lg bcl">' + BC_SEG.map(function (s) { return '<button type="button" data-bcx="seg|' + s[0] + '"><i class="sg-' + s[0] + '"></i>' + s[1] + ' <b>' + so(seg[s[0]] || 0) + '</b></button>' }).join('') + (N.het ? '<button type="button" data-bcx="het">trong đó cọc hết hạn chưa chốt <b>' + so(N.het) + '</b></button>' : '') + '</div>' +
+    var nh = ST.bcNhom || 'shop', G = {}; T.forEach(function (v) { var k = bcKhoa(nh, v); (G[k] = G[k] || []).push(v) }); var gs = Object.keys(G).sort(function (a, b) { return G[b].length - G[a].length }), hien = ST.bcHet ? gs : gs.slice(0, 5);
+    var A = '<div class="card"><div class="row2"><h2 style="margin:0">Tiến độ chung</h2><span class="meta">Đã làm <button type="button" class="ksn nsi" data-bcx="lam">' + so(N.lam) + '</button> / <button type="button" class="ksn nsi" data-bcx="tat">' + so(T.length) + '</button> khách được giao</span></div>' + bcThanh(T, 'bct') + '<div class="lg bcl">' + BC_SEG.map(function (s) { return '<button type="button" data-bcx="seg|' + s[0] + '"><i class="sg-' + s[0] + '"></i>' + s[1] + ' <b>' + so(seg[s[0]] || 0) + '</b></button>' }).join('') + '<button type="button" data-bcx="dy">Hẹn / tiêm <b>' + so(N.dy) + '</b></button>' + (N.qh ? '<button type="button" class="tre" data-bcx="qh">Quá hạn gọi <b>' + so(N.qh) + '</b></button>' : '') + (N.het ? '<button type="button" data-bcx="het">Cọc hết hạn chưa chốt <b>' + so(N.het) + '</b></button>' : '') + '</div>' +
       '<div class="row2 bch"><h3>So sánh theo</h3><div class="chips">' + BC_NHOM.map(function (x) { return '<button type="button" class="chip' + (nh === x[0] ? ' on' : '') + '" data-bcnh="' + x[0] + '">' + x[1] + '</button>' }).join('') + '</div></div><div class="bcg"><div class="bcr bcr0"><span></span><span></span><span>Đã làm</span></div>' +
-      hien.map(function (k) { var V = G[k], l = V.filter(function (v) { return v.lam }).length; return '<button type="button" class="bcr" data-bcx="' + esc(nh + '|' + k) + '"><span class="bcn"><b>' + esc(bcTen(nh, V[0])) + '</b><small>' + so(V.length) + ' việc</small></span>' + bcThanh(V, 'bcs1') + '<b>' + bcPct(l, V.length) + '</b></button>' }).join('') + '</div>' + (gs.length > 10 ? '<button type="button" class="btn b3" id="bchet" style="width:100%;margin-top:8px">' + (ST.bcHet ? 'Thu gọn' : 'Xem tất cả ' + gs.length) + '</button>' : '') + '</div>';
+      hien.map(function (k) { var V = G[k], l = V.filter(function (v) { return v.lam }).length; return '<button type="button" class="bcr" data-bcx="' + esc(nh + '|' + k) + '"><span class="bcn"><b>' + esc(bcTen(nh, V[0])) + '</b><small>' + so(V.length) + ' khách</small></span>' + bcThanh(V, 'bcs1') + '<b>' + bcPct(l, V.length) + '</b></button>' }).join('') + '</div>' + (gs.length > 5 ? '<button type="button" class="btn b3" id="bchet" style="width:100%;margin-top:8px">' + (ST.bcHet ? 'Thu gọn' : 'Xem tất cả ' + gs.length) + '</button>' : '') + '</div>';
     /* Kết quả gần nhất */
-    var ks = Object.keys(kq).sort(function (a, b) { return kq[b] - kq[a] }), mx = ks.length ? kq[ks[0]] : 1, cho = T.length - N.lam;
-    var K = '<div class="card"><div class="row2"><h2 style="margin:0">Kết quả gần nhất</h2><span class="meta">' + so(N.kq) + ' việc đã có kết quả</span></div>' + (ks.length ? '<div class="kqs">' + ks.map(function (k) { return '<button type="button" class="kqr" data-bcx="' + esc('kq|' + k) + '"><span class="kqn">' + esc(k) + '</span><span class="kqb"><i style="width:' + (kq[k] / mx * 100).toFixed(1) + '%"></i></span><b>' + so(kq[k]) + '</b></button>' }).join('') + '</div>' : '<div class="meta" style="margin-top:8px">Chưa có việc nào được ghi kết quả trong phạm vi lọc.</div>') + (cho ? '<div class="meta" style="margin-top:10px">Còn ' + so(cho) + ' việc chưa làm lần nào, không vẽ trong các thanh trên.</div>' : '') + '</div>';
-    /* Lượt chăm theo ngày */
-    var nd = ST.bcNd || (hep ? 7 : 14), days = bcNgay(nd), tg = days.reduce(function (a, x) { return a + x.t }, 0), hai = bcNgay(14), t7 = 0, t0 = 0; hai.forEach(function (x, k) { if (k > 6) t7 += x.t; else t0 += x.t }); BC = { T: T, days: days };
-    var co = BC_LOAI.filter(function (l) { return days.some(function (x) { return x[l] }) });
-    h += '<div class="t2 bc2">' + A + K + '</div><div class="card"><div class="row2 bch0"><h2 style="margin:0">Lượt chăm theo ngày</h2><div class="chips">' + [7, 14, 30].map(function (x) { return '<button type="button" class="chip' + (nd === x ? ' on' : '') + '" data-bcnd="' + x + '">' + x + ' ngày</button>' }).join('') + '</div></div><div class="meta">' + so(tg) + ' lượt ghi kết quả trong ' + nd + ' ngày' + (nd > 7 ? ' · 7 ngày gần đây ' + so(t7) : '') + ' · 7 ngày trước đó ' + so(t0) + (ST.bcSt ? ' · phần này không lọc theo trạng thái' : '') + '</div>' +
-      (tg ? '<div class="chw bcw" id="bcw" data-w="0"></div>' + (co.length > 1 || co[0] !== 'kc' ? '<div class="lg">' + co.map(function (l) { return '<span><i class="bl-' + l + '"></i>' + VX_LOAI[l] + '</span>' }).join('') + '</div>' : '<div class="meta">Toàn bộ là Khách cũ.</div>') +
-      '<details class="nvd bcb"><summary>Bảng số theo ngày</summary><div class="tw"><table data-nopg><thead><tr><th>Ngày</th><th class="num">Tổng</th>' + BC_LOAI.map(function (l) { return '<th class="num">' + VX_LOAI[l] + '</th>' }).join('') + '</tr></thead><tbody>' + days.slice().reverse().map(function (x) { return '<tr><td>' + dstr(x.d).slice(0, 5) + '</td><td class="num"><b>' + x.t + '</b></td>' + BC_LOAI.map(function (l) { return '<td class="num">' + x[l] + '</td>' }).join('') + '</tr>' }).join('') + '</tbody></table></div></details>' : '<div class="meta" style="margin-top:8px">Chưa có lượt ghi kết quả nào trong ' + nd + ' ngày gần đây.</div>') + '</div>';
-    var NS = nsBang({ shop: ST.bcShop, cd: ST.bcCd }); if (!ST.bcSt && !vxThieu() && window.VXBD && window.VXDG) h += VXBD.the('td', {   /* 27/12: đánh giá theo quy chuẩn chung, không hiện khi đang lọc trạng thái */
-      mo: function (v) { v = v.split('>'); bcXem(v[1] || (v[0] === 'tre' ? 'qh' : v[0]), v[1] && v[0]) },
-      dg: function () { return VXDG({ shop: ST.bcShop, L: T.map(function (v) { return { loai: v.loai, ng: v.ng, shop: v.shop, tt: v.seg, tot: v.dy, tre: v.tre } }), ma: function (cot, x, k) { return cot + '>' + (x ? x + '|' + k : '') } }, NS) } });
+    var ks = Object.keys(kq).sort(function (a, b) { return kq[b] - kq[a] }), mx = ks.length ? kq[ks[0]] : 1, cho = T.length - N.lam, mk = window.CV && window.CVN ? CV.nhomTen() : function () { return 'lam' };
+    var K = '<div class="card"><div class="row2"><h2 style="margin:0">Kết quả gần nhất</h2><span class="meta">' + so(N.kq) + ' khách đã có kết quả</span></div>' + (ks.length ? '<div class="kqs">' + ks.map(function (k) { return '<button type="button" class="kqr" data-bcx="' + esc('kq|' + k) + '"><span class="kqn">' + esc(k) + '</span><span class="kqb"><i style="width:' + (kq[k] / mx * 100).toFixed(1) + '%;background:var(' + VXBD.MAUS[mk(k)][0] + ')"></i></span><b>' + so(kq[k]) + '</b></button>' }).join('') + '</div>' : '<div class="meta" style="margin-top:8px">Chưa có khách nào được ghi kết quả trong phạm vi lọc.</div>') + (cho ? '<div class="meta" style="margin-top:10px">Còn ' + so(cho) + ' khách chưa làm lần nào.</div>' : '') + '</div>';
+    h += '<div class="t2 bc2">' + A + K + '</div>'; var NS = nsBang({ shop: ST.bcShop, cd: ST.bcCd });
     if (!ST.bcSt) NS.nguoi().forEach(function (k) { if (!by[k]) by[k] = { k: k, shop: (D.acc[k] || {}).id_shop, n: 0, chua: 0, dang: 0, hen: 0, xong: 0, dy: 0, lam: 0, qh: 0 } });
-    function tl(a, b) { return '<b>' + so(a) + '</b>' + (b ? ' <i class="bqs">' + bcPct(a, b) + '</i>' : '') }
+    function nb(r, c, n) { return n ? '<button type="button" class="ksn" data-bcx="' + esc('ng|' + r.k) + '" data-bcc="' + c + '">' + so(n) + '</button>' : '0' }
+    function tl(a, b, n) { return '<b>' + n + '</b>' + (b ? ' <i class="bqs">' + bcPct(a, b) + '</i>' : '') }
     h += '<div class="card bqn bcn2" style="padding:6px 8px"><h2 style="padding:10px 10px 0">Theo người nhận</h2><div class="tw"><table class="rt rtb" style="--c:4"><thead><tr class="bqg"><th colspan="6"></th><th colspan="3"><span>Trong số đã làm</span></th><th colspan="3"></th></tr><tr><th>Người nhận</th><th class="num nsc">Hôm nay</th><th class="num nsc">Hôm qua</th><th class="num">Được giao</th><th class="num">Chưa làm</th><th class="num">Đã làm</th><th class="num">Đang chăm</th><th class="num">Có hẹn</th><th class="num">Đã xong</th><th class="num">Hẹn&nbsp;/ tiêm</th><th class="num">Quá hạn</th><th></th></tr></thead><tbody>' + Object.keys(by).map(function (k) { return by[k] }).sort(function (a, b) { return b.n - a.n }).map(function (r) {
-      return '<tr><td class="rh"><b>' + esc(r.k.indexOf('SHOP:') === 0 ? 'Cả Shop (chưa chia)' : nm(r.k)) + '</b><small>' + esc(shopName(r.shop)) + '</small></td><td class="num nsc" data-label="Hôm nay">' + (r.k.indexOf('SHOP:') ? NS.o(0, null, r.k) : '–') + '</td><td class="num nsc" data-label="Hôm qua">' + (r.k.indexOf('SHOP:') ? NS.o(1, null, r.k) : '–') + '</td><td class="num bqd" data-label="Được giao">' + so(r.n) + '</td><td class="num" data-label="Chưa làm">' + so(r.chua) + '</td><td class="num bqd" data-label="Đã làm">' + tl(r.lam, r.n) + '</td><td class="num bqt3" data-label="Đang chăm">' + so(r.dang) + '</td><td class="num bqt3" data-label="Có hẹn">' + so(r.hen) + '</td><td class="num bqt3" data-label="Đã xong">' + tl(r.xong, r.n) + '</td><td class="num bqc" data-label="Hẹn/tiêm">' + so(r.dy) + '</td><td class="num bqc" data-label="Quá hạn">' + (r.qh ? '<span class="tag t-late">' + so(r.qh) + '</span>' : '0') + '</td><td class="ra" data-label=""><button class="btn b3" data-bcd="' + esc(r.k) + '" style="min-height:36px;font-size:13px">Chi tiết</button></td></tr>' }).join('') + '</tbody></table></div><div class="meta" style="padding:8px 10px"><b>Được giao</b> = Chưa làm + Đã làm. <b>Đã làm</b> (đã chăm ít nhất một lần) = Đang chăm + Có hẹn + Đã xong. <b>Hôm nay, Hôm qua</b>: số khách đã ghi kết quả trong ngày, tính cho người ghi; bấm số để xem.' + (ST.bcSt ? ' Hai cột này không lọc theo trạng thái.' : '') + '</div></div>';
+      return '<tr><td class="rh"><b>' + esc(r.k.indexOf('SHOP:') === 0 ? 'Cả Shop (chưa chia)' : nm(r.k)) + '</b><small>' + esc(shopName(r.shop)) + '</small></td><td class="num nsc" data-label="Hôm nay">' + (r.k.indexOf('SHOP:') ? NS.o(0, null, r.k) : '–') + '</td><td class="num nsc" data-label="Hôm qua">' + (r.k.indexOf('SHOP:') ? NS.o(1, null, r.k) : '–') + '</td><td class="num bqd" data-label="Được giao">' + nb(r, 'tat', r.n) + '</td><td class="num" data-label="Chưa làm">' + nb(r, 'chua', r.chua) + '</td><td class="num bqd" data-label="Đã làm">' + tl(r.lam, r.n, nb(r, 'lam', r.lam)) + '</td><td class="num bqt3" data-label="Đang chăm">' + nb(r, 'dang', r.dang) + '</td><td class="num bqt3" data-label="Có hẹn">' + nb(r, 'hen', r.hen) + '</td><td class="num bqt3" data-label="Đã xong">' + tl(r.xong, r.n, nb(r, 'xong', r.xong)) + '</td><td class="num bqc" data-label="Hẹn/tiêm">' + nb(r, 'tot', r.dy) + '</td><td class="num bqc" data-label="Quá hạn">' + (r.qh ? '<span class="tag t-late">' + nb(r, 'tre', r.qh) + '</span>' : '0') + '</td><td class="ra" data-label=""><button class="btn b3" data-bcd="' + esc(r.k) + '" style="min-height:36px;font-size:13px">Chi tiết</button></td></tr>' }).join('') + '</tbody></table></div><div class="meta" style="padding:8px 10px"><b>Được giao</b> = Chưa làm + Đã làm. <b>Đã làm</b> (đã chăm ít nhất một lần) = Đang chăm + Có hẹn + Đã xong. <b>Hôm nay, Hôm qua</b>: số khách đã ghi kết quả trong ngày, tính cho người ghi; bấm số để xem.' + (ST.bcSt ? ' Hai cột này không lọc theo trạng thái.' : '') + '</div></div>';
     return h
   }
-  /* Bấm vào số, thanh trên Báo cáo: danh sách đúng phần đó */
+  /* Bấm vào số, thanh trên Báo cáo: mở cả phạm vi đang lọc, chọn sẵn đúng phần vừa bấm (cot: cột trong bảng Theo người nhận) */
   function bcXem(x, cot) {
-    if (!BC) return; var p = x.split('|'), k = p[0], g = p.slice(1).join('|'), V = BC.T.filter(function (v) { return k === 'tat' ? true : k === 'lam' ? v.lam : k === 'dy' ? v.dy : k === 'xong' ? v.xong : k === 'het' ? v.x && v.x.tt === 'het' : k === 'qh' ? v.tre > 0 : k === 'seg' ? v.seg === g : k === 'kq' ? v.lam && v.kq === g : String(bcKhoa(k, v)) === g });
-    if (cot) V = V.filter(function (v) { return cot === 'tre' ? v.tre > 0 : cot === 'tot' ? v.dy : cot === 'lam' ? v.lam : v.seg === cot });
-    var ten = { tat: 'Được giao', lam: 'Đã làm', dy: 'Hẹn / tiêm', xong: 'Đã xong', het: 'Cọc hết hạn chưa chốt', qh: 'Quá hạn gọi' }[k] || (k === 'seg' ? BC_SEG.filter(function (s) { return s[0] === g })[0][1] : k === 'kq' ? g : V[0] ? bcTen(k, V[0]) : '');
-    vxList(ten, so(V.length) + ' việc theo bộ lọc Báo cáo đang chọn', V)
+    if (!BC) return; var p = x.split('|'), k = p[0], g = p.slice(1).join('|'), V = BC.T, ch0 = {}, g0 = '', ten = '', thu = ST.bcSt === 'THU_HOI', TG = { lam: 'Đã làm', dy: 'Hẹn / tiêm', qh: 'Quá hạn gọi', het: 'Cọc hết hạn chưa chốt' };
+    if (k === 'kq' || k === 'cd' || k === 'ng') { V = V.filter(function (v) { return k === 'kq' ? v.lam && v.kq === g : String(bcKhoa(k, v)) === g }); ten = k === 'kq' ? g : V[0] ? bcTen(k, V[0]) : '' }
+    else if (k === 'shop' || k === 'loai') ch0[k] = g; else if (k === 'seg' && thu) { V = V.filter(function (v) { return v.seg === g }); ten = 'Đã thu hồi' } else if (k === 'seg') ch0.tt = g; else if (TG[k]) g0 = k;
+    if (cot) { cot = { tre: 'qh', tot: 'dy' }[cot] || cot; if (TG[cot]) g0 = cot; else if (cot !== 'tat') ch0.tt = cot }
+    function lc(v) { return +(v.loai === 'data' ? v.t.d_giao : v.x.d_giao) || 0 }
+    vxList(function (ch, n, gr) { return [ten, [TG[gr], ch.tt != null ? BC_SEG.filter(function (s) { return s[0] === ch.tt })[0][1] : ''].filter(Boolean).join(', ')].filter(Boolean).join(' · ') || 'Được giao' },
+      function (ch, n) { return [ch.shop ? shopName(ch.shop) : ST.bcShop ? shopName(ST.bcShop) : k === 'ng' && V[0] ? shopName(V[0].shop) : 'Toàn khu vực', ch.ng ? nm(ch.ng) : ''].filter(Boolean).map(esc).join(' · ') + ' · ' + so(n) + ' khách' + (ST.bcSt || ST.bcCd ? ' theo bộ lọc đang chọn' : '') },
+      V.slice().sort(function (a, b) { return lc(b) - lc(a) }), true, ch0, g0, k === 'kq' || thu ? null : function (ch) { return window.NSNHIP && NSNHIP({ shop: ch.shop != null ? ch.shop : ST.bcShop || null, tk: ch.ng != null ? ch.ng || null : k === 'ng' ? g : null, loai: ch.loai || '', cd: k === 'cd' ? (g === '-' ? '' : g) : ST.bcCd || '', chung: ch.ng === '' }) })
   }
   function exportTurns() {
     var T = bcTurns(), head = ['ma_luot', 'ma_khach', 'ma_tcqg', 'ho_ten', 'shop', 'nguoi_nhan', 'chu_de', 'trang_thai', 'ket_qua', 'ngay_giao', 'han_lien_he', 'hoan_thanh_luc', 'loai_data'];
@@ -1211,18 +1120,14 @@ var ASM = (function () {
 
   /* ---------- vẽ và gắn sự kiện ---------- */
   function render() {
-    document.body.setAttribute('data-role', 'asm'); shell(); if (window.kcMenu) kcMenu(); var m = $('#main'), p = S.page; /* 16/12 (anh Hải: Điều phối không thấy nội dung): menu ASM vẽ thẳng vào #main, phải ẩn khung giữ sẵn (Trắc nghiệm, Cọc, Khách cũ) và hiện lại #main */ if (napKc()) { kcNap(); return } if (!/^(tn_|coc_|kc_)/.test(p) && window.kfOff) kfOff(); if (/^tn_/.test(p) && window.tnShow) { tnShow(m, p.slice(3)); return } if (/^coc_/.test(p) && window.cocShow) { cocShow(m, p.slice(4)); return } m.innerHTML = ({ a_tq: pgTq, a_kho: pgKho, a_pc: pgPc, a_nap: pgNap, a_bc: pgBc, acc: pgAcc }[p] || X.pages[p] || pgTq)(); stick(m); fitChart(); fitBc();
+    document.body.setAttribute('data-role', 'asm'); shell(); if (window.kcMenu) kcMenu(); var m = $('#main'), p = S.page; /* 16/12 (anh Hải: Điều phối không thấy nội dung): menu ASM vẽ thẳng vào #main, phải ẩn khung giữ sẵn (Trắc nghiệm, Cọc, Khách cũ) và hiện lại #main */ if (napKc()) { kcNap(); return } if (!/^(tn_|coc_|kc_)/.test(p) && window.kfOff) kfOff(); if (/^tn_/.test(p) && window.tnShow) { tnShow(m, p.slice(3)); return } if (/^coc_/.test(p) && window.cocShow) { cocShow(m, p.slice(4)); return } m.innerHTML = ({ a_tq: pgTq, a_kho: pgKho, a_pc: pgPc, a_nap: pgNap, a_bc: pgBc, acc: pgAcc }[p] || X.pages[p] || pgTq)(); stick(m);
     var x, on = function (sel, ev, fn) { var el = $(sel); if (el) el[ev] = function (e) { return fn.call(el, el, e) } };
     document.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { S.page = b.dataset.go; render() } });
-    on('#fshop', 'onchange', function (x) { ST.shop = x.value; ST.dtPg = 1; render() });
-    document.querySelectorAll('[data-shop]').forEach(function (r) { r.onclick = function () { ST.shop = ST.shop === r.dataset.shop ? '' : r.dataset.shop; render() } });
+    on('#fshop', 'onchange', function (x) { ST.shop = x.value; render() });
+    document.querySelectorAll('[data-shop]').forEach(function (r) { r.onclick = function () { ST.shop = ST.shop === r.dataset.shop ? '' : r.dataset.shop; render(); window.scrollTo(0, 0) } });
     document.querySelectorAll('[data-sort]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); var k = b.dataset.sort; if ((ST.ssort || 'qh') === k) ST.sdir = -(ST.sdir || -1); else { ST.ssort = k; ST.sdir = k === 'ten' ? 1 : -1 } render() } });
     on('#sq', 'oninput', function (x) { ST.sq = x.value; var pos = x.selectionStart; render(); var n = $('#sq'); n.focus(); n.setSelectionRange(pos, pos) });
     on('#slate', 'onclick', function () { ST.late = !ST.late; render() });
-    document.querySelectorAll('[data-dt]').forEach(function (b) { b.onclick = function () { var y = window.scrollY, k = b.dataset.dt, sc = b.dataset.src; if (ST.dt === k && ST.dtSrc === sc) { ST.dt = ''; ST.dtSrc = '' } else { ST.dt = k; ST.dtSrc = sc; ST.dtPg = 1 } render(); window.scrollTo(0, y) } });
-    document.querySelectorAll('[data-dtp]').forEach(function (b) { b.onclick = function () { var y = window.scrollY; ST.dtPg = Math.max(1, (ST.dtPg || 1) + Number(b.dataset.dtp)); render(); window.scrollTo(0, y) } });
-    document.querySelectorAll('[data-dtx]').forEach(function (b) { b.onclick = function () { var y = window.scrollY; ST.dt = ''; ST.dtSrc = ''; render(); window.scrollTo(0, y) } });
-    document.querySelectorAll('[data-dtgo]').forEach(function (b) { b.onclick = function () { var g = b.dataset.dtgo; if (g === 'late' || g === 'shop') { ST.late = g === 'late'; render(); var t = $('.shtb'); if (t && t.scrollIntoView) t.scrollIntoView({ behavior: 'smooth', block: 'start' }) } else { S.page = g; render() } } });
     document.querySelectorAll('[data-late]').forEach(function (b) { b.onclick = function () { ST.late = true; render(); var t = $('.shtb'); if (t && t.scrollIntoView) t.scrollIntoView({ behavior: 'smooth', block: 'start' }) } });
     on('#kq', 'oninput', function (x) { ST.q = x.value; ST.pg = 1; var pos = x.selectionStart; render(); var n = $('#kq'); n.focus(); n.setSelectionRange(pos, pos) });
     on('#fband', 'onchange', function (x) { ST.band = x.value; ST.pg = 1; render() });
@@ -1246,8 +1151,8 @@ var ASM = (function () {
     document.querySelectorAll('tr[data-run]').forEach(function (r) { r.onclick = function (e) { if (e.target.closest('input,button,label,a')) return; var k = r.dataset.run, y = window.scrollY; ST.hOpen[k] ? delete ST.hOpen[k] : ST.hOpen[k] = 1; render(); window.scrollTo(0, y) } });
     document.querySelectorAll('[data-rl]').forEach(function (b) { b.onclick = function () { var p = b.dataset.rl.split('|'), ma = p[0], k = p.slice(1).join('|'), T = pcTurns().filter(function (t) { return t.ma_lan_pc === ma && (k.indexOf('SHOP:') === 0 ? t.recipient_type === 'SHOP' && 'SHOP:' + t.id_shop === k : t.recipient_type === 'EMPLOYEE' && t.ma_tk_nhan === k) }); turnList(recvName(k) + ' · ' + ma, esc(shopName(T[0] ? T[0].id_shop : '')) + ' · ' + T.length + ' khách', T) } });
     on('#bcd', 'onchange', function (x) { ST.bcCd = x.value; render() });
-    document.querySelectorAll('[data-bcx]').forEach(function (b) { b.onclick = function () { bcXem(b.dataset.bcx) } });
-    ['bcnh', 'bcnd'].forEach(function (n) { document.querySelectorAll('[data-' + n + ']').forEach(function (b) { b.onclick = function () { var y = window.scrollY; if (n === 'bcnh') { ST.bcNhom = b.dataset.bcnh; ST.bcHet = false } else ST.bcNd = Number(b.dataset.bcnd); render(); window.scrollTo(0, y) } }) });
+    document.querySelectorAll('[data-bcx]').forEach(function (b) { b.onclick = function () { bcXem(b.dataset.bcx, b.dataset.bcc) } });
+    document.querySelectorAll('[data-bcnh]').forEach(function (b) { b.onclick = function () { var y = window.scrollY; ST.bcNhom = b.dataset.bcnh; ST.bcHet = false; render(); window.scrollTo(0, y) } });
     on('#bchet', 'onclick', function () { var y = window.scrollY; ST.bcHet = !ST.bcHet; render(); window.scrollTo(0, y) });
     document.querySelectorAll('[data-bcd]').forEach(function (b) { b.onclick = function () { var k = b.dataset.bcd, T = bcTurns().filter(function (v) { return (v.ng || 'SHOP:' + v.shop) === k }); vxList(recvName(k), esc(shopName(T[0] ? T[0].shop : '')) + ' · ' + T.length + ' lượt theo bộ lọc Báo cáo đang chọn', T) } });
     on('#kclr', 'onclick', function () { ST.q = ST.band = ST.aFrom = ST.aTo = ST.f = ST.kShop = ST.kNv = ST.kFrom = ST.kTo = ST.sFrom = ST.sTo = ST.kXa = ST.kNguon = ST.kLo = ST.kSo = ''; ST.pg = 1; render() });
