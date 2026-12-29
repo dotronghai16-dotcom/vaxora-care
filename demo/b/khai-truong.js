@@ -7,9 +7,10 @@
   var NOI = 'Tiêm chủng Long Châu Thanh Trì', DC = 'Tầng 1, Bluegem Tower, đường Nguyễn Bồ, Tứ Hiệp, Thanh Trì', HL = '0775 040 657';
   var ANH = [{ id: 'kt1', ten: 'Tờ rơi khai trương', tep: 'to-roi-khai-truong-1', url: 'km/kt1.jpg', anh_nho: 'km/kt1n.jpg', mime: 'image/jpeg' }, { id: 'kt2', ten: 'Mặt sau: gói, vui chơi', tep: 'to-roi-khai-truong-2', url: 'km/kt2.jpg', anh_nho: 'km/kt2n.jpg', mime: 'image/jpeg' }];
   var NHO = ['Suất miễn phí có hạn: mỗi ngày 5 khách cúm, 10 mẹ bầu uốn ván, ai đến trước được trước.', 'Quà lớn có ít: khách chốt thì gọi trung tâm hỏi còn quà rồi mới hẹn.', 'Khách hỏi có tiêm được không: để bác sĩ trung tâm trả lời.'];
-  /* quà lớn theo bảng CTKM khai trương (cột Giá trị Bill, Tên SP Tặng): [mã, nhóm, mốc triệu, tên trong tin, tên trên ô]. ASM sửa mốc, tắt món đã hết ở Thư viện, lưu ở dòng KTR-QUA */
-  var MON = [['OTO', 'GBE', 20, 'ô tô điện cho bé', 'Ô tô điện'], ['CHOI', 'GBE', 15, 'xe chòi chân', 'Xe chòi chân'], ['NHIET', 'GBE', 10, 'nhiệt kế hồng ngoại', 'Nhiệt kế hồng ngoại'], ['HUT', 'GBAU', 20, 'máy hút sữa điện đôi', 'Máy hút sữa'], ['HAM', 'GBAU', 10, 'máy hâm và tiệt trùng bình sữa', 'Máy hâm, tiệt trùng'], ['LOC', 'GNHA', 20, 'máy lọc không khí', 'Máy lọc khí'], ['CHON', 'GNHA', 10, 'chọn một món, chảo chống dính, nước yến, Omega 3 hoặc bộ tẩy trang', 'Chọn 1: chảo, nước yến, Omega 3, tẩy trang']];
-  var DKQ = { GBE: 'Ô tô điện, xe chòi chân có rất ít: khách chốt gói thì gọi trung tâm hỏi còn quà rồi mới hẹn. Gói bé không cộng ưu đãi khác.', GBAU: 'Số điện thoại trên hóa đơn phải là số của mẹ bầu, có khai tuần thai. Quà có ít, hỏi trung tâm trước. Không cộng ưu đãi khác.', GNHA: 'Máy lọc có rất ít. Hỏi trung tâm cách tính hóa đơn chung rồi mới hứa khách.', SAP: 'Dùng khi đã tính gói cho khách. Chỉ thêm mũi bác sĩ thấy cần.' };
+  /* quà lớn theo ảnh CTKM anh Hải chốt tối 29/12: [mã, nhóm, mốc triệu, tên trong tin, tên trên ô, 1 = tắt sẵn]. Nhiệt kế có trong bảng Excel nhưng không có trong ảnh nên tắt sẵn.
+     ASM sửa mốc, bật tắt từng món ở Thư viện, lưu ở dòng KTR-QUA. Tin không ghi quà có hạn; chỉ suất cúm, uốn ván miễn phí nhấn số lượng có hạn */
+  var MON = [['OTO', 'GBE', 20, 'xe ô tô điện cho bé', 'Ô tô điện'], ['CHOI', 'GBE', 15, 'xe chòi chân cho bé', 'Xe chòi chân'], ['NHIET', 'GBE', 10, 'nhiệt kế hồng ngoại', 'Nhiệt kế hồng ngoại', 1], ['HUT', 'GBAU', 20, 'máy hút sữa điện đôi', 'Máy hút sữa'], ['HAM', 'GBAU', 10, 'máy hâm và tiệt trùng bình sữa', 'Máy hâm, tiệt trùng'], ['LOC', 'GNHA', 20, 'quạt lọc không khí', 'Quạt lọc khí'], ['CHON', 'GNHA', 10, 'chọn một món, chảo chống dính, nước yến, Omega 3 hoặc bộ tẩy trang', 'Chọn 1: chảo, nước yến, Omega 3, tẩy trang']];
+  var DKQ = { GBE: 'Ô tô điện, xe chòi chân có rất ít: khách chốt gói thì gọi trung tâm hỏi còn quà rồi mới hẹn. Gói bé không cộng ưu đãi khác.', GBAU: 'Số điện thoại trên hóa đơn phải là số của mẹ bầu, có khai tuần thai. Quà có ít, hỏi trung tâm trước. Không cộng ưu đãi khác.', GNHA: 'Quạt lọc có rất ít. Hỏi trung tâm cách tính hóa đơn chung rồi mới hứa khách.', SAP: 'Dùng khi đã tính gói cho khách. Chỉ thêm mũi bác sĩ thấy cần.' };
 
   function nay() { return new Date(Date.now() + 252e5).toISOString().slice(0, 10) }
   function cong(n) { return new Date(Date.parse(nay() + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10) }
@@ -21,33 +22,33 @@
   /* mon('GBE') = món đang còn của nhóm, mốc cao trước; mon() = đủ cả bảy món cho ASM */
   function mon(n) {
     var o = {}, r = dongQua(); String(r && r.noi_dung || '').replace(/([A-Z]+):([\d.]+):([01])/g, function (a, m, t, c) { o[m] = [+t, c === '1'] });
-    var L = MON.map(function (x) { var s = o[x[0]]; return { ma: x[0], n: x[1], m: s && s[0] > 0 ? s[0] : x[2], ten: x[3], ngan: x[4], con: s ? s[1] : true } });
+    var L = MON.map(function (x) { var s = o[x[0]]; return { ma: x[0], n: x[1], m: s && s[0] > 0 ? s[0] : x[2], ten: x[3], ngan: x[4], con: s ? s[1] : !x[5] } });
     return n ? L.filter(function (x) { return x.n === n && x.con }).sort(function (a, b) { return b.m - a.m }) : L
   }
   function con(ma) { return mon().some(function (x) { return x.ma === ma && x.con }) }
   function tr(m) { return String(m).replace('.', ',') + ' triệu' }
   function moc(ma) { return tr(mon().filter(function (x) { return x.ma === ma })[0].m) }
   function bac(n) { var L = mon(n).map(function (x) { return '🎁 ' + (n === 'GBE' ? 'Gói từ ' : 'Từ ') + tr(x.m) + ': ' + x.ten }); if (n === 'GNHA') L.push('🎁 Từ 1,5 triệu: chọn một món quà khai trương'); return L.join('\n') }
-  function ke(n, noi) { return mon(n).reverse().map(function (x) { return 'từ ' + tr(x.m) + noi + x.ten }).join(', ') }
+  function ke(n, noi) { return mon(n).reverse().map(function (x) { return 'từ ' + tr(x.m) + noi + (K3[x.ma] || x.ten) }).join(', ') }
   /* câu quà lớn hợp với khách, gắn ngay sau câu "hóa đơn từ 1,5 triệu đều có quà" */
   function nhan(k) {
-    var L = mon(k.loai).reverse(), n = L.length, cuoi = n && L[n - 1].ten, dau = L.slice(0, -1).map(function (x) { return x.ten }).join(', ');
-    if (k.loai === 'GBE' && n) return '. Gói cho bé từ ' + tr(L[0].m) + (n > 1 ? ' có quà lớn hơn: ' + dau + ', cao nhất là ' + cuoi : ' có ' + cuoi);
-    if (k.loai === 'GBAU' && k.thang != null && n) return '. Mẹ bầu có quà riêng từ ' + tr(L[0].m) + ': ' + (n > 1 ? dau + ', cao nhất là ' : '') + cuoi;
-    return con('LOC') ? ', cao nhất là máy lọc không khí cho hóa đơn từ ' + moc('LOC') : ', tùy theo giá trị hóa đơn'
+    var L = ke(k.loai, ' tặng ');
+    if (k.loai === 'GBE' && L) return '. Gói cho bé ' + L;
+    if (k.loai === 'GBAU' && k.thang != null && L) return '. Mẹ bầu có quà riêng, ' + L;
+    return con('LOC') ? ', cao nhất là quạt lọc không khí cho hóa đơn từ ' + moc('LOC') : ', tùy theo giá trị hóa đơn'
   }
   /* hai mẫu mời chung tóm gọn cả bảng CTKM: bacM() xếp theo mốc hóa đơn, nhaC() xếp theo nhà có bé, mẹ bầu, cả nhà. Mốc cao trước, món ASM tắt thì tự bỏ */
-  var K3 = { OTO: 'ô tô điện', CHOI: 'xe chòi chân', NHIET: 'nhiệt kế', HUT: 'máy hút sữa', HAM: 'máy hâm sữa', LOC: 'máy lọc không khí' }, K10 = ['chảo chống dính', 'nước yến', 'Omega 3'];
+  var K3 = { OTO: 'xe ô tô điện', CHOI: 'xe chòi chân', NHIET: 'nhiệt kế', HUT: 'máy hút sữa điện đôi', HAM: 'máy hâm và tiệt trùng bình sữa', LOC: 'quạt lọc không khí' }, K10 = ['chảo chống dính', 'nước yến', 'Omega 3'];
   function hoac(L) { return (L.length > 1 ? L.slice(0, -1).join(', ') + ' hoặc ' : '') + L[L.length - 1] }
   function gom(L) { var o = []; L.sort(function (a, b) { return b.m - a.m }).forEach(function (x) { if (!o.length || o[o.length - 1].m !== x.m) o.push({ m: x.m, L: [] }); o[o.length - 1].L = o[o.length - 1].L.concat(x.t) }); return o }
   function bacM() {
-    var L = []; [['GBE', ' (gói cho bé)'], ['GBAU', ' (mẹ bầu)']].forEach(function (n) { var x = mon(n[0])[0]; if (x) L.push({ m: x.m, t: K3[x.ma] + n[1] }) });
+    var L = []; [['GBE', ' (gói cho bé)'], ['GBAU', ' (mẹ bầu)']].forEach(function (n) { mon(n[0]).forEach(function (x) { L.push({ m: x.m, t: K3[x.ma] + n[1] }) }) });
     mon('GNHA').forEach(function (x) { L.push({ m: x.m, t: K3[x.ma] || K10 }) }); L.push({ m: 3.5, t: ['dầu gội xả', 'thau rổ', 'balo cho bé'] }, { m: 1.5, t: ['sữa rửa mặt', 'hộp trữ đông'] });
     return gom(L).map(function (g) { return '🎁 Từ ' + tr(g.m) + ': ' + hoac(g.L) }).join('\n')
   }
   function nhaC() {
     return [['GBE', '👶 Gói cho bé'], ['GBAU', '🤰 Mẹ bầu'], ['GNHA', '🏠 Cả nhà']].map(function (n) {
-      var L = mon(n[0]), S = L.filter(function (x) { return K3[x.ma] }), t = gom((S.length ? S : L).map(function (x) { return { m: x.m, t: K3[x.ma] || K10 } })).map(function (g, i) { return (i ? '' : 'từ ') + tr(g.m) + (i ? ' ' : ' tặng ') + hoac(g.L) }).join(', ');
+      var L = mon(n[0]), S = L.filter(function (x) { return K3[x.ma] }), t = gom((S.length ? S : L).map(function (x) { return { m: x.m, t: K3[x.ma] || K10 } })).map(function (g) { return 'từ ' + tr(g.m) + ' tặng ' + hoac(g.L) }).join(', ');
       if (n[0] === 'GNHA') t = t ? t + ', từ 1,5 triệu đã có quà' : 'từ 1,5 triệu đều có quà'; return t && n[1] + ': ' + t
     }).filter(Boolean).join('\n')
   }
@@ -61,9 +62,9 @@
     var o = ' tại Bluegem Tower, đối diện Cầu Tứ Hiệp', tr2 = p === 'truoc' || p === 'mai', cu = p === 'cuoi', mo = p === 'truoc' ? 'Thứ Bảy 09/01 tới, ' + NOI + ' khai trương' + o : p === 'mai' ? 'Ngày mai 09/01, ' + NOI + ' khai trương' + o : p === 'nay' ? 'Hôm nay ' + NOI + ' khai trương' + o : NOI + ' vừa khai trương' + o;
     var tu = tr2 ? 'Từ 09/01 đến 15/01' : cu ? 'Hôm nay là ngày cuối của tuần khai trương' : 'Từ nay đến hết 15/01';
     return {
-      MOIC: 'Em mời nhà mình ghé ' + (cu ? NOI + ', hôm nay là ngày cuối của tuần khai trương' : 'tuần khai trương ' + NOI + ', ' + (p === 'truoc' ? 'từ 09/01 đến 15/01' : p === 'mai' ? 'từ ngày mai 09/01 đến 15/01' : p === 'nay' ? 'từ hôm nay đến 15/01' : 'còn đến hết 15/01')) + ' ạ', MN: cu ? 'hôm nay' : 'mỗi ngày',
+      MOIC: 'Em mời nhà mình ghé ' + (cu ? NOI + ', hôm nay là ngày cuối của tuần khai trương' : 'tuần khai trương ' + NOI + ', ' + (p === 'truoc' ? 'từ 09/01 đến 15/01' : p === 'mai' ? 'từ ngày mai 09/01 đến 15/01' : p === 'nay' ? 'từ hôm nay đến 15/01' : 'còn đến hết 15/01')) + ' ạ', MPH: '💉 Miễn phí vắc xin lao\n⏰ Miễn phí cúm, uốn ván mẹ bầu, số lượng có hạn: ' + (cu ? 'hôm nay' : 'mỗi ngày') + ' chỉ 5 suất cúm, 10 suất uốn ván',
       MO: mo, MOT: p === 'trong' || cu ? mo : mo.charAt(0).toLowerCase() + mo.slice(1), TU: tu, TUT: cu ? 'hôm nay là ngày cuối,' : tu.charAt(0).toLowerCase() + tu.slice(1) + ',', NGAY: cu ? tu + ',' : tu + ', mỗi ngày',
-      HAN: tr2 ? 'Quà tặng từ 09/01 đến 15/01, số lượng có hạn ạ.' : cu ? 'Hôm nay là ngày cuối tặng quà, số lượng có hạn ạ.' : 'Quà tặng đến hết 15/01, số lượng có hạn ạ.', HOI: cu ? 'tiện giờ nào hôm nay' : 'tiện ngày nào trong tuần khai trương', HOI2: cu ? 'tiện giờ nào hôm nay' : 'tiện ngày nào', TOI: tr2 ? 'tới đây' : 'giờ',
+      HAN: tr2 ? 'Quà tặng từ 09/01 đến 15/01 ạ.' : cu ? 'Hôm nay là ngày cuối tặng quà ạ.' : 'Quà tặng đến hết 15/01 ạ.', HOI: cu ? 'tiện giờ nào hôm nay' : 'tiện ngày nào trong tuần khai trương', HOI2: cu ? 'tiện giờ nào hôm nay' : 'tiện ngày nào', TOI: tr2 ? 'tới đây' : 'giờ',
       CON: (cu ? 'Hôm nay là ngày cuối của tuần khai trương ở ' + NOI : tr2 ? 'Tuần khai trương ở ' + NOI + ' từ 09/01 đến 15/01' : 'Tuần khai trương ở ' + NOI + ' còn đến hết 15/01') + ', hóa đơn từ 1,5 triệu đều có quà',
       KHI: p === 'truoc' ? 'Trung tâm khai trương 7 giờ sáng Thứ Bảy 09/01.' : p === 'mai' ? 'Trung tâm khai trương 7 giờ sáng mai, Thứ Bảy 09/01.' : p === 'nay' ? 'Hôm nay trung tâm khai trương, mình qua được luôn ạ.' : 'Trung tâm mở cửa rồi, tuần khai trương đến hết 15/01.'
     }
@@ -75,8 +76,8 @@
   var T = {
     /* anh Hải 29/12: hai mẫu chung tóm gọn cả CTKM, cho lúc nhân viên chưa rõ khách cần gì */
     CHUNG: { gon: 1, n: 'Mời chung', i: 'loa', m: [
-      { g: 'Theo mốc quà', i: 'gift', t: '{MOIC}. Quà theo hóa đơn:\n\n{BACM}\n💉 Miễn phí vắc xin lao, cúm, uốn ván mẹ bầu cho khách đến sớm\n💳 Cà thẻ, trả góp, thanh toán từng phần\n\n{XH} quan tâm mũi nào cứ nhắn em, em báo giá và quà đi kèm ạ. Quà có hạn, mình nhắn sớm giúp em nhé.' },
-      { g: 'Theo từng nhà', i: 'nha', p: 1, t: '{MOIC}. Nhà nào cũng có quà theo hóa đơn:\n\n{NHAC3}\n💉 Miễn phí: vắc xin lao, {MN} 5 suất cúm, 10 suất uốn ván mẹ bầu\n🎈 Khu vui chơi, chụp hình miễn phí\n💳 Cà thẻ, trả góp, thanh toán từng phần\n\n{XH} cần tư vấn cho bé, mẹ bầu hay cả nhà thì nhắn em, em xem gói hợp rồi báo giá ạ. Quà có hạn, mình nhắn sớm giúp em nhé.' }] },
+      { g: 'Theo mốc quà', i: 'gift', t: '{MOIC}. Quà theo hóa đơn:\n\n{BACM}\n{MPH}\n💳 Cà thẻ, trả góp, thanh toán từng phần\n\n{XH} quan tâm mũi nào cứ nhắn em, em báo giá và quà đi kèm ạ.' },
+      { g: 'Theo từng nhà', i: 'nha', p: 1, t: '{MOIC}. Nhà nào cũng có quà theo hóa đơn:\n\n{NHAC3}\n{MPH}\n🎈 Khu vui chơi, chụp hình miễn phí\n💳 Cà thẻ, trả góp, thanh toán từng phần\n\n{XH} cần tư vấn cho bé, mẹ bầu hay cả nhà thì nhắn em, em xem gói hợp rồi báo giá ạ.' }] },
     COC: { cc: 1, n: 'Đang cọc', i: 'clock', m: [
       { g: 'Cọc ở Bluegem', h: function (k) { return dc(k) && k.gem }, t: '{MO}. Mình đang quan tâm {VX}, nên em nhắn {X} sắp xếp tiêm đúng dịp này ạ.\n\n' + QB + CUOI + 'nhắn em đặt lịch trước để mình đỡ phải chờ nhé ạ.' },
       { g: 'Cọc ở Bluegem', h: function (k) { return dc(k) && k.gem }, t: '{VXH} mình đang quan tâm, {TOI} tiêm ngay ở Thanh Trì được rồi ạ. {MO}.\n\n' + QB + CUOI + 'em đặt lịch cho mình nhé?' },
@@ -99,18 +100,18 @@
     /* quà lớn làm điểm nhấn: câu có p là câu phụ, chỉ hiện khi bấm chọn */
     GBE: { lon: 1, n: 'Gói cho bé', i: 'xe', pd: 'Khu vui chơi', m: [
       { g: 'Các mốc quà', h: function () { return mon('GBE').length > 0 }, t: 'Nhà mình tính tiêm gói cho bé thì chọn dịp này rất hợp ạ. {MO}, mua gói vắc xin cho bé được tặng quà lớn:\n\n{B_GBE}\n\n{TTG} {HAN}\n\n{HOIBE}' },
-      { g: 'Ô tô điện', h: function () { return con('OTO') }, t: 'Dịp khai trương, gói vắc xin cho bé từ {M_OTO} được tặng luôn một chiếc ô tô điện, em nghĩ bé nhà mình sẽ thích lắm ạ 😊{P_GBE}\n\n{MO}. {TTG} {HAN}\n\n{HOIBE}' },
+      { g: 'Ô tô điện', h: function () { return con('OTO') }, t: 'Dịp khai trương, gói vắc xin cho bé từ {M_OTO} được tặng luôn một chiếc xe ô tô điện, em nghĩ bé nhà mình sẽ thích lắm ạ 😊{P_GBE}\n\n{MO}. {TTG} {HAN}\n\n{HOIBE}' },
       { g: 'Khu vui chơi', p: 1, t: '{MO}. Ở đây có khu vui chơi miễn phí cho bé, có trò chơi đổi quà, cả nhà chụp hình được nhận ảnh miễn phí ạ.\n\n{QUA}\n\n{XH} nhắn em họ tên, ngày sinh của bé, {TRA} xem bé tới mũi nào rồi đặt lịch cho mình nhé ạ.' },
       { g: 'Lao miễn phí', p: 1, h: function (k) { return k.thang == null || k.thang < 12 }, t: '{MO}. Dịp này vắc xin lao được miễn phí, bác sĩ khám cho bé rồi mới tiêm ạ.\n\n{QUA}\n\n{XH} nhắn em họ tên, ngày sinh của bé, {TRA} xem bé tới mũi nào rồi đặt lịch cho mình nhé ạ.' }] },
     GBAU: { lon: 1, chi: 1, n: 'Mẹ bầu', i: 'binh', pd: 'Uốn ván miễn phí', m: [
       { g: 'Các mốc quà', h: function () { return mon('GBAU').length > 0 }, t: 'Em có tin này cho mẹ bầu nhà mình ạ. {MO}, mẹ bầu có quà riêng theo hóa đơn:\n\n{B_GBAU}\n\nHóa đơn tính chung cả gia đình, chồng và ông bà tiêm cùng đợt để đón bé thì cộng vào được ạ. {TT} {HAN}\n\nMình đang ở tuần thai bao nhiêu rồi ạ? {XH} nhắn em, em nhờ bác sĩ xem mũi nào hợp rồi báo chi phí cho mình nhé.' },
       { g: 'Máy hút sữa', h: function () { return con('HUT') }, t: 'Nhà mình sắp đón bé thì món này dùng được ngay ạ: máy hút sữa điện đôi, tặng mẹ bầu có hóa đơn từ {M_HUT}.{P_GBAU}\n\n{MO}. Hóa đơn tính chung cả gia đình, nên cả nhà tiêm cùng đợt thì dễ tới mốc hơn ạ. {TT} {HAN}\n\nNhà mình có mấy người cần tiêm, {X} nhắn em, em tính thử hóa đơn rồi báo lại nhé ạ.' },
-      { g: 'Uốn ván miễn phí', p: 1, h: function (k) { return !(k.uv && (dc(k) || da(k))) || !mon('GBAU').length }, t: 'Em có tin này cho mẹ bầu nhà mình ạ. {MO}.\n\n{NGAY} 10 mẹ bầu đến sớm nhất được tiêm uốn ván miễn phí, bác sĩ khám và xem tuần thai trước khi tiêm. Hóa đơn từ 1,5 triệu thì có thêm quà khai trương.\n\nMình đang ở tuần thai bao nhiêu rồi ạ? {XH} nhắn em, em hỏi bác sĩ rồi đặt lịch cho mình nhé.' }] },
+      { g: 'Uốn ván miễn phí', p: 1, h: function (k) { return !(k.uv && (dc(k) || da(k))) || !mon('GBAU').length }, t: 'Em có tin này cho mẹ bầu nhà mình ạ. {MO}.\n\n{NGAY} chỉ có 10 suất uốn ván miễn phí cho mẹ bầu đến sớm nhất, số lượng có hạn nên mình qua sớm giúp em nhé ạ. Bác sĩ khám và xem tuần thai rồi mới tiêm. Hóa đơn từ 1,5 triệu thì có thêm quà khai trương.\n\nMình đang ở tuần thai bao nhiêu rồi ạ? {XH} nhắn em, em hỏi bác sĩ rồi đặt lịch cho mình nhé.' }] },
     GNHA: { lon: 1, n: 'Cả nhà', i: 'loc', pd: 'Quà theo hóa đơn', m: [
       { g: 'Các mốc quà', t: '{MO}. Nhà mình đi tiêm cùng đợt này thì hóa đơn càng cao, quà càng lớn ạ:\n\n{B_GNHA}\n\n{VXNHA}{TT} {HAN}\n\nNhà mình có mấy người cần tiêm, {X} nhắn em, em hỏi trung tâm rồi báo mức quà cao nhất nhé ạ.' },
-      { g: 'Máy lọc không khí', h: function () { return con('LOC') }, t: 'Mùa này Hà Nội nhiều bụi mịn, em nghĩ nhà mình sẽ cần món này ạ: máy lọc không khí, tặng hóa đơn từ {M_LOC}.{P_GNHA}\n\n{MO}. {TT} {HAN}\n\n{XH} muốn em tính thử hóa đơn cho cả nhà thì nhắn em nhé, em hỏi trung tâm rồi báo lại ngay ạ.' },
+      { g: 'Quạt lọc không khí', h: function () { return con('LOC') }, t: 'Mùa này Hà Nội nhiều bụi mịn, em nghĩ nhà mình sẽ cần món này ạ: quạt lọc không khí, tặng hóa đơn từ {M_LOC}.{P_GNHA}\n\n{MO}. {TT} {HAN}\n\n{XH} muốn em tính thử hóa đơn cho cả nhà thì nhắn em nhé, em hỏi trung tâm rồi báo lại ngay ạ.' },
       { g: 'HPV đi hai người', h: function (k) { return k.hpv }, t: 'Mình {QT} mũi HPV, mũi này cả nam và nữ đều tiêm được ạ. Rủ người nhà hay bạn bè đi cùng đợt thì vừa vui, vừa dễ tới mốc quà lớn:\n\n{B_GNHA}\n\n{MO}. {TT} {HAN}\n\nCó người đi cùng thì {X} nhắn em nhé, em hỏi trung tâm rồi báo mình mức quà ạ.' },
-      { g: 'Cúm miễn phí', p: 1, h: function (k) { return !(k.cum && (dc(k) || da(k))) }, t: 'Cúm nên tiêm nhắc mỗi năm một lần, nhà mình năm nay chưa tiêm thì đi dịp này cho tiện ạ.\n\n{MO}. {NGAY} 5 khách đến sớm nhất được tiêm cúm miễn phí, bác sĩ khám rồi mới tiêm. Hóa đơn từ 1,5 triệu thì có thêm quà khai trương.\n\nNhà mình đi mấy người, {X} nhắn em đặt lịch trước nhé ạ.' }] },
+      { g: 'Cúm miễn phí', p: 1, h: function (k) { return !(k.cum && (dc(k) || da(k))) }, t: 'Cúm nên tiêm nhắc mỗi năm một lần, nhà mình năm nay chưa tiêm thì đi dịp này cho tiện ạ.\n\n{MO}. {NGAY} chỉ có 5 suất cúm miễn phí cho khách đến sớm nhất, số lượng có hạn nên mình qua sớm giúp em nhé ạ. Bác sĩ khám rồi mới tiêm. Hóa đơn từ 1,5 triệu thì có thêm quà khai trương.\n\nNhà mình đi mấy người, {X} nhắn em đặt lịch trước nhé ạ.' }] },
     GOI: { n: 'Gọi chưa gặp', i: 'call', m: [
       { g: 'Có vắc xin quan tâm', h: function (k) { return k.nhom !== 'B' }, t: 'Em vừa gọi mà chưa gặp được mình ạ. Em gọi về {VX} mình {QT}, với lại {MOT}.\n\n{QUA}\n\n{XH} tiện nghe máy lúc nào thì nhắn em, em gọi lại nhé ạ.' },
       { g: 'Khách đã mua', h: bang('B'), t: 'Em vừa gọi mà chưa gặp được mình ạ. Em gọi để báo {MOT}.\n\n{QUA}\n\n{XH} tiện nghe máy lúc nào thì nhắn em, em gọi lại nhé ạ.' }] },
@@ -120,13 +121,13 @@
     DUONG: { cc: 1, hoi: 1, n: 'Ở đâu?', i: 'pin', m: [
       { g: 'Đường đi', t: 'Dạ trung tâm ở tầng 1 Bluegem Tower, đường Nguyễn Bồ, Tứ Hiệp, Thanh Trì ạ. Mình đi tới Cầu Tứ Hiệp là thấy ngay đối diện, cách Bệnh viện Nội tiết Trung ương khoảng 300m.\n\n{KHI} Cần hỏi đường thì mình gọi ' + HL + ' giúp em nhé.' }] },
     QUA: { hoi: 1, n: 'Có quà gì?', i: 'gift', m: [
-      { g: 'Danh sách quà', t: 'Dạ {TUT} quà tính theo hóa đơn ạ:\n\n🎁 Từ 1,5 triệu: chọn một món, sữa rửa mặt, hộp trữ đông hoặc Ăn Ngon Ngủ Ngon\n🎁 Từ 3,5 triệu: chọn một món, bộ dầu gội xả, bộ thau rổ hoặc balo cho bé{DSQUA}\n\nQuà có hạn, mỗi hóa đơn nhận một chương trình ạ. {XH} cần tiêm mũi nào thì nhắn em, em xem mình được quà nào nhé ạ.' },
-      { g: 'Suất miễn phí', p: 1, t: 'Dạ mỗi ngày trung tâm có 5 suất tiêm cúm miễn phí và 10 suất uốn ván miễn phí cho mẹ bầu ạ. Ai đến trước được trước, bác sĩ khám rồi mới tiêm.\n\nHôm nào mình qua được, {X} nhắn em, em hỏi trung tâm trước cho chắc nhé ạ.' }] },
+      { g: 'Danh sách quà', t: 'Dạ {TUT} quà tính theo hóa đơn ạ:\n\n🎁 Từ 1,5 triệu: chọn một món, sữa rửa mặt, hộp trữ đông hoặc Ăn Ngon Ngủ Ngon\n🎁 Từ 3,5 triệu: chọn một món, bộ dầu gội xả, bộ thau rổ hoặc balo cho bé{DSQUA}\n\nMỗi hóa đơn nhận một chương trình ạ. {XH} cần tiêm mũi nào thì nhắn em, em xem mình được quà nào nhé ạ.' },
+      { g: 'Suất miễn phí', p: 1, t: 'Dạ mỗi ngày trung tâm chỉ có 5 suất cúm miễn phí và 10 suất uốn ván miễn phí cho mẹ bầu ạ. Số lượng có hạn, ai đến trước được trước, bác sĩ khám rồi mới tiêm.\n\nHôm nào mình qua được, {X} nhắn em, em hỏi trung tâm trước cho chắc nhé ạ.' }] },
     GOIT: { hoi: 1, n: 'Gói tiêm?', i: 'layers', m: [
       { g: 'Mua trọn gói', t: 'Dạ mua trọn gói thì giá giữ nguyên suốt liệu trình, ưu tiên vắc xin mới, vắc xin hiếm và đảm bảo tiêm đúng lịch ạ. {TT}{GOIQUA}\n\n{XH} nhắn em họ tên, ngày sinh người tiêm, {TRA} rồi bác sĩ xem gói hợp, em báo lại mình nhé.' }] }
   };
   var LON = ['GBE', 'GBAU', 'GNHA'], MOI = Object.keys(T).filter(function (t) { return !T[t].hoi && !T[t].lon && !T[t].gon }), HOI = Object.keys(T).filter(function (t) { return T[t].hoi });
-  var IC2 = { nha: '<path d="M4 11.5 12 5l8 6.5M6.5 9.8V19h11V9.8M10 19v-4.6h4V19"/>', loa: '<path d="M4 10v4h3.2L15 18V6l-7.8 4H4zM7.2 14l1.3 5.5h2.6L10 15.4M18 9.4a3.8 3.8 0 0 1 0 5.2"/>', xe: '<path d="M5 16.5H3v-3.6L5.3 8A1.6 1.6 0 0 1 6.8 7h5.9a2 2 0 0 1 1.6.8l2.7 3.7h2.2a1.8 1.8 0 0 1 1.8 1.8v3.2h-2M9.2 16.5h5.6M4 11.5h13M10.5 7v4.5"/><circle cx="7.1" cy="16.8" r="2.1"/><circle cx="16.9" cy="16.8" r="2.1"/>', binh: '<path d="M10.2 5.5V4a1.8 1.8 0 0 1 3.6 0v1.5M8.5 5.5h7v3h-7zM8.3 8.5h7.4l.8 9.7A2.6 2.6 0 0 1 13.9 21h-3.8a2.6 2.6 0 0 1-2.6-2.8zM8 13h3.4M7.7 16.6h3.4"/>', loc: '<rect x="6" y="3" width="12" height="18" rx="3"/><path d="M9 7h6M9 10h6M9 13h6"/><circle cx="12" cy="17.3" r="1.1"/>', cal: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4M9 15l2 2 4-4"/>' };
+  var IC2 = { nha: '<path d="M4 11.5 12 5l8 6.5M6.5 9.8V19h11V9.8M10 19v-4.6h4V19"/>', loa: '<path d="M4 10v4h3.2L15 18V6l-7.8 4H4zM7.2 14l1.3 5.5h2.6L10 15.4M18 9.4a3.8 3.8 0 0 1 0 5.2"/>', xe: '<path d="M5 16.5H3v-3.6L5.3 8A1.6 1.6 0 0 1 6.8 7h5.9a2 2 0 0 1 1.6.8l2.7 3.7h2.2a1.8 1.8 0 0 1 1.8 1.8v3.2h-2M9.2 16.5h5.6M4 11.5h13M10.5 7v4.5"/><circle cx="7.1" cy="16.8" r="2.1"/><circle cx="16.9" cy="16.8" r="2.1"/>', binh: '<path d="M10.2 5.5V4a1.8 1.8 0 0 1 3.6 0v1.5M8.5 5.5h7v3h-7zM8.3 8.5h7.4l.8 9.7A2.6 2.6 0 0 1 13.9 21h-3.8a2.6 2.6 0 0 1-2.6-2.8zM8 13h3.4M7.7 16.6h3.4"/>', loc: '<rect x="8.2" y="2.5" width="7.6" height="13.5" rx="3.8"/><path d="M12 6.2v6.1M9.6 16h4.8l1.3 5H8.3zM10.6 18.6h2.8"/>', cal: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4M9 15l2 2 4-4"/>' };
   function icon(n) { return IC2[n] ? '<svg class="i" viewBox="0 0 24 24">' + IC2[n] + '</svg>' : ic(n) }
 
   /* tên vắc xin trong file cọc sang tên bệnh khách dễ hiểu. Mũi dại không chờ khai trương nên không đưa vào tin mời */
@@ -157,7 +158,7 @@
     o.BE = k.be ? ' Bé qua còn được chơi miễn phí ở khu vui chơi của trung tâm.' : ''; o.NHACVX = k.vx && k.nhom !== 'B' ? o.VXH + ' mình ' + q + ', mình sắp xếp kịp dịp này nhé.\n\n' : '';
     o.QUA = o.TU + ', hóa đơn từ 1,5 triệu đều có quà' + nhan(k) + '.'; o.CONQ = o.CON + nhan(k) + ' ạ.'; o.BACM = bacM(); o.NHAC3 = nhaC(); LON.forEach(function (n) { o['B_' + n] = bac(n) }); ['OTO', 'HUT', 'LOC'].forEach(function (m) { o['M_' + m] = moc(m) });
     var con2 = function (n, ma) { return mon(n).filter(function (x) { return x.ma !== ma }) }, A = con2('GBE', 'OTO'), C = con2('GBAU', 'HUT')[0], E = con2('GNHA', 'LOC')[0];
-    o.P_GBE = A.length ? ' Gói ' + A.map(function (x) { return 'từ ' + tr(x.m) + ' có ' + x.ten }).join(', ') + '.' : ''; o.P_GBAU = C ? ' Từ ' + tr(C.m) + ' thì có ' + C.ten + '.' : ''; o.P_GNHA = E ? ' Từ ' + tr(E.m) + ' thì được ' + E.ten + '.' : '';
+    o.P_GBE = A.length ? ' Gói ' + A.map(function (x) { return 'từ ' + tr(x.m) + ' có ' + K3[x.ma] }).join(', ') + '.' : ''; o.P_GBAU = C ? ' Từ ' + tr(C.m) + ' thì có ' + C.ten + '.' : ''; o.P_GNHA = E ? ' Từ ' + tr(E.m) + ' thì được ' + E.ten + '.' : '';
     o.VXNHA = k.vx && k.nhom !== 'B' ? o.VXH + ' mình ' + q + ' cũng tính vào đây ạ. ' : ''; o.AI = k.be ? 'của bé' : 'người tiêm'; o.TRA = 'bên em tra lịch sử tiêm chủng quốc gia'; o.HOIBE = o.XH + ' nhắn em họ tên, ngày sinh của bé, ' + o.TRA + ' rồi bác sĩ lên gói, báo chi phí và quà cho mình nhé ạ.';
     o.TT = 'Hình thức thanh toán đa dạng: cà thẻ, trả góp, thanh toán từng phần.'; o.TTG = 'Hình thức thanh toán đa dạng: cà thẻ, trả góp hoặc thanh toán từng phần, giá giữ nguyên suốt liệu trình.';
     var gb = ke('GBE', ' có '), gu = ke('GBAU', ' '); o.GOIQUA = gb ? ' Dịp khai trương, gói cho bé ' + gb + '.' : '';
@@ -211,7 +212,7 @@
   /* ---------- ASM: xem mẫu, sửa mốc quà, tắt hoặc bật lại cho mọi người (dòng KTR-... trong bảng mẫu tin, không cần SQL mới) ---------- */
   function the() {
     if (!han()) return ''; var t = tat(), het = mon().filter(function (x) { return !x.con }).map(function (x) { return x.ngan.toLowerCase() });
-    return '<div class="card ktA"><span class="ktA0">' + ic('gift') + '</span><div class="ktA1"><b>Mẫu khai trương Thanh Trì</b><small>' + (t ? 'Đang tắt, nhân viên không thấy.' : '7 nhà thuốc vệ tinh và trung tâm thấy ô màu hồng khi soạn tin cọc. Tự ẩn sau ' + dm(DEN) + '.' + (het.length ? ' Đã hết quà: ' + het.join(', ') + '.' : '')) + '</small></div><div class="ktA2"><button class="btn b3" data-ktx>Xem mẫu</button><button class="btn b3" data-ktg>Quà lớn</button><button class="btn b3" data-ktb="' + (t ? 1 : 0) + '" aria-label="' + (t ? 'Bật lại' : 'Tắt') + ' mẫu khai trương cho mọi người">' + (t ? 'Bật lại' : 'Tắt') + '</button></div></div>'
+    return '<div class="card ktA"><span class="ktA0">' + ic('gift') + '</span><div class="ktA1"><b>Mẫu khai trương Thanh Trì</b><small>' + (t ? 'Đang tắt, nhân viên không thấy.' : '7 nhà thuốc vệ tinh và trung tâm thấy ô màu hồng khi soạn tin cọc. Tự ẩn sau ' + dm(DEN) + '.' + (het.length ? ' Món đang tắt: ' + het.join(', ') + '.' : '')) + '</small></div><div class="ktA2"><button class="btn b3" data-ktx>Xem mẫu</button><button class="btn b3" data-ktg>Quà lớn</button><button class="btn b3" data-ktb="' + (t ? 1 : 0) + '" aria-label="' + (t ? 'Bật lại' : 'Tắt') + ' mẫu khai trương cho mọi người">' + (t ? 'Bật lại' : 'Tắt') + '</button></div></div>'
   }
   function hop1(ten, than) { var d = document.createElement('div'); d.className = 'modal'; d.innerHTML = '<div class="card ktS"><div class="ktH">' + VXBD.lui('data-ktq') + '<b>' + ten + '</b></div>' + than + '</div>'; document.body.appendChild(d); d.onclick = function (e) { if (e.target === d || e.target.closest('[data-ktq]')) d.remove() }; return d }
   function viDu(t, m) {
