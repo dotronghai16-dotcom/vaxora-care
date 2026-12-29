@@ -2422,6 +2422,7 @@ var MSG = (function () {
 .mtabs button.on{background:var(--navy);color:#fff}.mtabs em{font-style:normal;font-size:12px;opacity:.8}
 .mchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.mchips::-webkit-scrollbar{display:none}
 #kcbox .mchips{margin-top:6px}@media(min-width:700px){#kcbox .mchips{flex-wrap:wrap}}.mchips button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:0 12px;font-weight:600;font-size:13px;min-height:36px;color:var(--ink)}.mchips button.on{border-color:var(--teal);background:var(--tint);color:var(--teal-d)}
+.dkh{display:flex;align-items:center;gap:10px}.dkh .mh{flex:none}.dkh .mchips{min-width:0;padding:0}.dkh button:before{content:"+";margin-right:6px;font-weight:700}.dkh button.on:before{content:"✓"}@media(max-width:374px){.dkh{gap:6px}.dkh button{padding:0 9px}}@media(max-width:349px){.dkh .mh{display:none}}
 .msearch{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 14px;min-height:46px;color:var(--soft)}.msearch input{border:0;outline:0;background:none;flex:1;min-width:0;color:var(--ink);font:inherit}
 .sk{pointer-events:none}.sk i{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--new-bg),var(--line),var(--new-bg));background-size:200% 100%;animation:msh 1.2s linear infinite}.sk i+i{margin-top:8px;width:70%}@keyframes msh{to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.sk i{animation:none}}
@@ -2618,7 +2619,7 @@ var MSG = (function () {
   function gyTen(n) { return /^(Rota|HPV)/.test(n) ? n : String(n).split(/\s+-\s+/).map(function (x) { return x.charAt(0).toLowerCase() + x.slice(1) }).join(' - ') }
   function gyNoi(L) { L = L.map(function (v) { return gyTen(v.name || v.ten) }); return L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' và ' + L[L.length - 1] }
   function gyVars() {
-    var c = cust(), d = custDays(c), ten = given(c.ho_ten), be = (d != null && d > 3652 ? 'bạn' : 'bé') + (ten && fk(ten) !== 'be' ? ' ' + ten : ''), L = gyChinh().slice(0, 3), o = { BE: be, BE_HOA: cap(be) }, x = gyCuoi();
+    var c = cust(), d = custDays(c), ten = given(c.ho_ten), be = (d != null && d > 3652 ? 'bạn' : 'bé') + (ten && fk(ten) !== 'be' ? ' ' + ten : ''), L = gyChinh().slice(0, 3), o = { BE: be, BE_HOA: cap(be), AI: d > 3652 ? be : 'bé' }, x = gyCuoi();
     var sap = d != null && d <= 41 ? soonRules(d, c.gioi_tinh).filter(function (r) { return ['6in1', 'phe cau', 'rota'].indexOf(gyKhoa(r)) >= 0 }) : [];
     o.DEN_TUOI = !L.length ? 'em nhắn để hỗ trợ gia đình về lịch tiêm chủng ạ' : (cap(be) + (tuoiTxt(c) ? ' nay ' + tuoiTxt(c) + ', theo phác đồ' : '') + ' đã đến tuổi tiêm ' + gyNoi(L) + (sap.length ? '; từ ' + dayLabel(Math.min.apply(null, sap.map(function (r) { return r.tu_ngay }))) + ' tuổi sẽ đến lịch ' + gyNoi(sap) : '') + ' ạ');
     o.DEN_TUOI = cap(o.DEN_TUOI);
@@ -2631,10 +2632,10 @@ var MSG = (function () {
   var GTPL = {
     SS: gyMau('GY-D-SS', 'D · Chúc mừng và hỏi lịch tiêm', 'Em chúc mừng gia đình mình đón thêm thành viên mới, chúc {{BE}} luôn khỏe mạnh.\n\n{{DEN_TUOI}}.', 'Không biết {{BE}} đã tiêm những mũi nào rồi ạ? {{XUNG_HO_HOA}} nhắn em biết, em xem lịch các mũi tiếp theo giúp mình nhé.'),
     D: gyMau('GY-D', 'D · Làm quen và hỏi lịch tiêm', '{{DEN_TUOI}}.', 'Không biết {{BE}} đã tiêm những mũi nào rồi ạ? {{XUNG_HO_HOA}} nhắn em biết, em xem lịch các mũi tiếp theo giúp mình nhé.'),
-    D1: gyMau('GY-D1', 'D+1 · Tra lịch sử tiêm', 'Em nhắn hỏi thăm {{BE}} ạ. Để tư vấn đúng mũi, không tiêm trùng cũng không bỏ sót, bên em tra lịch sử tiêm chủng quốc gia của {{BE}} giúp mình trước.', '{{XUNG_HO_HOA}} xác nhận giúp em họ tên đầy đủ, ngày sinh của {{BE}} nhé, em tra cho khớp rồi báo lại mình ngay ạ.'),
+    D1: gyMau('GY-D1', 'D+1 · Tra lịch sử tiêm', 'Em nhắn hỏi thăm {{BE}} ạ. Để tư vấn đúng mũi, không tiêm trùng cũng không bỏ sót, bên em tra lịch sử tiêm chủng quốc gia của {{BE}} giúp mình trước.', '{{XUNG_HO_HOA}} gửi giúp em thông tin của {{AI}}, em tra cứu rồi báo lại mình ngay ạ.'),
     D3: gyMau('GY-D3', 'D+3 · Vaccine cần tiêm trước', 'Em gửi mình thông tin về vaccine {{TEN_VACCINE}}, {{BE}} đang ở độ tuổi tiêm theo phác đồ ạ.', 'Nếu {{BE}} chưa tiêm mũi này, {{XUNG_HO}} nhắn em ngày thuận tiện, em đặt lịch để bác sĩ khám sàng lọc trước khi tiêm nhé ạ.', 0, 1),
     D7: gyMau('GY-D7', 'D+7 · Thêm một vaccine đến tuổi', '{{BE_HOA}} cũng đang ở độ tuổi tiêm vaccine {{TEN_VACCINE}}, em gửi thêm để mình tham khảo ạ.', 'Mình tiện hôm nào thì nhắn em giữ lịch. Nếu {{BE}} đã tiêm nơi khác, {{XUNG_HO}} báo em một câu để em cập nhật hồ sơ nhé ạ.', 1, 1),
-    TRE: gyMau('GY-TRE', 'Trễ lịch · Xem lịch tiêm bù', 'Em xem lại thì {{BE}} ({{TUOI}}) có thể đang trễ một số mũi so với lịch khuyến nghị ạ.', '{{XUNG_HO_HOA}} xác nhận giúp em họ tên đầy đủ, ngày sinh của {{BE}}, bên em tra lịch sử tiêm chủng quốc gia rồi nhờ bác sĩ xem lịch tiêm bù cho mình nhé ạ.'),
+    TRE: gyMau('GY-TRE', 'Trễ lịch · Xem lịch tiêm bù', 'Em xem lại thì {{BE}} ({{TUOI}}) có thể đang trễ một số mũi so với lịch khuyến nghị ạ.', '{{XUNG_HO_HOA}} gửi giúp em thông tin của {{AI}}, em tra cứu lịch sử tiêm chủng quốc gia rồi nhờ bác sĩ xem lịch tiêm bù cho mình nhé ạ.'),
     KHONG_NGHE: gyMau('GY-GOI-NHO', 'Vừa gọi chưa gặp', '{{LUC_GOI}} nhưng chưa gặp được mình ạ. Em gọi để hỗ trợ lịch tiêm cho {{BE}} ({{TUOI}}).', '{{XUNG_HO_HOA}} tiện nghe máy lúc nào thì nhắn em, em gọi lại đúng giờ đó nhé ạ.'),
     HEN_LAI: gyMau('GY-HEN-LAI', 'Nhắn lại theo hẹn', 'Em nhắn lại theo hẹn với {{XUNG_HO}} về lịch tiêm của {{BE}} ạ.', 'Mình tiện nghe máy lúc nào thì nhắn em, em gọi lại nhé ạ.'),
     DY_CHUA_CHOT: gyMau('GY-CHOT', 'Chốt ngày tiêm', 'Em cảm ơn {{XUNG_HO}} đã đồng ý cho {{BE}} tiêm {{VX_HEN}} bên em. Giờ mình chỉ còn chọn ngày giờ thôi ạ.', 'Mình tiện hôm nào, buổi sáng hay buổi chiều, nhắn em giữ lịch trước nhé ạ.'),
@@ -2959,7 +2960,7 @@ var MSG = (function () {
       kcMau('KC-MUA-02', 'Đã mua · còn chờ lịch', 'Mũi {{TEN_VACCINE}} của {{NGUOI_TIEM}} bên em vẫn đang chờ lịch tiêm ạ. Tiêm sớm ngày nào thì được bảo vệ sớm ngày đó.', 'nhắn em giờ nào tiện, em đặt lịch ngay ạ 💙')],
     CU: [
       kcMau('KC-CU-01', 'Hỏi thăm khách cũ', 'Lâu rồi em chưa hỏi thăm, dạo này {{NGUOI_TIEM}} có khỏe không ạ? Em xem lại hồ sơ thấy mình đã tiêm {{TEN_VACCINE}}{{NGAY_O}} bên Long Châu.', 'cần xem lại lịch tiêm thì cứ nhắn em, em tra giúp liền ạ 💙'),
-      kcMau('KC-CU-02', 'Hỏi thăm · tra lịch sử tiêm', 'Em nhắn thăm {{NGUOI_TIEM}} một chút ạ. Tiện thì {{XUNG_HO}} xác nhận giúp em họ tên đầy đủ, ngày sinh{{CUA_AI}}, bên em tra lịch sử tiêm chủng quốc gia xem còn mũi nào đến hạn cho mình nha.', 'rảnh lúc nào thì nhắn em, em tra rồi báo lại ngay ạ 💙')],
+      kcMau('KC-CU-02', 'Hỏi thăm · tra lịch sử tiêm', 'Em nhắn thăm {{NGUOI_TIEM}} một chút, tiện em xem giúp mình còn mũi nào đến hạn không ạ.', 'gửi giúp em thông tin{{CUA_AI}}, em tra cứu lịch sử tiêm chủng quốc gia rồi báo lại ngay ạ 💙')],
     MOI: [
       kcMau('KC-MOI-01', 'Mời thêm · gửi thông tin', 'Em gửi {{XUNG_HO}} thông tin về vaccine {{TEN_VACCINE}} {{THAM_KHAO}} ạ.', 'muốn em giữ lịch hay cần bác sĩ tư vấn thêm thì nhắn em nhé ạ 💙'),
       kcMau('KC-MOI-02', 'Mời thêm · xếp lịch tư vấn', 'Về vaccine {{TEN_VACCINE}} {{XUNG_HO}} đang quan tâm, em gửi thông tin để mình tham khảo ạ.', 'gửi em ngày giờ thuận tiện, em xếp lịch bác sĩ tư vấn và tiêm cho {{NGUOI_TIEM}} nhé ạ 💙')],
@@ -2968,7 +2969,7 @@ var MSG = (function () {
       kcMau('KC-FILE-02', 'Mời tiêm · nhắn lại', 'Hôm trước em có nhắn về mũi {{TEN_VACCINE}} cho {{NGUOI_TIEM}}, không biết mình xem qua chưa ạ. Còn băn khoăn về lịch tiêm hay độ tuổi, em nhờ bác sĩ tư vấn giúp mình nha.', 'gửi em ngày giờ thuận tiện, em xếp lịch bác sĩ tư vấn và tiêm cho {{NGUOI_TIEM}} nhé ạ 💙')],
     GOI: [
       kcMau('KC-GOI-01', 'Nối gói · gói đã kết thúc', 'Gói tiêm của {{NGUOI_TIEM}} tại Long Châu đã kết thúc{{GOI_NGAY}} rồi ạ. Em nhắn để mình xem tiếp các mũi cần tiêm trong giai đoạn tới, bác sĩ sẽ tư vấn gói phù hợp với độ tuổi ạ. ' + TTOAN + '.', 'tiện hôm nào thì nhắn em, em xếp lịch bác sĩ xem hồ sơ và tư vấn gói tiếp theo nhé ạ 💙'),
-      kcMau('KC-GOI-02', 'Nối gói · tra lịch sử tiêm', 'Em nhắn lại về gói tiêm tiếp theo của {{NGUOI_TIEM}} ạ. Tiện thì mình xác nhận giúp em họ tên đầy đủ, ngày sinh{{CUA_AI}}, bên em tra lịch sử tiêm chủng quốc gia xem còn thiếu mũi nào rồi báo gói phù hợp. ' + TTOAN + ' ạ.', 'rảnh lúc nào thì nhắn em, em tra rồi báo lại ngay ạ 💙')],
+      kcMau('KC-GOI-02', 'Nối gói · tra lịch sử tiêm', 'Em nhắn lại về gói tiêm tiếp theo của {{NGUOI_TIEM}} ạ. Em xem mình còn thiếu mũi nào rồi báo gói phù hợp. ' + TTOAN + ' ạ.', 'gửi giúp em thông tin{{CUA_AI}}, em tra cứu lịch sử tiêm chủng quốc gia rồi báo lại ngay ạ 💙')],
     HET: [kcMau('KC-HET', 'Gói sắp hết hạn', 'Gói tiêm của {{NGUOI_TIEM}} bên em{{CON_MUI}} sắp hết hạn{{GOI_NGAY}} ạ. Mình sắp xếp qua tiêm trong hạn để không lỡ quyền lợi nha.', 'gửi em ngày giờ thuận tiện, em đặt lịch cho mình ạ 💙')],
     SOM: [kcMau('KC-SOM', 'Chưa đến tuổi tiêm', 'Về vaccine {{TEN_VACCINE}} {{XUNG_HO}} hỏi: theo phác đồ, vaccine này tiêm {{KHOANG_TUOI}}. Hiện {{NGUOI_TIEM}} {{TUOI}} nên chưa đến tuổi tiêm ạ.', 'yên tâm, đến tuổi em sẽ nhắn mình sắp lịch. Cần hỏi thêm em nhờ bác sĩ tư vấn ạ 💙')],
     QUA: [kcMau('KC-QUA', 'Đã qua độ tuổi', 'Về vaccine {{TEN_VACCINE}} {{XUNG_HO}} hỏi: theo phác đồ, vaccine này tiêm {{KHOANG_TUOI}}. {{NGUOI_TIEM_HOA}} hiện {{TUOI}}, đã qua độ tuổi theo phác đồ ạ.', 'muốn tìm hiểu phương án khác, em nhờ bác sĩ tại trung tâm tư vấn thêm nhé ạ 💙')]
@@ -3029,7 +3030,7 @@ var MSG = (function () {
         t = t.replace(/(^|[^\p{L}])[Bb]é\s*\{\{TEN_BE\}\}/gu, '$1{{NGUOI_TIEM}}').replace(/\{\{NGUOI_TIEM\}\}/g, function () { return !be ? (tuoi ? 'mình' : 'nhà mình') : lan++ ? 'bé' : kcBeTxt() }).replace(/\{\{NGUOI_TIEM_HOA\}\}/g, be ? 'Bé' : tuoi ? 'Mình' : 'Nhà mình')
       }
     }
-    t = String(t || '').replace(/\{\{CUA_AI\}\}/g, kcMua() ? kcBe() ? ' của bé' : ' của người tiêm' : kcCon() ? ' của bạn ' + kcTen() : '').replace(/\{\{HEN_TXT\}\}/g, h && !tre ? ' (lịch hẹn ' + dmy(h).slice(0, 5) + ')' : '').replace(/\{\{HEN_NGAY\}\}/g, h ? ' ngày ' + dmy(h).slice(0, 5) : '')
+    t = String(t || '').replace(/\{\{CUA_AI\}\}/g, kcMua() ? kcBe() ? ' của bé' : ' người tiêm' : kcCon() ? kcDays() > 3652 ? ' của bạn' : ' của bé' : ' của mình').replace(/\{\{HEN_TXT\}\}/g, h && !tre ? ' (lịch hẹn ' + dmy(h).slice(0, 5) + ')' : '').replace(/\{\{HEN_NGAY\}\}/g, h ? ' ngày ' + dmy(h).slice(0, 5) : '')
       .replace(/\{\{MUI_TXT\}\}/g, mui).replace(/\{\{NGAY_TXT\}\}/g, n.a).replace(/\{\{NGAY_O\}\}/g, n.b);
     if (!kcCon()) t = t.replace(/(^|[^\p{L}])[Bb]é\s*\{\{TEN_BE\}\}/gu, '$1{{XUNG_HO}}');
     if (!kcTenVx(S.vac)) t = t.replace(/ (vaccine )?\{\{TEN_VACCINE\}\}/g, ' vaccine');
@@ -3207,7 +3208,8 @@ var MSG = (function () {
   var CCK = /^\s*(-{5,}|📞|📍|☎|người chăm sóc:|sđt|địa chỉ|hotline|bản đồ|giờ mở cửa|trung tâm tiêm chủng long châu)/i, CCD = /^[-\s]*(dạ,?\s*)?((bên\s+)?em\s+|trung tâm\s+)?(xin\s+)?(trân trọng\s+|kính\s+)*(chúc|cảm ơn|cám ơn|chào)\s/i;
   function ccCo(t) { return /(căn cước|cccd)[^.!?\n]{0,40}gốc|gốc[^.!?\n]{0,40}(căn cước|cccd)/i.test(String(t || '').normalize('NFC')) }
   function ccMau(ai, n) { return CCM[n % CCM.length].replace('{A}', ai ? 'đưa ' + ai + ' ' : '') }
-  function ccCan() { if (S.mode === 'KTR') return VXKT.hen(S); if (S.compact && canCompact()) return false; var p = S.mode === 'QT' && S.pq || S.pk || S.st; return !!p && (CCH.test(p.ma) || !p.gy && !p.fb && (CCT.test(p.ten) || /lịch hẹn/i.test(p.text))) }
+  function ccCan() { return S.cc == null ? ccTu() : !!S.cc }
+  function ccTu() { if (S.mode === 'KTR') return VXKT.hen(S); if (S.compact && canCompact()) return false; var p = S.mode === 'QT' && S.pq || S.pk || S.st; return !!p && (CCH.test(p.ma) || !p.gy && !p.fb && (CCT.test(p.ten) || /lịch hẹn/i.test(p.text))) }
   function ccAi() {
     var kt = S.mode === 'KTR', d = custDays(cust()), nho = d != null && d <= 3652, m = kt ? null : S.st || S.pk; if (kt && (S.coc || !/^[TK]$/.test(S.ktr.nhom) || !VXKT.rieng(S))) return VXKT.be(S) ? 'bé' : '';
     if (m && !m.gy && !m.fb && (/bầu|mang thai|cô\/chú|trưởng thành/i.test(m.text) || !/(^|[^\p{L}])(bé|con)(?![\p{L}])/iu.test(m.text))) return '';   /* mẫu trong kho viết cho người lớn */
@@ -3216,14 +3218,29 @@ var MSG = (function () {
   function ccCau() { var n = 0, s = String(S.t.ma_khach || ''), i; for (i = 0; i < s.length; i++) n = n * 31 + s.charCodeAt(i) >>> 0; return ccMau(ccAi(), n % 6 + msgCount() + (S.kc && S.kc.lan || 0)) }
   /* thêm vào tin đã soạn: trên khối chữ ký, địa chỉ và lời chúc, lời cảm ơn cuối tin */
   function ccThem(t, cau) {
-    t = String(t || '').trim(); if (!t || ccCo(t)) return t; var L = t.split('\n'), i = L.length, j;
-    while (i && (!L[i - 1].trim() || CCK.test(L[i - 1]))) i--; j = i; while (j && (!L[j - 1].trim() || CCD.test(L[j - 1]))) j--; if (j) i = j;
-    return [L.slice(0, i).join('\n').trim(), cau, L.slice(i).join('\n').trim()].filter(Boolean).join('\n\n')
+    t = String(t || '').trim(); if (!t || ccCo(t)) return t; var c = dkCat(t); return [c[0], cau, c[1]].filter(Boolean).join('\n\n')
   }
+  function dkCat(t) {
+    var L = t.split('\n'), i = L.length, j; while (i && (!L[i - 1].trim() || CCK.test(L[i - 1]))) i--; j = i; while (j && (!L[j - 1].trim() || CCD.test(L[j - 1]))) j--; if (j) i = j;
+    return [L.slice(0, i).join('\n').trim(), L.slice(i).join('\n').trim()]
+  }
+  /* 29/12 (anh Hải): hàng nút Đính kèm có ở mọi loại tin, mọi nguồn khách. Chưa bấm thì theo mẫu như trước; đã bấm thì theo ý nhân viên cho tới khi đóng màn soạn.
+   * Câu thanh toán đứng trước lời mời cuối tin, câu căn cước đứng sau. Tắt thì bỏ đúng câu đó, kể cả câu viết sẵn trong mẫu; phần nhân viên sửa tay vẫn giữ. */
+  var DKM = [['cc', 'Mang căn cước'], ['tto', 'Thanh toán']];
+  function ttCo(t) { return /(cà thẻ|trả góp)[^.!?\n]{0,60}từng phần/i.test(String(t || '').normalize('NFC')) }
+  function ttThem(t) {
+    t = String(t || '').trim(); if (!t || ttCo(t)) return t; var c = dkCat(t), P = c[0].split(/\n\s*\n/), n = P.length - (ccCo(P[P.length - 1]) ? 1 : 0); if (n > 2 || n === 2 && P[0].length > 130) n--;
+    P.splice(n, 0, TTOAN + ' ạ.'); return [P.join('\n\n').trim(), c[1]].filter(Boolean).join('\n\n')
+  }
+  function dkBo(t, co) { return String(t || '').split('\n').map(function (L) { return co(L) ? (L.match(/.+?(?:[.!?]+(?=\s|$)|$)\s*/g) || []).filter(function (x) { return !co(x) }).join('').trim() || null : L }).filter(function (L) { return L != null }).join('\n').replace(/\n{3,}/g, '\n\n').trim() }
+  function dkGan(t) { t = S.tto == null ? t : S.tto ? ttThem(t) : dkBo(t, ttCo); return ccCan() ? ccThem(t, ccCau()) : S.cc === 0 ? dkBo(t, ccCo) : t }
+  function dkBat(k) { return k === 'cc' ? ccCan() || ccCo(S.text) : ttCo(S.text) }
+  function dkDoi(k) { var t = S.text, sua = t !== S.base; S[k] = dkBat(k) ? 0 : 1; S.base = compose(); S.text = sua ? dkGan(t) : S.base; draw(true) }
+  function dkHang() { return '<div class="dkh"><div class="mh">Đính kèm</div><div class="mchips">' + DKM.map(function (x) { var b = dkBat(x[0]); return '<button type="button" data-dk="' + x[0] + '" aria-pressed="' + b + '"' + (b ? ' class="on"' : '') + '>' + x[1] + '</button>' }).join('') + '</div></div>' }
   function ccGiu() { if (!ccCan()) return false; var t = ccThem(S.text, ccCau()), x = t !== S.text.trim(); if (x) S.text = t; return x }
-  function compose() { var t = compose0(); if (S && (S.coc || S.kc)) t = cocClean(t); return ccCan() ? ccThem(t, ccCau()) : t }
+  function compose() { var t = compose0(); if (S && (S.coc || S.kc)) t = cocClean(t); return dkGan(t) }
   /* lỗi chữ có sẵn trong kho: "màng nào", tên riêng của người soạn mẫu. 29/12: mẫu hỏi mũi đã tiêm đổi sang tra lịch sử tiêm chủng quốc gia, mẫu quyền lợi gói thêm hình thức thanh toán */
-  function suaMau(t) { return String(t || '').replace(/màng nào/g, 'màng não').replace(/em là Thảo(?=\s)/g, 'em là {{TEN_NV}}').replace(/nhắn em lịch sử tiêm gần nhất, em hỗ trợ mình kiểm tra và set/g, 'nhắn em họ tên, ngày sinh của bé, bên em tra lịch sử tiêm chủng quốc gia rồi set').replace(/\n(Ưu tiên khám nhanh với Bác Sĩ)/, '\n' + TTOAN + '\n$1') }
+  function suaMau(t) { return String(t || '').replace(/màng nào/g, 'màng não').replace(/em là Thảo(?=\s)/g, 'em là {{TEN_NV}}').replace(/nhắn em lịch sử tiêm gần nhất, em hỗ trợ mình kiểm tra và set/g, 'gửi giúp em thông tin của bé, em tra cứu lịch sử tiêm chủng quốc gia rồi set').replace(/\n(Ưu tiên khám nhanh với Bác Sĩ)/, '\n' + TTOAN + '\n$1') }
   /* mẫu Word cũ dùng ngoặc vuông: [NGÀY SINH], [NGÀY 6 TUẦN] tự điền từ ngày sinh; loại khác thì báo là chỗ trống */
   function dienVuong(t) { var b = cust().ngay_sinh; if (!b) return t; var p = b.split('-'), d6 = new Date(+p[0], +p[1] - 1, +p[2] + 42); return t.replace(/\[NGÀY SINH\]/g, dmy(b)).replace(/\[NGÀY 6 TUẦN\]/g, pad(d6.getDate()) + '/' + pad(d6.getMonth() + 1) + '/' + d6.getFullYear()) }
   function dien(t, cx) { return dienVuong(fill(S && S.kc ? kcPrep(nl(t)) : nl(t), cx)) }
@@ -3388,7 +3405,7 @@ var MSG = (function () {
     var ini = (given(l.ho_ten) || l.quan_he || '?').charAt(0).toUpperCase(), due = dueVacs();
     var h = '<div class="msheet" role="dialog" aria-label="Soạn tin"><div class="mhd"><div class="mtop"><div class="mav">' + esc(ini) + '</div><div class="mtt">' + (S.coc ? '<div class="t1">Soạn tin cọc · ' + esc(l.ho_ten) + '</div><div class="t2">' + esc(S.coc.ma) + (S.coc.ai ? ' · tiêm cho ' + esc(S.coc.ai) : '') + (tel ? ' · ' + esc(tel) : '') + '</div>' : S.kc ? '<div class="t1">' + esc(S.kc.hoTen) + '</div><div class="t2">Khách cũ · ' + (tuoiTxt(c) ? esc(tuoiTxt(c)) : 'chưa có ngày sinh') + ' · ' + esc(S.kc.file ? (S.kc.file.gan ? 'mũi gần nhất: ' + S.kc.file.gan + (S.kc.file.ganNgay ? ' ' + dmy(S.kc.file.ganNgay) : '') : 'chưa rõ mũi gần nhất') : cap(kcTenVx(null)) || 'Chưa rõ vaccine') + (S.kc.mui && !S.kc.tuFile ? ' · mũi ' + S.kc.mui : '') + '</div>' : '<div class="t1">Soạn tin cho ' + esc(cap(l.quan_he || 'người liên hệ')) + ' ' + esc(given(l.ho_ten)) + '</div><div class="t2">Bé ' + esc(given(c.ho_ten)) + (tuoiTxt(c) ? ' · ' + esc(tuoiTxt(c)) : '') + (tel ? ' · ' + esc(tel) : '') + '</div>') + '</div><button class="mclose" id="mx" style="order:-1" aria-label="Quay lại">' + ic('back') + '</button></div>' +
       '<div class="mseg' + (S.ktr ? ' m3' : '') + '" role="tablist"><button role="tab" aria-selected="' + (S.mode === 'QT') + '" class="' + (S.mode === 'QT' ? 'on' : '') + '" data-mode="QT">' + ic('route') + 'Theo quy trình</button><button role="tab" aria-selected="' + (S.mode === 'KHO') + '" class="' + (S.mode === 'KHO' ? 'on' : '') + '" data-mode="KHO">' + ic('layers') + 'Theo vaccine</button>' + (S.ktr ? VXKT.tab(S) : '') + '</div></div>' +
-      '<div class="mpv"><div class="ed"><div class="eh"><b>Tin sẽ gửi</b><button class="mlink" id="mfull" title="Xem toàn bộ nội dung sẽ gửi">Xem đầy đủ</button><span class="sp"></span><span class="cnt' + (nm >= 2 && !S.coc && !S.kc ? ' warn' : '') + '" title="Số lần đã nhắn khách này">' + (S.coc ? esc(S.coc.cnt) : S.kc ? 'Lần ' + Math.min(3, S.kc.lan + 1) + '/3' : 'Nhắn ' + nm + '/2') + '</span><span class="badge ' + (edited ? 'b-ed' : 'b-ok') + '" id="bd">' + (edited ? 'Đã sửa tay' : 'Đúng theo mẫu') + '</span></div><textarea id="tx" aria-label="Nội dung tin" placeholder="Chọn vaccine hoặc mẫu, hoặc tự viết nội dung tin…">' + esc(S.text) + '</textarea><div class="ef"><button class="mlink" id="rs">' + ic('reset').replace('class="i"', 'class="i" style="width:16px;height:16px;vertical-align:-3px"') + ' Khôi phục theo mẫu</button><span class="sp"></span>' + (S.mode === 'KTR' ? VXKT.doi(S) : '') + (canCompact() ? '<button class="mlink" id="cmp">' + (S.compact ? 'Tin đầy đủ' : (len > 201 ? 'Tóm gọn (tin đang dài)' : 'Tóm gọn')) + '</button>' : '') + '<span id="cc" class="' + lenInfo(len).cls + '">' + lenInfo(len).txt + '</span></div></div></div><div class="mbody">';
+      '<div class="mpv"><div class="ed"><div class="eh"><b>Tin sẽ gửi</b><button class="mlink" id="mfull" title="Xem toàn bộ nội dung sẽ gửi">Xem đầy đủ</button><span class="sp"></span><span class="cnt' + (nm >= 2 && !S.coc && !S.kc ? ' warn' : '') + '" title="Số lần đã nhắn khách này">' + (S.coc ? esc(S.coc.cnt) : S.kc ? 'Lần ' + Math.min(3, S.kc.lan + 1) + '/3' : 'Nhắn ' + nm + '/2') + '</span><span class="badge ' + (edited ? 'b-ed' : 'b-ok') + '" id="bd">' + (edited ? 'Đã sửa tay' : 'Đúng theo mẫu') + '</span></div><textarea id="tx" aria-label="Nội dung tin" placeholder="Chọn vaccine hoặc mẫu, hoặc tự viết nội dung tin…">' + esc(S.text) + '</textarea><div class="ef"><button class="mlink" id="rs">' + ic('reset').replace('class="i"', 'class="i" style="width:16px;height:16px;vertical-align:-3px"') + ' Khôi phục theo mẫu</button><span class="sp"></span>' + (S.mode === 'KTR' ? VXKT.doi(S) : '') + (canCompact() ? '<button class="mlink" id="cmp">' + (S.compact ? 'Tin đầy đủ' : (len > 201 ? 'Tóm gọn (tin đang dài)' : 'Tóm gọn')) + '</button>' : '') + '<span id="cc" class="' + lenInfo(len).cls + '">' + lenInfo(len).txt + '</span></div></div></div><div class="mbody">' + dkHang();
     if (links.length > 1) h += '<section><div class="mh">Gửi cho</div><div class="sg3">' + links.map(function (x, i) { return '<button data-ci="' + i + '" class="' + (i === S.ci ? 'on' : '') + '">' + esc(cap(x.quan_he || 'Liên hệ')) + (x.ho_ten ? ' ' + esc(given(x.ho_ten)) : '') + '</button>' }).join('') + '</div></section>';
     if (S.mode === 'KTR') h += VXKT.khoi(S) + (S.coc ? '' : nguoiBox()); else h += nguoiBox() + (S.mode === 'QT' ? qtBlock() : khoBlock());
     h += phCard() + kitList() + imgBlock();
@@ -3404,6 +3421,7 @@ var MSG = (function () {
     var q = function (s) { return host.querySelector(s) }, all = function (s) { return [].slice.call(host.querySelectorAll(s)) };
     q('#mx').onclick = close; bindNguoi(); if (S.mode === 'KTR') VXKT.gan(host, S, guard, regen);
     all('[data-mode]').forEach(function (b) { b.onclick = function () { setMode(b.dataset.mode) } });
+    all('[data-dk]').forEach(function (b) { b.onclick = function () { dkDoi(b.dataset.dk) } });
     all('[data-ci]').forEach(function (b) { b.onclick = function () { if (!guard()) return; S.ci = Number(b.dataset.ci); regen() } });
     all('.stp [data-s]').forEach(function (b) { b.onclick = function () { if (!guard()) return; S.step = b.dataset.s; S.pq = S.kc ? kcPickTpl() : pickQT(tplForStep(S.step)[0]); if (S.coc) { S.stepAuto = false; cocKit() } if (S.kc) { S.stepAuto = false; kcKit() } gyKit(); regen() } });
     all('.mrow[data-t]').forEach(function (b) { b.onclick = function () { if (!guard()) return; S.pq = pickQT(tplById(b.dataset.t)); gyKit(); regen() } });
@@ -3413,7 +3431,7 @@ var MSG = (function () {
     all('[data-pur]').forEach(function (b) { b.onclick = function () { if (S.purpose === b.dataset.pur || !guard()) return; S.purpose = b.dataset.pur; applyKit(); regen() } });
     var chg = q('#chg'); if (chg) chg.onclick = function () { openPick('tv') }; var bro = q('#bro'); if (bro) bro.onclick = function () { S.pm = false; openPick('tv') };
     var nb = q('#nbl'); if (nb) nb.onclick = copyNbl; var lr = q('#lretry'); if (lr) lr.onclick = function () { loadLib(true); draw(true) };
-    var tx = q('#tx'); tx.oninput = function () { S.text = tx.value; var ed = S.text !== S.base, bd = q('#bd'), over = S.text.length > MAXLEN; bd.className = 'badge ' + (ed ? 'b-ed' : 'b-ok'); bd.textContent = ed ? 'Đã sửa tay' : 'Đúng theo mẫu'; var cc = q('#cc'); var li = lenInfo(S.text.length); cc.textContent = li.txt; cc.className = li.cls; var can = !!S.text.trim() && !over; all('[data-go]').forEach(function (g) { g.disabled = !can }) };
+    var tx = q('#tx'); tx.oninput = function () { S.text = tx.value; var ed = S.text !== S.base, bd = q('#bd'), over = S.text.length > MAXLEN; bd.className = 'badge ' + (ed ? 'b-ed' : 'b-ok'); bd.textContent = ed ? 'Đã sửa tay' : 'Đúng theo mẫu'; var cc = q('#cc'); var li = lenInfo(S.text.length); cc.textContent = li.txt; cc.className = li.cls; var can = !!S.text.trim() && !over; all('[data-go]').forEach(function (g) { g.disabled = !can }); all('[data-dk]').forEach(function (b) { var on = dkBat(b.dataset.dk); b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', on) }) };
     q('#rs').onclick = function () { S.text = S.base; draw(true) };
     var mf = q('#mfull'); if (mf) mf.onclick = openFull; var cp = q('#cmp'); if (cp) cp.onclick = toggleCompact;
     /* các dòng tự điền theo vaccine */

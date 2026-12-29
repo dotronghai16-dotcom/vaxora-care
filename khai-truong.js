@@ -73,7 +73,7 @@
   /* k = hồ sơ khách: nhom C đang cọc, A đã mua còn cọc, D1 mới hết cọc, D2 hết lâu, B đã mua hết cọc; gem = cọc ở Bluegem; lan = đã xử lý mấy lần.
      nhom T = Data TCQG, viec = kết quả lần gọi gần nhất; nhom K = Khách cũ, viec = nhac, nam, moi, goi, mua, sau, cu; henN = ngày hẹn hoặc ngày tới lịch; lan của T, K = số tin đã nhắn */
   var dc = function (k) { return k.nhom === 'C' }, da = function (k) { return k.nhom === 'A' }, dm1 = function (k) { return k.nhom === 'D1' }, dl = function (k) { return k.nhom === 'D2' }, ql = function (k) { return k.lan > 0 }, bang = function (n) { return function (k) { return k.nhom === n } }, dt = bang('T'), dk = bang('K'), den = function (k) { return !!(k.loi && k.loi().DEN) }, qua = function (k) { return !!k.henN && k.henN < nay() }, som = function (k) { return !!k.henN && k.henN >= nay() && k.henN < MO }, viec = function (n) { return function (k) { return k.viec === n } }, moiN = function (k) { return !qua(k) && !som(k) }, lao = function (k) { return /lao|bcg/i.test(k.loi && k.loi().VH || '') };
-  var CUOI = '\n\n{XH} {HOI}, ', QB = '{QUA}{BE}', QC = '\n\n{QUA}{CHOI}\n\n', TRAB = '{XH} {XN} họ tên, ngày sinh {CUA} nhé, {TRA} xem {TB} tới mũi nào rồi báo mình ạ.';
+  var CUOI = '\n\n{XH} {HOI}, ', QB = '{QUA}{BE}', QC = '\n\n{QUA}{CHOI}\n\n', TRAB = '{XIN} rồi báo mình mũi nào cần tiêm nhé ạ.';
   var T = {
     /* anh Hải 29/12: hai mẫu chung tóm gọn cả CTKM, cho lúc nhân viên chưa rõ khách cần gì */
     CHUNG: { gon: 1, n: 'Mời chung', i: 'loa', m: [
@@ -93,9 +93,9 @@
       { g: 'Hết cọc lâu', h: dl, t: 'Em xem lại thì trước đây mình có quan tâm {VX} mà chưa ghé tiêm ạ.\n\n{MO}. ' + QB + '\n\nMình còn cần {MUI} không ạ? Nếu thôi rồi thì {X} cứ nhắn em, em không nhắn thêm để đỡ phiền mình.' },
       { g: 'Nhắn lại', nl: 1, h: ql, t: 'Em có nhắn mình về {VX}, sợ mình bận trôi tin nên em nhắn lại ạ. {MO}.\n\n{QUA}\n\n{XH} còn cần thì trả lời em một chữ, em xem lịch cho mình ngay ạ.' }] },
     CU: { n: 'Đã mua', i: 'check', m: [
-      { g: 'Cảm ơn, tra lịch sử tiêm', h: bang('B'), t: 'Em cảm ơn mình đã chọn Long Châu ạ. {MO}, nhà mình qua tiêm cho tiện.\n\n' + QB + '\n\nNhà mình còn mũi nào cần tiêm tiếp không ạ? {XH} nhắn em họ tên, ngày sinh {AI}, {TRA} rồi bác sĩ rà lại cho mình nhé.' },
+      { g: 'Cảm ơn, tra lịch sử tiêm', h: bang('B'), t: 'Em cảm ơn mình đã chọn Long Châu ạ. {MO}, nhà mình qua tiêm cho tiện.\n\n' + QB + '\n\n{XIN} rồi nhờ bác sĩ rà lại mũi tiếp theo cho mình nhé ạ.' },
       { g: 'Mời mũi còn thiếu', h: function (k) { return !!k.them }, t: 'Em cảm ơn mình đã chọn Long Châu ạ. Em xem hồ sơ tại Long Châu chưa thấy mình có mũi {THEM}, nếu mình chưa tiêm ở nơi khác thì dịp này sắp xếp luôn cho tiện.\n\n{MO}. ' + QB + CUOI + 'em đặt lịch bác sĩ tư vấn cho mình nhé?' },
-      { g: 'Nhắn lại', nl: 1, h: ql, t: 'Em có nhắn mình về trung tâm mới ở Thanh Trì, sợ mình bận trôi tin nên em nhắn lại ạ. {MO}.\n\n{QUA}\n\n{XH} nhắn em họ tên, ngày sinh {AI}, {TRA} xem còn mũi nào cần tiêm rồi báo mình nhé ạ.' }] },
+      { g: 'Nhắn lại', nl: 1, h: ql, t: 'Em có nhắn mình về trung tâm mới ở Thanh Trì, sợ mình bận trôi tin nên em nhắn lại ạ. {MO}.\n\n{QUA}\n\n{XIN} xem còn mũi nào cần tiêm rồi báo mình nhé ạ.' }] },
     /* Data TCQG: bé có tên, ngày sinh trong hệ thống quốc gia nhưng chưa là khách của Long Châu */
     TLAM: { n: 'Làm quen', i: 'mat', m: [
       { g: 'Lao miễn phí', h: function (k) { return k.thang != null && k.thang < 12 }, t: 'Em nhắn báo nhà mình tin vui cho {TB} ạ. {MO}. Dịp này vắc xin lao được miễn phí, {TB} chưa tiêm thì mình đưa qua, bác sĩ khám rồi tiêm cho bé ạ.\n\n{QUA}\n\n' + TRAB },
@@ -103,7 +103,7 @@
       { g: 'Giới thiệu trung tâm', h: function (k) { return !k.be }, t: 'Em nhắn làm quen với nhà mình ạ. {MO}. Cả nhà đi cùng một đợt cũng được, bác sĩ khám và tư vấn từng người trước khi tiêm.\n\n{QUA}\n\n' + TRAB }] },
     TVX: { n: 'Đến tuổi tiêm', i: 'kim', m: [
       { g: 'Theo tuổi của bé', h: den, t: '{TBH} nay {TUOI}, theo phác đồ đã tới tuổi tiêm {DEN} ạ. {MO}, nhà mình qua dịp này vừa kịp lịch tiêm, vừa có quà.' + QC + 'Nếu {TB} chưa tiêm các mũi này, {X} nhắn em {TIEN}, em đặt lịch bác sĩ khám cho mình nhé ạ.' },
-      { g: 'Theo tuổi của bé', h: den, t: '{MO}. Em xem ngày sinh thấy {TB} cũng tới tuổi tiêm {DEN}, nên nhắn để {X} tiện sắp xếp ạ.' + QC + '{XH} {XN} họ tên, ngày sinh {CUA} nhé, {TRA} xem mũi nào còn thiếu rồi đặt lịch cho mình ạ.' },
+      { g: 'Theo tuổi của bé', h: den, t: '{MO}. Em xem ngày sinh thấy {TB} cũng tới tuổi tiêm {DEN}, nên nhắn để {X} tiện sắp xếp ạ.' + QC + '{XIN} xem mũi nào còn thiếu rồi đặt lịch cho mình nhé ạ.' },
       { g: 'Cúm miễn phí', p: 1, h: function (k) { return den(k) && /cúm/.test(k.loi().DEN) }, t: '{CUMD} {MO}. {NGAY} chỉ có 5 suất cúm miễn phí cho khách đến sớm nhất, số lượng có hạn nên mình qua sớm giúp em nhé ạ. Bác sĩ khám rồi mới tiêm.\n\nHóa đơn từ 1,5 triệu thì có thêm quà khai trương.{CHOI}\n\n{XH} nhắn em {TIEN}, em đặt lịch cho {TB} nhé ạ.' },
       { g: 'Hỏi lịch tiêm', h: function (k) { return !den(k) }, t: 'Em nhắn để hỗ trợ nhà mình lịch tiêm của {TB} ạ. {MO}, mình qua dịp này vừa được bác sĩ tư vấn, vừa có quà.' + QC + TRAB },
       { g: 'Nhắn lại', nl: 1, h: function (k) { return k.lan > 1 }, t: 'Em có nhắn nhà mình về lịch tiêm của {TB}, chắc mình bận nên em nhắn lại ngắn thôi ạ. {MO}.\n\n{QUA}\n\n{XH} trả lời em một tiếng, em xem lịch cho {TB} ngay ạ.' }] },
@@ -129,7 +129,7 @@
     KMOI: { n: 'Mời thêm mũi', i: 'kim', m: [
       { g: 'Theo hồ sơ', h: function (k) { return !!k.vm }, t: 'Em xem hồ sơ tại Long Châu chưa thấy {NT} có {VX}. Nếu mình chưa tiêm ở nơi khác thì dịp này sắp xếp luôn cho tiện ạ.\n\n{MO}. {QUA}{CHOI}\n\n{XH} cần bác sĩ tư vấn trước thì nhắn em, em xếp lịch cho mình nhé ạ.' },
       { g: 'Theo hồ sơ', h: function (k) { return !!k.vm }, t: '{MO}. Hồ sơ tại Long Châu của {NT} chưa có {VX}, nên em nhắn để {X} tiện sắp xếp ạ.' + QC + '{XH} đã tiêm ở nơi khác rồi thì báo em một câu, còn chưa thì em xếp lịch bác sĩ tư vấn cho mình nhé ạ.' },
-      { g: 'Chưa rõ mũi nào', h: function (k) { return !k.vm }, t: '{MO}, nên em nhắn mời nhà mình ạ. Bác sĩ khám và xem giúp {NT} còn mũi nào cần tiêm.' + QC + '{XH} {XN} họ tên, ngày sinh {CUA}, {TRA} trước rồi báo mình nhé ạ.' },
+      { g: 'Chưa rõ mũi nào', h: function (k) { return !k.vm }, t: '{MO}, nên em nhắn mời nhà mình ạ. Bác sĩ khám và xem giúp {NT} còn mũi nào cần tiêm.' + QC + '{XIN} trước rồi báo mình nhé ạ.' },
       { g: 'Nhắn lại', nl: 1, h: function (k) { return ql(k) && k.viec === 'moi' && !!k.vm }, t: 'Em có nhắn mình về {VX} cho {NT}, không biết mình xem chưa ạ. {MO}.\n\n{QUA}\n\n{XH} còn băn khoăn gì thì nhắn em, em nhờ bác sĩ tư vấn cho mình ạ.' }] },
     KGOI: { n: 'Lên gói', i: 'layers', m: [
       { g: 'Lên gói mới', h: function (k) { return k.viec !== 'goi' }, t: 'Nhà mình tính tiêm theo gói thì chọn dịp này rất hợp ạ, {MOT}.\n\n{QUA}{CHOI}\n\n{TTG}\n\n{XH} nhắn em một tiếng, em nhờ bác sĩ xem hồ sơ, lên gói rồi báo chi phí và quà cho mình nhé ạ.' },
@@ -137,17 +137,17 @@
       { g: 'Còn mũi chưa tiêm', cc: 1, h: function (k) { return k.sap }, t: 'Gói tiêm của {NT} bên em còn mũi chưa tiêm, mình sắp xếp qua tiêm sớm nhé ạ. {MO}, nhà mình có thêm chỗ tiêm cho tiện.\n\nNhà mình làm gói tiếp theo đúng dịp này thì có quà ạ. {QUA}{CHOI}\n\n{XH} {HOI}, nhắn em đặt lịch trước để mình đỡ phải chờ nhé ạ.' },
       { g: 'Nhắn lại', nl: 1, h: function (k) { return ql(k) && k.viec === 'goi' && !k.sap }, t: 'Em có nhắn mình về gói tiêm tiếp theo của {NT}, sợ mình bận trôi tin nên em nhắn lại ạ. {MO}.\n\n{QUA}\n\n{XH} nhắn em một tiếng, em nhờ bác sĩ lên gói rồi báo chi phí cho mình nhé ạ.' }] },
     KCU: { n: 'Hỏi thăm', i: 'tim', m: [
-      { g: 'Hỏi thăm, tra lịch sử', h: function (k) { return k.viec !== 'sau' }, t: 'Lâu rồi em chưa hỏi thăm, dạo này {NT} có khỏe không ạ? {MO}, nên em nhắn mời nhà mình ghé chơi.' + QC + '{XH} {XN} họ tên, ngày sinh {CUA}, {TRA} xem còn mũi nào tới lịch rồi báo mình nhé ạ.' },
-      { g: 'Cảm ơn khách cũ', t: 'Em cảm ơn nhà mình đã tin Long Châu ạ. {MO}, nhà mình qua tiêm cho tiện.' + QC + '{XH} muốn bác sĩ rà lại lịch tiêm thì nhắn em họ tên, ngày sinh {CUA}, {TRA} rồi báo mình nhé ạ.' },
-      { g: 'Nhắn lại', nl: 1, h: ql, t: 'Em có nhắn mình về trung tâm mới ở Thanh Trì, sợ mình bận trôi tin nên em nhắn lại ạ. {MO}.\n\n{QUA}\n\n{XH} {XN} họ tên, ngày sinh {CUA}, {TRA} xem còn mũi nào cần tiêm rồi báo mình nhé ạ.' }] },
+      { g: 'Hỏi thăm, tra lịch sử', h: function (k) { return k.viec !== 'sau' }, t: 'Lâu rồi em chưa hỏi thăm, dạo này {NT} có khỏe không ạ? {MO}, nên em nhắn mời nhà mình ghé chơi.' + QC + '{XIN} xem còn mũi nào tới lịch rồi báo mình nhé ạ.' },
+      { g: 'Cảm ơn khách cũ', t: 'Em cảm ơn nhà mình đã tin Long Châu ạ. {MO}, nhà mình qua tiêm cho tiện.' + QC + '{XIN} rồi nhờ bác sĩ rà lại lịch tiêm cho mình nhé ạ.' },
+      { g: 'Nhắn lại', nl: 1, h: ql, t: 'Em có nhắn mình về trung tâm mới ở Thanh Trì, sợ mình bận trôi tin nên em nhắn lại ạ. {MO}.\n\n{QUA}\n\n{XIN} xem còn mũi nào cần tiêm rồi báo mình nhé ạ.' }] },
     SAP: { n: 'Sắp đủ mốc quà', i: 'gift', m: [['GBE', 'Gói cho bé', 'Gói của bé nhà mình gần tới mốc quà tiếp theo rồi ạ:'], ['GBAU', 'Mẹ bầu', 'Em tính cho mình thì gần tới mốc quà tiếp theo rồi ạ:'], ['GNHA', 'Cả nhà', 'Em tính cho nhà mình thì gần tới mốc quà tiếp theo rồi ạ:']].map(function (x) {
       return { g: x[1], be: x[0] === 'GBE', lon: x[0] === 'GBAU', u: function (k) { return k.loai === x[0] }, h: function () { return mon(x[0]).length > 0 || x[0] === 'GNHA' }, t: x[2] + '\n\n{B_' + x[0] + '}\n\nNhà mình còn mũi nào cần tiêm thì gộp luôn đợt này, vừa có thêm quà vừa đỡ đi lại. Mũi nào chưa cần thì em không thêm ạ. {TT} {HAN}\n\n{XH} muốn em gửi bảng chi phí để mình xem không ạ?' } }) },
     /* quà lớn làm điểm nhấn: câu có p là câu phụ, chỉ hiện khi bấm chọn */
     GBE: { lon: 1, n: 'Gói cho bé', i: 'xe', pd: 'Khu vui chơi', m: [
       { g: 'Các mốc quà', h: function () { return mon('GBE').length > 0 }, t: 'Nhà mình tính tiêm gói cho bé thì chọn dịp này rất hợp ạ. {MO}, mua gói vắc xin cho bé được tặng quà lớn:\n\n{B_GBE}\n\n{TTG} {HAN}\n\n{HOIBE}' },
       { g: 'Ô tô điện', h: function () { return con('OTO') }, t: 'Dịp khai trương, gói vắc xin cho bé từ {M_OTO} được tặng luôn một chiếc xe ô tô điện, em nghĩ bé nhà mình sẽ thích lắm ạ 😊{P_GBE}\n\n{MO}. {TTG} {HAN}\n\n{HOIBE}' },
-      { g: 'Khu vui chơi', p: 1, t: '{MO}. Ở đây có khu vui chơi miễn phí cho bé, có trò chơi đổi quà, cả nhà chụp hình được nhận ảnh miễn phí ạ.\n\n{QUA}\n\n{XH} nhắn em họ tên, ngày sinh của bé, {TRA} xem bé tới mũi nào rồi đặt lịch cho mình nhé ạ.' },
-      { g: 'Lao miễn phí', p: 1, h: function (k) { return k.thang == null || k.thang < 12 }, t: '{MO}. Dịp này vắc xin lao được miễn phí, bác sĩ khám cho bé rồi mới tiêm ạ.\n\n{QUA}\n\n{XH} nhắn em họ tên, ngày sinh của bé, {TRA} xem bé tới mũi nào rồi đặt lịch cho mình nhé ạ.' }] },
+      { g: 'Khu vui chơi', p: 1, t: '{MO}. Ở đây có khu vui chơi miễn phí cho bé, có trò chơi đổi quà, cả nhà chụp hình được nhận ảnh miễn phí ạ.\n\n{QUA}\n\n{XIN} xem bé tới mũi nào rồi đặt lịch cho mình nhé ạ.' },
+      { g: 'Lao miễn phí', p: 1, h: function (k) { return k.thang == null || k.thang < 12 }, t: '{MO}. Dịp này vắc xin lao được miễn phí, bác sĩ khám cho bé rồi mới tiêm ạ.\n\n{QUA}\n\n{XIN} xem bé tới mũi nào rồi đặt lịch cho mình nhé ạ.' }] },
     GBAU: { lon: 1, chi: 1, n: 'Mẹ bầu', i: 'binh', pd: 'Uốn ván miễn phí', m: [
       { g: 'Các mốc quà', h: function () { return mon('GBAU').length > 0 }, t: 'Em có tin này cho mẹ bầu nhà mình ạ. {MO}, mẹ bầu có quà riêng theo hóa đơn:\n\n{B_GBAU}\n\nHóa đơn tính chung cả gia đình, chồng và ông bà tiêm cùng đợt để đón bé thì cộng vào được ạ. {TT} {HAN}\n\n{TUAN} {XH} nhắn em, em nhờ bác sĩ xem mũi nào hợp rồi báo chi phí cho mình nhé.' },
       { g: 'Máy hút sữa', h: function () { return con('HUT') }, t: 'Nhà mình sắp đón bé thì món này dùng được ngay ạ: máy hút sữa điện đôi, tặng mẹ bầu có hóa đơn từ {M_HUT}.{P_GBAU}\n\n{MO}. Hóa đơn tính chung cả gia đình, nên cả nhà tiêm cùng đợt thì dễ tới mốc hơn ạ. {TT} {HAN}\n\nNhà mình có mấy người cần tiêm, {X} nhắn em, em tính thử hóa đơn rồi báo lại nhé ạ.' },
@@ -171,7 +171,7 @@
       { g: 'Danh sách quà', t: 'Dạ {TUT} quà tính theo hóa đơn ạ:\n\n🎁 Từ 1,5 triệu: chọn một món, sữa rửa mặt, hộp trữ đông hoặc Ăn Ngon Ngủ Ngon\n🎁 Từ 3,5 triệu: chọn một món, bộ dầu gội xả, bộ thau rổ hoặc balo cho bé{DSQUA}\n\nMỗi hóa đơn nhận một chương trình ạ. {XH} cần tiêm mũi nào thì nhắn em, em xem mình được quà nào nhé ạ.' },
       { g: 'Suất miễn phí', p: 1, t: 'Dạ mỗi ngày trung tâm chỉ có 5 suất cúm miễn phí và 10 suất uốn ván miễn phí cho mẹ bầu ạ. Số lượng có hạn, ai đến trước được trước, bác sĩ khám rồi mới tiêm.\n\nHôm nào mình qua được, {X} nhắn em, em hỏi trung tâm trước cho chắc nhé ạ.' }] },
     GOIT: { hoi: 1, n: 'Gói tiêm?', i: 'layers', m: [
-      { g: 'Mua trọn gói', t: 'Dạ mua trọn gói thì giá giữ nguyên suốt liệu trình, ưu tiên vắc xin mới, vắc xin hiếm và đảm bảo tiêm đúng lịch ạ. {TT}{GOIQUA}\n\n{XH} nhắn em họ tên, ngày sinh người tiêm, {TRA} rồi bác sĩ xem gói hợp, em báo lại mình nhé.' }] }
+      { g: 'Mua trọn gói', t: 'Dạ mua trọn gói thì giá giữ nguyên cho tới mũi cuối, được ưu tiên vắc xin mới, vắc xin hiếm và đảm bảo tiêm đúng lịch ạ. {TT}{GOIQUA}\n\n{XIN}, nhờ bác sĩ xem gói hợp rồi báo lại mình nhé ạ.' }] }
   };
   var LON = ['GBE', 'GBAU', 'GNHA'], CHU = ['SAP', 'GOI', 'NHAC'], MCOC = ['COC', 'LAI', 'CU'], MT = ['TLAM', 'TVX', 'TCHOT'], MK = ['KLICH', 'KMOI', 'KGOI', 'KMUA', 'KCU'], HOI = Object.keys(T).filter(function (t) { return T[t].hoi });
   /* sáu tình huống hợp với nguồn khách; Khách cũ: việc đang cần làm đứng đầu */
@@ -221,18 +221,21 @@
     o.QUA = o.TU + ', hóa đơn từ 1,5 triệu đều có quà' + nhan(k) + '.'; o.CONQ = o.CON + nhan(k) + ' ạ.'; o.BACM = bacM(); o.NHAC3 = nhaC(); LON.forEach(function (n) { o['B_' + n] = bac(n) }); ['OTO', 'HUT', 'LOC'].forEach(function (m) { o['M_' + m] = moc(m) });
     var con2 = function (n, ma) { return mon(n).filter(function (x) { return x.ma !== ma }) }, A = con2('GBE', 'OTO'), C = con2('GBAU', 'HUT')[0], E = con2('GNHA', 'LOC')[0];
     o.P_GBE = A.length ? ' Gói ' + A.map(function (x) { return 'từ ' + tr(x.m) + ' có ' + K3[x.ma] }).join(', ') + '.' : ''; o.P_GBAU = C ? ' Từ ' + tr(C.m) + ' thì có ' + C.ten + '.' : ''; o.P_GNHA = E ? ' Từ ' + tr(E.m) + ' thì được ' + E.ten + '.' : '';
-    o.VXNHA = k.vx && k.nhom !== 'B' ? o.VXH + ' mình ' + q + ' cũng tính vào đây ạ. ' : ''; o.AI = k.be ? 'của bé' : 'người tiêm'; o.TRA = 'bên em tra lịch sử tiêm chủng quốc gia'; o.HOIBE = o.XH + ' nhắn em họ tên, ngày sinh của bé, ' + o.TRA + ' rồi bác sĩ lên gói, báo chi phí và quà cho mình nhé ạ.';
-    o.TT = 'Hình thức thanh toán đa dạng: cà thẻ, trả góp, thanh toán từng phần.'; o.TTG = 'Hình thức thanh toán đa dạng: cà thẻ, trả góp hoặc thanh toán từng phần, giá giữ nguyên suốt liệu trình.';
+    o.VXNHA = k.vx && k.nhom !== 'B' ? o.VXH + ' mình ' + q + ' cũng tính vào đây ạ. ' : '';
+    /* câu xin thông tin nói đúng một kiểu anh Hải dặn 29/12: không "xác nhận", không "muốn biết", không kể họ tên, ngày sinh. Gói cho bé mà hồ sơ là người lớn thì xin thông tin của bé */
+    o.XIN = o.XH + ' gửi giúp em thông tin ' + (t === 'GBE' && !k.be ? 'của bé' : d ? d.CUA || (/^bạn/.test(d.TB) ? 'của ' + d.TB : 'của bé') : k.be ? 'của bé' : 'người tiêm') + ', em tra cứu lịch sử tiêm chủng quốc gia';
+    o.HOIBE = o.XIN + ', nhờ bác sĩ lên gói rồi báo chi phí và quà cho mình nhé ạ.';
+    o.TT = 'Hình thức thanh toán đa dạng: cà thẻ, trả góp, thanh toán từng phần.'; o.TTG = o.TT + ' Mua gói thì giá giữ nguyên cho tới mũi cuối.';
     var gb = ke('GBE', ' có '), gu = ke('GBAU', ' '); o.GOIQUA = gb ? ' Dịp khai trương, gói cho bé ' + gb + '.' : '';
     o.DSQUA = mon('GNHA').reverse().map(function (x) { return '\n🎁 Từ ' + tr(x.m) + ': ' + x.ten }).join('') + (gb ? '\n🎁 Gói cho bé: ' + ke('GBE', ' ') : '') + (gu ? '\n🎁 Mẹ bầu: ' + gu : '');
     o.TUAN = (d ? 'Mẹ bầu nhà mình' : 'Mình') + ' đang ở tuần thai bao nhiêu rồi ạ?';
     if (d) {
-      o.TB = d.TB || 'bé'; o.TBH = hoa(o.TB); o.TUOI = d.TUOI; o.DEN = d.DEN; o.VH = d.VH; o.LG = d.LG || 'Em vừa gọi'; o.NH = k.henN ? dm(k.henN) : ''; o.CUMD = k.thang < 24 ? o.TBH + ' tới tuổi tiêm cúm rồi ạ.' : 'Cúm nên tiêm nhắc mỗi năm một lần, năm nay ' + o.TB + ' chưa tiêm thì đi dịp này cho tiện ạ.'; o.NT = d.NT || 'mình'; o.NTH = hoa(o.NT); o.CUA = d.CUA || 'của ' + o.TB; o.XN = d.mua ? 'nhắn em' : 'xác nhận giúp em';
+      o.TB = d.TB || 'bé'; o.TBH = hoa(o.TB); o.TUOI = d.TUOI; o.DEN = d.DEN; o.VH = d.VH; o.LG = d.LG || 'Em vừa gọi'; o.NH = k.henN ? dm(k.henN) : ''; o.CUMD = k.thang < 24 ? o.TBH + ' tới tuổi tiêm cúm rồi ạ.' : 'Cúm nên tiêm nhắc mỗi năm một lần, năm nay ' + o.TB + ' chưa tiêm thì đi dịp này cho tiện ạ.'; o.NT = d.NT || 'mình'; o.NTH = hoa(o.NT);
       o.VUI = k.thang == null || k.thang >= 12 ? ' có khu vui chơi miễn phí,' : ''; o.CHOI = k.be && (k.thang == null || k.thang >= 12) ? ' ' + (dm2 ? d.con ? o.NTH : 'Bé' : o.TBH) + ' qua còn được chơi miễn phí ở khu vui chơi của trung tâm.' : '';
       o.VXNHA = dm2 && k.vx && k.viec !== 'mua' ? o.VXH + ' của ' + o.NT + ' cũng tính vào đây ạ. ' : ''; o.NHACVX = dm2 ? /^(nhac|nam)$/.test(k.viec) && k.vx ? o.VXH + ' của ' + o.NT + ' cũng tới lịch, mình sắp xếp kịp dịp này nhé.\n\n' : '' : o.DEN ? o.TBH + ' đã tới tuổi tiêm ' + o.DEN + ', mình sắp xếp kịp dịp này nhé.\n\n' : '';
     }
     var r = m.t.replace(/\{([A-Z0-9_]+)\}/g, function (a, b) { return o[b] != null ? o[b] : a }); if (ben) r = r.replace(/em hỏi trung tâm (rồi|trước)/g, 'em kiểm tra $1'); if (!d) return r;
-    r = r.replace(/nhắn em họ tên, ngày sinh (của bé|người tiêm)/, o.XN + ' họ tên, ngày sinh ' + o.CUA); if (!dm2 || !d.goi || T[t].hoi) return r;
+    if (!dm2 || !d.goi || T[t].hoi) return r;
     /* Khách cũ: câu cuối gọi tên khách như các tin Khách cũ khác */
     var i = r.lastIndexOf('\n\n') + 2, c = r.slice(i), e = function (y) { return y.replace(/[/.]/g, '\\$&') }; if (c.indexOf(d.goi) >= 0) return r;
     return r.slice(0, i) + c.replace(new RegExp('(^|[.,?!] )(' + e(o.XH) + '|' + e(x) + ')(?= )'), function (a, b, y) { return b + y + ' ' + d.goi })
