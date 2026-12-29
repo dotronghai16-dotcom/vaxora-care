@@ -646,8 +646,8 @@ window.kfOn=kfOn;window.kfOff=kfOff;window.kfBox=kfBox;
 function kfBoc(w){try{var o=w.fetch;if(!o||o.__kf)return;var n=function(u,op){var s=String(u&&u.url||u),r=s.match(/\/rpc\/(\w+)/);if(op&&op.method&&op.method!=='GET'&&!/\/auth\//.test(s)&&!(r&&/^u_(kc_(ds|asm|hoat_dong|chi_tiet|xem_thu|dot_xoa|bao_cao)|xoa_(xem|dot)|coc_tai)$/.test(r[1]))){window.__kfGhi=Date.now();if(r&&/^u_kc_/.test(r[1]))window.__kcGhi=Date.now()}return o.apply(this,arguments)};n.__kf=1;w.fetch=n}catch(e){}}
 kfBoc(window);
 /* Tải sẵn khung Data Cọc khi máy rảnh sau đăng nhập (nhân viên, quản lý), lần đầu bấm Cọc là hiện ngay */
-function kfNapCoc(){if(!ME||ME.vai_tro==='ASM'||!D||document.querySelector('#kf>iframe[data-coc]:not([data-coc^="tn:"])'))return;kfBox().insertAdjacentHTML('beforeend','<iframe class="cocf" data-coc="my" title="Data Cọc" src="coc/?v=1229a&embed=1#my"></iframe>')}
-function cocShow(m,t){var k=kfOn('iframe[data-coc]:not([data-coc^="tn:"])','<iframe class="cocf" data-coc="'+t+'" title="Data Cọc" src="coc/?v=1229a&embed=1#'+t+'"></iframe>'),f=k.f;if(k.cu&&f.dataset.coc!==t){f.dataset.coc=t;try{f.contentWindow.location.hash=t}catch(_){}}cocFit()}
+function kfNapCoc(){if(!ME||ME.vai_tro==='ASM'||!D||document.querySelector('#kf>iframe[data-coc]:not([data-coc^="tn:"])'))return;kfBox().insertAdjacentHTML('beforeend','<iframe class="cocf" data-coc="my" title="Data Cọc" src="coc/?v=1229b&embed=1#my"></iframe>')}
+function cocShow(m,t){var k=kfOn('iframe[data-coc]:not([data-coc^="tn:"])','<iframe class="cocf" data-coc="'+t+'" title="Data Cọc" src="coc/?v=1229b&embed=1#'+t+'"></iframe>'),f=k.f;if(k.cu&&f.dataset.coc!==t){f.dataset.coc=t;try{f.contentWindow.location.hash=t}catch(_){}}cocFit()}
 /* Trắc nghiệm (06/12): khung nhúng trang tn/, cùng cách với Data Cọc */
 /* 16/12 (anh Hải: Trắc nghiệm tải lâu): giữ sẵn trang Trắc nghiệm, quay lại không tải lại; quá 5 phút thì vẽ lại tab đang mở (không khi đang làm bài) */
 function tnShow(m,t){var k=kfOn('iframe[data-coc^="tn:"]','<iframe class="cocf" data-coc="tn:'+t+'" title="Trắc nghiệm" src="tn/?v=1229a&embed=1#'+t+'"></iframe>'),f=k.f;if(!k.cu)f.__luc=Date.now();
@@ -1064,10 +1064,11 @@ start();
 <script src="caunoi.js?v=1012a"></script>
 <script src="coc-chung.js?v=1229a"></script>
 <script src="lien-thong.js?v=1226d"></script>
-<script src="app.js?v=20261229a"></script>
+<script src="app.js?v=20261229b"></script>
 <script src="bieu-do.js?v=1229a"></script>
 <script src="cong-viec.js?v=1229a"></script>
 <script src="nhan-xet.js?v=1229a"></script>
 <script src="tttc.js?v=1229a"></script>
+<script src="khai-truong.js?v=1229b"></script>
 </body>
 </html>
