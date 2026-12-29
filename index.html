@@ -903,11 +903,11 @@ function chiaSheet(tab){var cu=$('#chs');if(cu)cu.remove();var M={tab:tab==='lui
     function(e){M.ban=false;var m=e&&/not find the function|schema cache|does not exist/i.test(e.message||'')?{message:'Máy chủ chưa bật phần lấy lại data.'}:e;load(true).then(function(){render();M.so={};people.forEach(function(p){GI[p.ma_tk]=giu(p.ma_tk)});ve();if(xong)toast('Mới ghi được '+xong+'/'+n+' khách. '+((m&&m.message)||''),0,1);else fail(m)},fail)})})}
  document.body.appendChild(d);ve();document.addEventListener('keydown',phim);d.onclick=function(e){if(e.target===d)dong()}}
 /* ===== Chi tiết ===== */
-function detail(t){var c=D.cus[t.ma_khach]||{},l=(D.links[t.ma_khach]||[])[0]||{},ro=!mine_(t),tel=String(l.sdt||'').replace(/\s/g,''),openT=open_(t)&&!ro,age=ageDays(t.d_giao),last=D.lastAny[t.ma_luot];
+function detail(t){var kt=null,c=D.cus[t.ma_khach]||{},l=(D.links[t.ma_khach]||[])[0]||{},ro=!mine_(t),tel=String(l.sdt||'').replace(/\s/g,''),openT=open_(t)&&!ro,age=ageDays(t.d_giao),last=D.lastAny[t.ma_luot];
  var ip=[];if(c.ma_tcqg)ip.push('Mã trẻ '+esc(c.ma_tcqg));if(c.ngay_sinh)ip.push('Sinh '+esc(String(c.ngay_sinh).slice(0,10).split('-').reverse().join('/')));var dc=[c.xa_phuong,c.dia_chi].filter(Boolean).join(', ');if(dc)ip.push(esc(dc));
  var h='<div class="hd"><button class="iconb" id="bk" aria-label="Quay lại">'+ic('back')+'</button><div><div class="name">'+esc(c.ho_ten)+'</div><div class="meta">'+esc(ageOf(c))+' · '+esc(l.ho_ten||'')+'</div></div></div>';
  if(ip.length)h+='<div class="meta" style="margin:-6px 0 10px;opacity:.75">'+ip.join(' · ')+'</div>';h+='<div data-ltd="T:'+esc(t.ma_khach)+'"></div>';
- var links=D.links[t.ma_khach]||[];h+='<div class="card sec" style="padding:6px 14px">'+(links.length?links.map(function(x,i){var tl=String(x.sdt||'').replace(/\s/g,'');return '<div class="person"><div><div class="meta">'+esc(x.quan_he||'Liên hệ')+(x.ho_ten?' · '+esc(x.ho_ten):'')+'</div><div class="phone">'+esc(x.sdt||'—')+'</div></div>'+(ro?'':'<div class="acts" style="flex-direction:column"><a class="btn b1" href="tel:'+esc(tl)+'">'+ic('call')+'Gọi</a><button class="btn bo" data-msg="'+i+'">'+ic('msg')+'Gợi ý tin nhắn</button></div>')+'</div>'}).join(''):'<div class="meta" style="padding:10px 0">Chưa có người liên hệ.</div>')+'</div>';
+ var links=D.links[t.ma_khach]||[];h+='<div class="card sec" style="padding:6px 14px">'+(links.length?links.map(function(x,i){var tl=String(x.sdt||'').replace(/\s/g,'');return '<div class="person"><div><div class="meta">'+esc(x.quan_he||'Liên hệ')+(x.ho_ten?' · '+esc(x.ho_ten):'')+'</div><div class="phone">'+esc(x.sdt||'—')+'</div></div>'+(ro?'':'<div class="acts" style="flex-direction:column"><a class="btn b1" href="tel:'+esc(tl)+'">'+ic('call')+'Gọi</a><button class="btn bo" data-msg="'+i+'">'+ic('msg')+'Gợi ý tin nhắn</button></div>')+'</div>'}).join(''):'<div class="meta" style="padding:10px 0">Chưa có người liên hệ.</div>')+(openT&&links.length&&window.MSG&&window.VXKT&&(kt=MSG.ktrT(t))?'<div style="padding-bottom:10px">'+VXKT.nut(kt)+'</div>':'')+'</div>';
  if(window.MSG)h+='<button type="button" class="btn b2 tvbt" data-tvt="'+esc(t.ma_khach)+'">'+ic('shield')+'Tư vấn vaccine cho khách</button>';
  if(ro)h+='<div class="ro">'+(t.recipient_type==='SHOP'?'Lượt giao chung cho Shop':'Lượt của <b>'+esc(nm(t.ma_tk_nhan))+'</b>')+': chỉ xem, không ghi thay.</div>';
  else if(t.trang_thai==='THU_HOI')h+='<div class="ro">Lượt này đã bị ASM thu hồi, không ghi thêm được. Lịch sử vẫn giữ.</div>';
@@ -921,7 +921,7 @@ function detail(t){var c=D.cus[t.ma_khach]||{},l=(D.links[t.ma_khach]||[])[0]||{
 function vacBox(t){var c=D.cus[t.ma_khach]||{},dd=window.MSG&&MSG.custDays?MSG.custDays(c):null,vs=window.MSG&&MSG.dueRules&&dd!=null?MSG.dueRules(dd,c.gioi_tinh).slice(0,6):[];
  return '<div class="keys"><span><kbd>↑</kbd><kbd>↓</kbd> chọn khách</span><span><kbd>C</kbd> gọi</span><span><kbd>M</kbd> nhắn tin</span></div>'+(vs.length?'<div class="card fvbox"><small>Vaccine bé đã đến tuổi (theo phác đồ)</small>'+vs.map(function(v){return '<span>'+esc(v.ten)+'</span>'}).join('')+'</div>':'')}
 function showDetail(){var d=$('#detail');if(!d)return;if(!S.sel){if(innerWidth>=960)d.innerHTML='<div class="empty">Bấm vào một khách bên trái để xem chi tiết.</div>';return}var t=D.turns.filter(function(x){return x.ma_luot===S.sel})[0];if(!t){d.innerHTML='';return}var x=detail(t);if(innerWidth>=960){var k=x.indexOf('<div class="card sec"');x=k<0?vacBox(t)+x:x.slice(0,k)+vacBox(t)+x.slice(k)}d.innerHTML=x;if(innerWidth<960&&S.open)d.classList.add('open');
- var bk=$('#bk');if(bk)bk.onclick=function(){d.classList.remove('open');S.open=false;if(innerWidth<960)S.sel=null};var cp=$('#cp');if(cp)cp.onclick=function(){copy((D.links[t.ma_khach]||[{}])[0].sdt||'');toast('Đã chép số điện thoại')};document.querySelectorAll('[data-msg]').forEach(function(b){b.onclick=function(){if(window.MSG)MSG.open(t,Number(b.dataset.msg))}});
+ var bk=$('#bk');if(bk)bk.onclick=function(){d.classList.remove('open');S.open=false;if(innerWidth<960)S.sel=null};var cp=$('#cp');if(cp)cp.onclick=function(){copy((D.links[t.ma_khach]||[{}])[0].sdt||'');toast('Đã chép số điện thoại')};document.querySelectorAll('[data-msg]').forEach(function(b){b.onclick=function(){if(window.MSG)MSG.open(t,Number(b.dataset.msg))}});var km=d.querySelector('[data-ktmo]');if(km)km.onclick=function(){MSG.open(t,0,1)};
  var go=$('#gopen');if(go)go.onclick=function(){ghiSheet(t)};[].slice.call(d.querySelectorAll('a[href^="tel:"]')).forEach(function(a){a.addEventListener('click',function(){tapGoi(t.ma_luot)})})}
 function copy(s){try{var p=navigator.clipboard.writeText(s);if(p&&p.catch)p.catch(function(){copy2(s)})}catch(e){copy2(s)}}
 function copy2(s){try{var t=document.createElement('textarea');t.value=s;t.style.cssText='position:fixed;opacity:0;top:0;left:0';document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}catch(e){}}
@@ -1064,11 +1064,11 @@ start();
 <script src="caunoi.js?v=1012a"></script>
 <script src="coc-chung.js?v=1229a"></script>
 <script src="lien-thong.js?v=1226d"></script>
-<script src="app.js?v=20261229b"></script>
+<script src="app.js?v=20261229c"></script>
 <script src="bieu-do.js?v=1229a"></script>
 <script src="cong-viec.js?v=1229a"></script>
 <script src="nhan-xet.js?v=1229a"></script>
-<script src="tttc.js?v=1229a"></script>
-<script src="khai-truong.js?v=1229c"></script>
+<script src="tttc.js?v=1229b"></script>
+<script src="khai-truong.js?v=1229d"></script>
 </body>
 </html>
