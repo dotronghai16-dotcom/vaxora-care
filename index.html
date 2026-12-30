@@ -1071,7 +1071,8 @@ function start(){var s=sess();if(!s){showLogin('');return}
 $('#lf').onsubmit=function(ev){ev.preventDefault();var b=$('#lbtn');b.disabled=true;b.textContent='Đang đăng nhập…';
  http('POST','/auth/v1/token?grant_type=password',{email:$('#em').value.trim().toLowerCase(),password:$('#pw').value}).then(function(r){b.disabled=false;b.textContent='Đăng nhập';if(r.status!==200){var e=$('#lerr');e.hidden=false;e.textContent='Email hoặc mã PIN không đúng.';return}
   setSess({access:r.json.access_token,refresh:r.json.refresh_token,exp:Date.now()+r.json.expires_in*1000,uid:r.json.user.id});$('#pw').value='';start()},function(){b.disabled=false;b.textContent='Đăng nhập';var e=$('#lerr');e.hidden=false;e.textContent='Không kết nối được. Kiểm tra mạng rồi thử lại.'})};
-addEventListener('resize',function(){if(ME&&D)render()});
+/* 30/12 (anh Hải quay màn hình: cuộn bị giật): thanh địa chỉ trên điện thoại co giãn hoặc bàn phím bật lên chỉ đổi chiều cao, không vẽ lại. Đổi chiều ngang mới vẽ lại */
+var RONG=innerWidth;addEventListener('resize',function(){if(innerWidth===RONG)return;RONG=innerWidth;if(ME&&D)render()});
 function dsig(){return D?D.turns.length+':'+D.tt.length+':'+D.turns.map(function(t){return t.ma_luot+t.trang_thai+(t.d_xong||'')}).join(','):''}
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&ME&&D&&Date.now()-loadedAt>30000){var s0=dsig();load(true).then(function(){if(dsig()!==s0)render()},function(){})}});
 document.addEventListener('click',function(e){var t=e.target;if(t&&t.closest&&t.closest('#lkside')&&window.MSG)MSG.lookup();var b=t&&t.closest&&t.closest('[data-tvt]'),c=b&&window.MSG&&D&&D.cus[b.dataset.tvt];if(c)MSG.lookup({tab:'tuoi',kh:{khoa:'KH:'+c.ma_khach,ten:c.ho_ten,ns:c.ngay_sinh,gt:c.gioi_tinh}})});
