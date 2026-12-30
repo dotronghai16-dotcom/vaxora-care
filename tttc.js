@@ -256,7 +256,7 @@ function hdSync(){if(KD.cu)return rpc('u_kc_hoat_dong',{});if(HS.tk!==ME.ma_tk)H
   if(KD.doi||t.hn!==hn){KD.doi=0;t.m=null}var dau=!t.m;return rpc('u_kc_hd',dau?{p_lh:0,p_kg:0,p_moc:null}:{p_lh:Math.max(1,t.lh-50),p_kg:Math.max(1,t.kg-50),p_moc:t.moc}).then(function(r){
    if(dau){t.m={};t.ten=r.ten||{};t.nv=r.nv||{};t.hn=hn}var moi=false;r.ds.forEach(function(d){var k=d[0]+'_'+d[1],c=t.m[k];if(!c||c.join()!==d.join()){t.m[k]=d;moi=true}});t.lh=r.lh;t.kg=r.kg;t.moc=new Date(new Date(r.luc).getTime()-90000).toISOString();if(!dau&&!moi&&t.a)return t.a;
    var ds=Object.keys(t.m).map(function(k){return t.m[k]}).sort(function(x,y){return x[4]<y[4]?1:x[4]>y[4]?-1:0}).slice(0,3000);t.m={};ds.forEach(function(d){t.m[d[0]+'_'+d[1]]=d});LUU.ghi('hd',{hn:t.hn,ten:t.ten,nv:t.nv,lh:t.lh,kg:t.kg,moc:t.moc,ds:ds});
-   return t.a=ds.map(function(d){return {kieu:d[0]?'KQ':'LH',ma_kc:d[2],ma_tk:d[3],luc:d[4],kenh:d[5],gui:d[6],ma_kq:d[7],ten_kq:d[7]?t.ten[d[7]]||d[7]:null,vong:d[8],huy:!!d[9],ho_ten:d[10],vaccine:d[11],id_shop:d[12],trang_thai:d[13],nguoi:t.nv[d[3]]||(D.acc[d[3]]||{}).ho_ten||d[3]}})})}).catch(function(e){if(/could not find|schema cache|does not exist/i.test((e&&e.message)||''))return rpc('u_kc_hoat_dong',{});throw e})}
+   return t.a=ds.map(function(d){return {kieu:d[0]?'KQ':'LH',ma_kc:d[2],ma_tk:d[3],luc:d[4],kenh:d[5],gui:d[6],ma_kq:d[7],ten_kq:d[7]?t.ten[d[7]]||d[7]:null,vong:d[8],huy:!!d[9],ho_ten:d[10],vaccine:d[11],id_shop:d[12],trang_thai:d[13],nguoi:t.nv[d[3]]||((D&&D.acc[d[3]])||{}).ho_ten||d[3]}})})}).catch(function(e){if(/could not find|schema cache|does not exist/i.test((e&&e.message)||''))return rpc('u_kc_hoat_dong',{});throw e})}
 /* số lần chăm theo ngày (Báo cáo ASM): lần đầu 60 ngày, sau đó chỉ hôm qua và hôm nay; 30 phút đọc lại cả 60 ngày một lần */
 var BN={tk:''};
 function bcSync(){if(KD.cu)return rpc('u_kc_bao_cao',{});if(BN.tk!==ME.ma_tk)BN={tk:ME.ma_tk,o:null,luc:0};var t=BN,dau=!t.o||Date.now()-t.luc>1800000,h=agY(new Date(Date.now()-864e5));
@@ -271,19 +271,25 @@ function dbDm(v){var s=v?agY(new Date(v)):'';return s?s.slice(8,10)+'/'+s.slice(
 var NY={a:0,b:0,s:''};function nayY(){var n=Date.now();if(n<NY.a||n>=NY.b){var d=new Date();NY.a=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();NY.b=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1).getTime();NY.s=agY(d)}return NY.s}
 function dbHomNay(v){if(!v)return false;nayY();var t=+new Date(v);return t>=NY.a&&t<NY.b}
 function dbXoa(){if(!(window.__kfGhi>(DB.xoa||0)))return;DB.xoa=Date.now();DB.luc=0;DB.cu=DB.dang;if(S.cocAt)S.cocAt=1}   /* 15/12: chỉ khi trong lúc ở màn đó có ghi dữ liệu */   /* vừa rời màn cọc / khách cũ: đọc lại cả bảng và ô cọc */
-function dbTai(){if(MAU||!ME||!D)return;if(DB.tk!==ME.ma_tk)DB={tk:ME.ma_tk,luc:0,dang:false,xong:false,coc:null,ghi:null,tap:null,vx:null,kc:null,hd:null,qd:null,bc:null};
- if(DB.dang||Date.now()-DB.luc<60000)return;DB.dang=true;var tk=DB.tk,bo=function(){return null};
+/* phần hỏi máy chủ của dbTai, không cần D, nên lúc mở app chạy được ngay khi biết ai đăng nhập (dbSom), khỏi đợi màn chính vẽ xong */
+var SOM=null;
+function dbHoi(tk){var bo=function(){return null};
  var asm=ME.vai_tro==='ASM',f=DB.kyCoc!==undefined&&DB.coc&&DB.ghi?phienBan():Promise.resolve(0);   /* 23/12: phiếu cọc chỉ đọc lại khi máy chủ báo có đổi */
- f.then(function(pb){var ky=pb&&pb.coc,giu=!!ky&&ky===DB.kyCoc,c=function(q){return giu?null:rest(q).catch(bo)};return Promise.all([
+ return f.then(function(pb){var ky=pb&&pb.coc,giu=!!ky&&ky===DB.kyCoc,c=function(q){return giu?null:rest(q).catch(bo)};return Promise.all([
   VXCOC.tai(tk,rpc,rest).catch(bo),null,
   c('coc_tap?select=ma_coc,ma_tk,kenh,luc&order=luc.desc&limit=1000'),
   null,
-  KCDS().then(function(a){return KCHD().then(function(h){return [a,h]},function(){return [a,null]})},function(){return KCHD().then(function(h){return [null,h]},function(){return [null,null]})}),
+  KCDS().then(function(a){if(KD.doi)HD={tk:'',luc:0,p:null};return KCHD().then(function(h){return [a,h]},function(){return [a,null]})},function(){return KCHD().then(function(h){return [null,h]},function(){return [null,null]})}),
   null,   /* có sau khi chạy SQL 031; chưa có thì tính theo danh sách khách */
   DB.qd?null:rest('result_rules?select=ma,ten').catch(bo),
   asm?bcSync().catch(bo):null   /* số gom sẵn để vẽ Báo cáo (SQL 036); chưa có thì Báo cáo dùng nhật ký */,
   ky||phienBan().then(function(x){return x?x.coc:null})
- ])}).then(function(a){if(DB.tk!==tk)return;var C0=[DB.kc,DB.coc,DB.ghi,DB.hd,DB.bc,DB.vx];DB.dang=false;DB.luc=Date.now();DB.xong=true;
+ ])})}
+function dbNguoi(){if(DB.tk!==ME.ma_tk)DB={tk:ME.ma_tk,luc:0,dang:false,xong:false,coc:null,ghi:null,tap:null,vx:null,kc:null,hd:null,qd:null,bc:null}}
+window.dbSom=function(){if(MAU||!ME)return;dbNguoi();if(DB.xong)return;var tk=ME.ma_tk;KCDS().catch(function(){});KCHD().catch(function(){});SOM={tk:tk,luc:Date.now(),p:dbHoi(tk)};SOM.p.catch(function(){})};
+function dbTai(){if(MAU||!ME||!D)return;dbNguoi();
+ if(DB.dang||Date.now()-DB.luc<60000)return;DB.dang=true;var tk=DB.tk;
+ var so=SOM;SOM=null;(so&&so.tk===tk&&!DB.xong&&Date.now()-so.luc<20000&&!((window.__kfGhi||0)>so.luc)?so.p:dbHoi(tk)).then(function(a){if(DB.tk!==tk)return;var C0=[DB.kc,DB.coc,DB.ghi,DB.hd,DB.bc,DB.vx];DB.dang=false;DB.luc=Date.now();DB.xong=true;
   if(a[0]){DB.coc=a[0].phieu;DB.ghi=a[0].ghi;DB.vx=a[0].vxL}if(a[2])DB.tap=a[2];if(a[4][0])DB.kc=a[4][0];DB.hd=a[4][1]||DB.hd;if(a[6])DB.qd=a[6];DB.bc=a[7]||DB.bc;if(a[8])DB.kyCoc=a[8];[DB.kc,DB.coc,DB.ghi,DB.hd,DB.bc,DB.vx].forEach(function(x,i){if(x!==C0[i])DB.doi=(DB.doi||0)+1});if(DB.cu){DB.cu=false;DB.luc=0;dbTai();return}dbCapNhat()},function(){DB.dang=false;DB.luc=Date.now()})}
 /* 30/12: vừa thu hồi, xoá trong một danh sách của ASM thì đọc lại ngay rồi mới báo xong. DBCON: những khách cũ đang có người giữ, phiếu cọc còn hiệu lực trên hệ thống */
 window.DBLAI=function(){dbXoa();DB.luc=0;dbTai();return new Promise(function(xong){var n=0;(function cho(){if(!DB.dang||++n>200)xong();else setTimeout(cho,100)})()})};

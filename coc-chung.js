@@ -9,8 +9,9 @@
   var BENH = [[/sxh|sốt xuất huyết/, 'Sốt xuất huyết'], [/acyw/, 'Não mô cầu ACYW'], [/(nmc|não mô cầu)\s*bc/, 'Não mô cầu BC'], [/(nmc|não mô cầu)\s*b/, 'Não mô cầu B'], [/phế cầu/, 'Phế cầu'], [/hpv/, 'HPV'], [/rota/, 'Rota'], [/sởi/, 'Sởi, quai bị, Rubella'], [/6\s*(in|trong)\s*1/, '6 trong 1'], [/nhật bản/, 'Viêm não Nhật Bản'], [/uốn ván hấp phụ/, 'Uốn ván']];
   /* tên bệnh trong file công ty sang tên dùng trong tin nhắn */
   function benh(s) { s = String(s || '').normalize('NFC').replace(/\([^)]*\)/g, '').trim(); var t = s.toLowerCase(), b = BENH.filter(function (x) { return x[0].test(t) })[0]; return b ? b[1] : t.charAt(0).toUpperCase() + t.slice(1).replace(/ a\+b$/, ' A+B').replace(/ ([ab])$/, function (m) { return m.toUpperCase() }) }
-  function vn(d) { return new Date((d ? new Date(d) : new Date()).getTime() + 252e5).toISOString().slice(0, 10) }
-  function so(s) { return Math.round(Date.parse(String(s).slice(0, 10) + 'T00:00:00Z') / 864e5) }
+  var VN = {}, SO = {};   /* cả lô nạp chung một giờ: tính một lần, điện thoại đỡ chậm */
+  function vn(d) { if (typeof d === 'string' && VN[d]) return VN[d]; var r = new Date((d ? new Date(d) : new Date()).getTime() + 252e5).toISOString().slice(0, 10); if (typeof d === 'string') VN[d] = r; return r }
+  function so(s) { var k = String(s).slice(0, 10); return k in SO ? SO[k] : (SO[k] = Math.round(Date.parse(k + 'T00:00:00Z') / 864e5)) }
   var NAY = { t: 0, n: 0 }; function nay() { var t = Date.now(); if (t - NAY.t > 30000) NAY = { t: t, n: so(vn()) }; return NAY.n }
   function file(c) { return c.nguon_nhap === 'FILE' }
   /* cọc hệ thống tự huỷ sau 30 ngày: C sang D1, A sang B; cọc cuối quá 4 tháng là D2. Cọc mà file nói còn hiệu lực dù đã quá 30 ngày thì tin file, tới 90 ngày */
@@ -63,7 +64,7 @@
   }
   function tai(tk, rpc, rest) {
     if (T.tk !== tk) T = { tk: tk, R: {}, C: {}, G: {}, moc: null, max: 0, out: null, cu: false, p: null }; var t = T;
-    function chay() { return t.cu ? kieuCu(rest) : lay(t).then(function () { return hoi(t, rpc, !t.moc) }).catch(function (e) { if (/could not find|schema cache|does not exist/i.test((e && e.message) || '')) { t.cu = true; return kieuCu(rest) } t.moc = null; throw e }) }
+    function chay() { return t.cu ? kieuCu(rest) : lay(t).then(function () { return hoi(t, rpc, !t.moc) }).catch(function (e) { if (/could not find|schema cache|does not exist/i.test((e && e.message) || '')) { t.cu = true; return kieuCu(rest) } throw e })   /* mạng chập chờn: giữ mốc, lần sau hỏi tiếp phần đổi, không tải lại cả */ }
     /* đang hỏi dở thì đợi xong rồi hỏi tiếp, để không bỏ sót lần ghi vừa lưu */
     var p = t.p ? t.p.then(chay, chay) : chay(); t.p = p; p.then(function () { if (t.p === p) t.p = null }, function () { if (t.p === p) t.p = null }); return p
   }
