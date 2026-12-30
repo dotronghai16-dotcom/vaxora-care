@@ -32,6 +32,20 @@
     for (k in t.G) if (t.R[t.G[k].ma_coc]) o.ghi.push(t.G[k]); o.ghi.sort(function (a, b) { return a.thoi_gian < b.thoi_gian ? -1 : a.thoi_gian > b.thoi_gian ? 1 : a.id - b.id }); return o
   }
   var KG = ['id', 'ma_coc', 'ma_tk', 'vong', 'ma_kq', 'thoi_gian', 'ngay_hen', 'huy_luc', 'ten_vaccine', 'ly_do', 'noi_tiem', 'ngay_tiem', 'ly_do_len_lai', 'ghi_chu'];
+  /* 30/12 (anh Hải: mở app trên điện thoại chờ 3-5 giây): giữ bản sao mã hoá trên máy (LUU trong index.html, đăng xuất là xoá), mở app chỉ hỏi phiếu vừa đổi. Bản sao quá 3 ngày, khác vai trò hoặc lệch tổng số thì tải lại cả. */
+  function vai() { return typeof ME !== 'undefined' && ME ? ME.vai_tro : '' }
+  function lay(t) {
+    if (t.moc || !window.LUU || !vai()) return Promise.resolve(); return LUU.doc('coc').then(function (x) {
+      if (!x || x.b !== 1 || x.vai !== vai() || T !== t || t.moc || Date.now() - Date.parse(x.moc) > 3 * 864e5) return;
+      t.R = {}; t.C = {}; t.G = {}; t.out = null; x.ds.forEach(function (d) { t.R[d[0]] = d }); x.ghi.forEach(function (g) { t.G[g.id] = g }); t.max = x.max; t.moc = x.moc; t.cat = Date.now()
+    }).catch(function () { })
+  }
+  function cat(t, som) {   /* cất sau khi màn đã vẽ xong; sau đó cách nhau 10 phút, bản cũ vẫn dùng được, chỉ phải hỏi thêm phần đổi */
+    if (!window.LUU || !vai() || (t.hen && !som)) return; clearTimeout(t.hen); t.hen = setTimeout(function () {
+      t.hen = 0; if (T !== t || !t.moc || !vai()) return; t.cat = Date.now();
+      LUU.ghi('coc', { b: 1, vai: vai(), moc: t.moc, max: t.max, ds: Object.keys(t.R).map(function (k) { return t.R[k] }), ghi: Object.keys(t.G).map(function (k) { return t.G[k] }) })
+    }, t.cat && !som ? Math.max(5000, t.cat + 600000 - Date.now()) : 5000)
+  }
   function hoi(t, rpc, dau) {
     if (dau) { t.R = {}; t.C = {}; t.G = {}; t.moc = null; t.max = 0; t.out = null }
     return rpc('u_coc_tai', { p_moc: t.moc, p_ghi: t.max }).then(function (r) {
@@ -39,7 +53,7 @@
       (r.bo || []).forEach(function (m) { if (t.R[m]) { delete t.R[m]; delete t.C[m]; doi = true } });
       r.ghi.forEach(function (g) { var o = {}, c = t.G[g[0]]; KG.forEach(function (k, i) { o[k] = g[i] }); if (g[0] > t.max) t.max = g[0]; if (c && c.huy_luc === o.huy_luc) return; t.G[g[0]] = o; doi = true });
       if (!dau && Object.keys(t.R).length !== r.so) return hoi(t, rpc, true);
-      t.moc = new Date(Date.parse(r.luc) - 15000).toISOString(); if (doi) t.out = xep(t); return t.out
+      t.moc = new Date(Date.parse(r.luc) - 15000).toISOString(); if (doi) t.out = xep(t); if (doi && (dau || !t.cat || r.ds.length || r.ghi.length || r.bo)) cat(t, dau || r.ds.length > 300); return t.out
     })
   }
   function kieuCu(rest) {
@@ -49,7 +63,7 @@
   }
   function tai(tk, rpc, rest) {
     if (T.tk !== tk) T = { tk: tk, R: {}, C: {}, G: {}, moc: null, max: 0, out: null, cu: false, p: null }; var t = T;
-    function chay() { return t.cu ? kieuCu(rest) : hoi(t, rpc, !t.moc).catch(function (e) { if (/could not find|schema cache|does not exist/i.test((e && e.message) || '')) { t.cu = true; return kieuCu(rest) } t.moc = null; throw e }) }
+    function chay() { return t.cu ? kieuCu(rest) : lay(t).then(function () { return hoi(t, rpc, !t.moc) }).catch(function (e) { if (/could not find|schema cache|does not exist/i.test((e && e.message) || '')) { t.cu = true; return kieuCu(rest) } t.moc = null; throw e }) }
     /* đang hỏi dở thì đợi xong rồi hỏi tiếp, để không bỏ sót lần ghi vừa lưu */
     var p = t.p ? t.p.then(chay, chay) : chay(); t.p = p; p.then(function () { if (t.p === p) t.p = null }, function () { if (t.p === p) t.p = null }); return p
   }

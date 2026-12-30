@@ -2,7 +2,7 @@
    Chỉ nhắc để phối hợp, không khoá ai, không chuyển data. Máy chủ chỉ trả nhà mà người đang xem có giữ khách; không gửi số, tên khách, ghi chú của bên kia (SQL 057).
    Máy chủ chưa có 057 thì cả phần này tự ẩn. Màn nào cần: đặt <span data-lt="T:mã"> (nhãn ở danh sách) hoặc <div data-ltd="T:mã"> (dòng nhắc ở chi tiết). */
 var VXLT = (function () {
-  var A = null, IX = {}, SD = {}, luc = 0, dang = null, tk = '', tat = false, lan = 0, chuoi = '', NG = { T: 'Data TCQG', K: 'Khách cũ', C: 'Cọc' };
+  var A = null, IX = {}, SD = {}, luc = 0, dang = null, tk = '', tat = false, lan = 0, chuoi = '', MO = {}, NG = { T: 'Data TCQG', K: 'Khách cũ', C: 'Cọc' };
   function h(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
   function ngay(t) { var d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime() }
   function cach(t) { var n = Math.round((ngay(Date.now()) - ngay(t)) / 864e5); return n <= 0 ? 'hôm nay' : n === 1 ? 'hôm qua' : n < 31 ? n + ' ngày trước' : dm(t) }
@@ -11,6 +11,8 @@ var VXLT = (function () {
   function dat(a) { A = a; IX = {}; SD = {}; lan++; a.forEach(function (z) { z.v.forEach(function (v) { (v.m || []).forEach(function (m) { (IX[v.l + ':' + m] = IX[v.l + ':' + m] || []).push(z) }) }); if (z.s) SD[z.s] = z }) }
   function tai(moi) {
     if (typeof ME === 'undefined' || !ME) return; if (tk !== ME.ma_tk) { tk = ME.ma_tk; A = null; IX = {}; SD = {}; luc = 0; tat = false; dang = null; chuoi = '' }
+    /* 30/12: lúc vừa mở app, màn chính chưa có chỗ nào cần nhãn thì đợi 5 giây, nhường máy chủ cho số liệu chính */
+    if (!moi && !A && !luc && !tat && !document.querySelector('[data-lt],[data-ltd]')) { if (MO.tk !== tk) { MO = { tk: tk, luc: Date.now() }; setTimeout(function () { tai() }, 5100) } if (Date.now() - MO.luc < 5000) return dang }
     if (tat || dang || (!moi && Date.now() - luc < 120000)) return dang; var ai = tk; luc = Date.now();
     return dang = rpc('u_lien_thong', {}).then(function (a) { dang = null; if (ai !== tk || !ME) return; var c = JSON.stringify(a || []); if (c !== chuoi) { chuoi = c; dat(a || []); veHet(); if (ME.vai_tro === 'ASM' && S.page === 'a_pc' && !document.querySelector('.modal') && window.ASM) ASM.render() } },
       function (e) { dang = null; if (/could not find|schema cache|does not exist/i.test((e && e.message) || '')) tat = true })
