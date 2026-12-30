@@ -176,7 +176,9 @@ function gHtml(t){if(!t)return '';var g=group(t);if(g)return 'Nhóm: <b>'+esc(g)
 
 /* ===== Dữ liệu ===== */
 var ME=null,D=null,S={tab:null,f:'can',q:'',sel:null,shop:'',nv:'',per:'thang'};
-var LAT=0;function loadBase(tk){return Promise.all([VC.tai(tk,rpc,rest),rest('result_rules?select=*&dang_dung=eq.true&order=thu_tu.asc'),rest('app_config?select=*'),rest('accounts?select=ma_tk,ho_ten,vai_tro,id_shop,trang_thai'),rest('shops?select=*')])}
+/* 30/12: luật kết quả, cấu hình, tên người, tên Shop ít đổi: nhân viên và quản lý dùng lại trong 10 phút (như trang chính). ASM luôn đọc mới. */
+var ID_={};function itDoi(p){if(!ME||ME.vai_tro==='ASM')return rest(p);var x=ID_[p];if(x&&x.tk===ME.ma_tk&&Date.now()-x.luc<600000)return x.p.then(sao_);x=ID_[p]={tk:ME.ma_tk,luc:Date.now(),p:rest(p)};x.p.catch(function(){if(ID_[p]===x)delete ID_[p]});return x.p.then(sao_)}function sao_(a){return JSON.parse(JSON.stringify(a))}
+var LAT=0;function loadBase(tk){return Promise.all([VC.tai(tk,rpc,rest),itDoi('result_rules?select=*&dang_dung=eq.true&order=thu_tu.asc'),itDoi('app_config?select=*'),itDoi('accounts?select=ma_tk,ho_ten,vai_tro,id_shop,trang_thai'),itDoi('shops?select=*')])}
 function load(pre){
  return Promise.all([pre||loadBase(ME.ma_tk),rest('coc_tap?select=ma_coc,kenh,luc&ma_tk=eq.'+encodeURIComponent(ME.ma_tk)+'&order=luc.desc&limit=5000')]).then(function(x){var b=x[0],k=b[0];
   var d={phieu:k.phieu,vx:k.vx,ghi:{},sdt:k.sdt,tap:{},rr:b[1],cfg:{},acc:{},shops:{}};d.vt=k.phieu.some(VC.file);
