@@ -57,7 +57,7 @@ try{matchMedia('(prefers-color-scheme:dark)').addEventListener('change',function
 function frame(){var m=document.getElementById('main'),f,h=S.page==='kc_nhap'||S.page==='a_nap'?'#nhap':'#cham',src='kc.html';
  var note='';
  if(S.page==='kc_tt'){if(!MAU){kfOff();soThat(m);return}if(ME.vai_tro!=='ASM'){kfOff();m.innerHTML=note+trungTam();return}src='kc-asm.html';h=''}
- var k=kfOn('iframe[data-kcf][src^="'+src+'?"]','<iframe class="cocf" data-kcf title="Khách cũ" src="'+src+'?embed=1&v=1230a'+h+'"></iframe>');f=k.f;f.__h=h;   /* 30/12: khung nạp ngầm chưa kịp nhận trang thì tự đọc màn cần mở ở đây */
+ var k=kfOn('iframe[data-kcf][src^="'+src+'?"]','<iframe class="cocf" data-kcf title="Khách cũ" src="'+src+'?embed=1&v=1231a'+h+'"></iframe>');f=k.f;f.__h=h;   /* 30/12: khung nạp ngầm chưa kịp nhận trang thì tự đọc màn cần mở ở đây */
  if(!k.cu){f.onload=function(){skin(f);fit()}}else{try{if(f.contentWindow.location.hash!==h)f.contentWindow.location.hash=h}catch(e){}}try{f.contentWindow.KCLIVE.nap(S.page==='a_nap')}catch(e){}if(window.KCLOC||window.KCMA)try{f.contentWindow.KCLIVE.loc()}catch(e){}   /* khung chưa tải xong thì tự đọc KCLOC khi xong */
  fit()}
 window.kcNap=frame;   /* 26/12: màn Nạp khách của ASM dùng lại đúng phần tải file của khung này */
@@ -233,8 +233,8 @@ function soThat(m){var dau='<div class="card"><h2 style="font-size:18px;margin:0
 function count(){kcLuc=Date.now();var tk=kcDem=(ME&&ME.ma_tk)||'',f=null,g=document.querySelector('#kf>iframe[data-kcf][src^="kc.html?"]'),bo=function(){if(f)f.remove()};
  if(g){var gw=null;try{gw=g.contentWindow;if(!(gw.KCLIVE&&gw.KCLIVE.ready&&gw.K))gw=null}catch(e){gw=null}if(gw)dem(gw);else g.addEventListener('load',function(){dem(g.contentWindow)},{once:true});return}
  /* nhân viên, quản lý, ASM (16/12): tải luôn vào khung giữ sẵn, lần đầu bấm Khách cũ là hiện ngay; không tải lại trang ẩn mỗi lần đếm */
- if(window.kfBox&&!MAU&&ME){kfBox().insertAdjacentHTML('beforeend','<iframe class="cocf" data-kcf title="Khách cũ" src="kc.html?embed=1&v=1230a#cham"></iframe>');g=kfBox().lastElementChild;g.onload=function(){skin(g);fit();dem(g.contentWindow)};return}
- f=document.createElement('iframe');f.src='kc.html?embed=1&v=1230a';f.style.display='none';f.onload=function(){dem(f.contentWindow)};document.body.appendChild(f);
+ if(window.kfBox&&!MAU&&ME){kfBox().insertAdjacentHTML('beforeend','<iframe class="cocf" data-kcf title="Khách cũ" src="kc.html?embed=1&v=1231a#cham"></iframe>');g=kfBox().lastElementChild;g.onload=function(){skin(g);fit();dem(g.contentWindow)};return}
+ f=document.createElement('iframe');f.src='kc.html?embed=1&v=1231a';f.style.display='none';f.onload=function(){dem(f.contentWindow)};document.body.appendChild(f);
  function dem(w){(w.KCLIVE?w.KCLIVE.ready:Promise.resolve()).then(function(){
  /* đổi tài khoản giữa chừng, hoặc không tải được: bỏ lượt này, giữ số cũ (và không đếm nhầm khách mẫu) */
  if(!MAU&&(!ME||ME.ma_tk!==tk||!w.KCLIVE||w.KCLIVE.loi)){bo();return}
@@ -288,8 +288,9 @@ function dbHoi(tk){var bo=function(){return null};
 function dbNguoi(){if(DB.tk!==ME.ma_tk)DB={tk:ME.ma_tk,luc:0,dang:false,xong:false,coc:null,ghi:null,tap:null,vx:null,kc:null,hd:null,qd:null,bc:null}}
 window.dbSom=function(){if(MAU||!ME)return;dbNguoi();if(DB.xong)return;var tk=ME.ma_tk;KCDS().catch(function(){});KCHD().catch(function(){});SOM={tk:tk,luc:Date.now(),p:dbHoi(tk)};SOM.p.catch(function(){})};
 function dbTai(){if(MAU||!ME||!D)return;dbNguoi();
- if(DB.dang||Date.now()-DB.luc<60000)return;DB.dang=true;var tk=DB.tk;
- var so=SOM;SOM=null;(so&&so.tk===tk&&!DB.xong&&Date.now()-so.luc<20000&&!((window.__kfGhi||0)>so.luc)?so.p:dbHoi(tk)).then(function(a){if(DB.tk!==tk)return;var C0=[DB.kc,DB.coc,DB.ghi,DB.hd,DB.bc,DB.vx];DB.dang=false;DB.luc=Date.now();DB.xong=true;
+ if(DB.dang||(DB.luc&&!denLuot(DB.luc,!DB.xong||DB.hong?1:ME.vai_tro==='ASM'?2:10)))return;DB.dang=true;   /* 31/12: trước đây máy nào mở màn Hôm nay cũng hỏi 4-5 câu mỗi phút. Vừa ghi xong thì DB.luc=0, đọc lại ngay */
+ var tk=DB.tk;
+ var so=SOM;SOM=null;(so&&so.tk===tk&&!DB.xong&&Date.now()-so.luc<20000&&!((window.__kfGhi||0)>so.luc)?so.p:dbHoi(tk)).then(function(a){if(DB.tk!==tk)return;var C0=[DB.kc,DB.coc,DB.ghi,DB.hd,DB.bc,DB.vx];DB.dang=false;DB.luc=Date.now();DB.xong=true;DB.hong=!a[0]||!a[4][0]||!a[4][1];   /* thiếu phần nào thì 1 phút sau hỏi lại */
   if(a[0]){DB.coc=a[0].phieu;DB.ghi=a[0].ghi;DB.vx=a[0].vxL}if(a[2])DB.tap=a[2];if(a[4][0])DB.kc=a[4][0];DB.hd=a[4][1]||DB.hd;if(a[6])DB.qd=a[6];DB.bc=a[7]||DB.bc;if(a[8])DB.kyCoc=a[8];[DB.kc,DB.coc,DB.ghi,DB.hd,DB.bc,DB.vx].forEach(function(x,i){if(x!==C0[i])DB.doi=(DB.doi||0)+1});if(DB.cu){DB.cu=false;DB.luc=0;dbTai();return}dbCapNhat()},function(){DB.dang=false;DB.luc=Date.now()})}
 /* 30/12: vừa thu hồi, xoá trong một danh sách của ASM thì đọc lại ngay rồi mới báo xong. DBCON: những khách cũ đang có người giữ, phiếu cọc còn hiệu lực trên hệ thống */
 window.DBLAI=function(){dbXoa();DB.luc=0;dbTai();return new Promise(function(xong){var n=0;(function cho(){if(!DB.dang||++n>200)xong();else setTimeout(cho,100)})()})};
@@ -614,7 +615,7 @@ window.blGo=function(it){if(!it||it.go!=='kc')return blG.apply(this,arguments);b
 window.agTotal=function(){return agT.apply(this,arguments)+(!MAU&&ME&&ME.vai_tro!=='ASM'?kcCan().length:0)};
 /* Đọc lại việc khách cũ khi app đang mở (5 phút một lần) và khi quay lại app */
 function kcMoi(cach){if(MAU||!ME||ME.vai_tro==='ASM'||!D||document.hidden||navigator.onLine===false||kcOn()||document.querySelector('.modal')||Date.now()-kcLuc<cach)return;count()}
-setInterval(function(){kcMoi(300000)},60000);
+setInterval(function(){kcMoi(600000)},60000);
 document.addEventListener('visibilitychange',function(){kcMoi(60000);if(!document.hidden&&ME&&D&&home())dbTai()});
 setInterval(function(){if(!document.hidden&&ME&&D&&home())dbTai()},60000);
 /* Dữ liệu về trước khi tải xong tệp thì lần vẽ đầu thiếu mục Khách cũ, ASM còn bị vẽ nhầm màn nhân viên: vẽ lại một lần. */

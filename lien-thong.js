@@ -13,7 +13,7 @@ var VXLT = (function () {
     if (typeof ME === 'undefined' || !ME) return; if (tk !== ME.ma_tk) { tk = ME.ma_tk; A = null; IX = {}; SD = {}; luc = 0; tat = false; dang = null; chuoi = '' }
     /* 30/12: lúc vừa mở app, màn chính chưa có chỗ nào cần nhãn thì đợi 5 giây, nhường máy chủ cho số liệu chính */
     if (!moi && !A && !luc && !tat && !document.querySelector('[data-lt],[data-ltd]')) { if (MO.tk !== tk) { MO = { tk: tk, luc: Date.now() }; setTimeout(function () { tai() }, 5100) } if (Date.now() - MO.luc < 5000) return dang }
-    if (tat || dang || (!moi && Date.now() - luc < 120000)) return dang; var ai = tk; luc = Date.now();
+    if (tat || dang || (!moi && (window.denLuot ? !denLuot(luc, 10) : Date.now() - luc < 600000))) return dang; var ai = tk; luc = Date.now();
     return dang = rpc('u_lien_thong', {}).then(function (a) { dang = null; if (ai !== tk || !ME) return; var c = JSON.stringify(a || []); if (c !== chuoi) { chuoi = c; dat(a || []); veHet(); if (ME.vai_tro === 'ASM' && S.page === 'a_pc' && !document.querySelector('.modal') && window.ASM) ASM.render() } },
       function (e) { dang = null; if (/could not find|schema cache|does not exist/i.test((e && e.message) || '')) tat = true })
   }

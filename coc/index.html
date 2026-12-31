@@ -748,7 +748,9 @@ function start(){var s=sess();if(!s){showLogin('');return}$('#main').innerHTML='
  tok().then(function(){var pre=PA&&PA.ME?loadBase(PA.ME.ma_tk):null;if(pre)pre.catch(function(){});return rest('accounts?select=*&auth_uid=eq.'+s.uid).then(function(r){if(!r.length)throw {code:'AUTH'};ME=r[0];return load(pre)})}).then(render,function(e){
   if(e&&e.code==='AUTH')showLogin('Phiên đăng nhập đã hết.');else if(e&&e.code==='NOSQL')$('#main').innerHTML='<div class="card empty">Máy chủ chưa bật module DATA Cọc (chưa áp SQL 024).</div>';
   else $('#main').innerHTML='<div class="card empty">'+esc((e&&e.message)||'Lỗi kết nối.')+'<br><br><button class="btn p" onclick="start()">Thử lại</button></div>'})}
-document.addEventListener('visibilitychange',function(){if(!document.hidden&&ME&&D&&S.tab!=='nhap'&&!$('#gm')&&Date.now()-LAT>20000){load().then(function(){var d=$('#dm'),dm=d&&$('.det[data-ma]',d);if(dm)refreshDetail(dm.dataset.ma);else keepY(render)},function(){})}});
+/* 31/12: khung Cọc nạp sẵn đang ẩn thì không đọc lại; mở ra hoặc gọi khách xong quay lại thì đọc lại nếu đã quá 5 phút (ASM 1 phút). Việc mình vừa ghi vẫn đọc lại ngay như cũ */
+function denLuot(){var f=window.frameElement;if(f&&!f.getClientRects().length)return false;try{if(f&&parent.ranh&&!parent.ranh())return false}catch(e){}return Date.now()-LAT>(ME.vai_tro==='ASM'?60000:300000)}
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&ME&&D&&S.tab!=='nhap'&&!$('#gm')&&denLuot()){load().then(function(){var d=$('#dm'),dm=d&&$('.det[data-ma]',d);if(dm)refreshDetail(dm.dataset.ma);else keepY(render)},function(){})}});
 var rsz=0;addEventListener('resize',function(){var w=innerWidth>=960;if(w!==rsz&&ME&&D&&S.tab!=='nhap'){rsz=w;/* 27/12: khung nạp sẵn vừa hiện ra để sang mục khác thì đợi hashchange vẽ, đừng kéo về mục cũ */if(parent===window||location.hash.slice(1)===S.tab)render()}});rsz=innerWidth>=960;
 start();
 </script>

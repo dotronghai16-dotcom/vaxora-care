@@ -663,11 +663,14 @@ function kfOff(){var b=$('#kf'),m=$('#main');if(b&&b.style.display!=='none')b.st
 function kfMoi(f){try{var w=f.contentWindow;if(w.drawL&&w.cur===null&&w.innerWidth>=960)w.drawL();if(w.KCLIVE&&w.KCLIVE.moi)w.KCLIVE.moi();else f.contentDocument.dispatchEvent(new Event('visibilitychange'))}catch(e){}}
 window.kfOn=kfOn;window.kfOff=kfOff;window.kfBox=kfBox;
 /* Ghi nhận lúc có ghi dữ liệu (kể cả trong khung Cọc, Khách cũ): rời các màn đó chỉ đọc lại số Hôm nay khi thật sự có ghi */
-function kfBoc(w){try{var o=w.fetch;if(!o||o.__kf)return;var n=function(u,op){var s=String(u&&u.url||u),r=s.match(/\/rpc\/(\w+)/);if(op&&op.method&&op.method!=='GET'&&!/\/auth\//.test(s)&&!(r&&/^u_(kc_(ds|asm|hoat_dong|chi_tiet|xem_thu|dot_xoa|bao_cao|khoa|dong_bo|hd|bc_ngay)|xoa_(xem|dot)|coc_tai|tai|phien_ban|asm_kho_kh|lien_thong)$/.test(r[1]))){window.__kfGhi=Date.now();if(r&&/^u_kc_/.test(r[1]))window.__kcGhi=Date.now()}return o.apply(this,arguments)};n.__kf=1;w.fetch=n}catch(e){}}
+function kfBoc(w){try{var o=w.fetch;if(!o||o.__kf)return;var n=function(u,op){var s=String(u&&u.url||u),r=s.match(/\/rpc\/(\w+)/);if(op&&op.method&&op.method!=='GET'&&!/\/auth\//.test(s)&&!(r&&/^u_(kc_(ds|asm|hoat_dong|chi_tiet|xem_thu|dot_xoa|bao_cao|khoa|dong_bo|hd|bc_ngay)|xoa_(xem|dot)|coc_tai|tai|phien_ban|asm_kho_kh|lien_thong)$/.test(r[1]))){window.__kfGhi=Date.now();if(r&&/^u_kc_/.test(r[1]))window.__kcGhi=Date.now()}var p=o.apply(this,arguments);if(/\/rest\/v1\//.test(s)){var t0=Date.now();p.then(function(x){if(AN_<t0&&(x.status>=500||Date.now()-t0>5000))NGHI=Date.now()+180000+Math.random()*60000},function(){})}return p};n.__kf=1;w.fetch=n}catch(e){}}
+/* 31/12 (giờ đông máy chủ hết bộ nhớ, 658 lỗi quá giờ một tiếng): mỗi lần gọi khách xong quay lại, app từng đọc lại mọi thứ, máy đang mở thì phút nào cũng hỏi. Nay việc mình vừa ghi vẫn đọc lại ngay, phần của người khác thì NV, QL 10 phút, ASM 3 phút.
+   Máy chủ báo lỗi hoặc một câu quá 5 giây thì nghỉ hỏi ngầm 3-4 phút cho máy thở. AN_: lúc rời app gần nhất, để không tính nhầm thời gian đang gọi điện là máy chủ chậm. */
+var NGHI=0,AN_=0;function ranh(){return Date.now()>NGHI}function denLuot(luc,phut){return ranh()&&Date.now()-(luc||0)>phut*60000}window.ranh=ranh;window.denLuot=denLuot;document.addEventListener('visibilitychange',function(){if(document.hidden)AN_=Date.now()});
 kfBoc(window);
 /* Tải sẵn khung Data Cọc khi máy rảnh sau đăng nhập (nhân viên, quản lý), lần đầu bấm Cọc là hiện ngay */
-function kfNapCoc(){if(!ME||ME.vai_tro==='ASM'||!D||document.querySelector('#kf>iframe[data-coc]:not([data-coc^="tn:"])'))return;kfBox().insertAdjacentHTML('beforeend','<iframe class="cocf" data-coc="my" title="Data Cọc" src="coc/?v=1230a&embed=1#my"></iframe>')}
-function cocShow(m,t){var k=kfOn('iframe[data-coc]:not([data-coc^="tn:"])','<iframe class="cocf" data-coc="'+t+'" title="Data Cọc" src="coc/?v=1230a&embed=1#'+t+'"></iframe>'),f=k.f;if(k.cu&&f.dataset.coc!==t){f.dataset.coc=t;try{f.contentWindow.location.hash=t}catch(_){}}cocFit()}
+function kfNapCoc(){if(!ME||ME.vai_tro==='ASM'||!D||document.querySelector('#kf>iframe[data-coc]:not([data-coc^="tn:"])'))return;kfBox().insertAdjacentHTML('beforeend','<iframe class="cocf" data-coc="my" title="Data Cọc" src="coc/?v=1231a&embed=1#my"></iframe>')}
+function cocShow(m,t){var k=kfOn('iframe[data-coc]:not([data-coc^="tn:"])','<iframe class="cocf" data-coc="'+t+'" title="Data Cọc" src="coc/?v=1231a&embed=1#'+t+'"></iframe>'),f=k.f;if(k.cu&&f.dataset.coc!==t){f.dataset.coc=t;try{f.contentWindow.location.hash=t}catch(_){}}cocFit()}
 /* Trắc nghiệm (06/12): khung nhúng trang tn/, cùng cách với Data Cọc */
 /* 16/12 (anh Hải: Trắc nghiệm tải lâu): giữ sẵn trang Trắc nghiệm, quay lại không tải lại; quá 5 phút thì vẽ lại tab đang mở (không khi đang làm bài) */
 function tnShow(m,t){var k=kfOn('iframe[data-coc^="tn:"]','<iframe class="cocf" data-coc="tn:'+t+'" title="Trắc nghiệm" src="tn/?v=1229a&embed=1#'+t+'"></iframe>'),f=k.f;if(!k.cu)f.__luc=Date.now();
@@ -840,9 +843,9 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&BL.open)blC
 function blNav(p){if(S.blPg&&/^tn_/.test(S.blPg)&&!/^tn_/.test(p)&&ME&&ME.vai_tro!=='ASM'){S.tnAt=0;tnEnsure()}S.blPg=p}
 /* Dữ liệu cọc về: cập nhật chuông; chỉ vẽ lại Hôm nay khi có thay đổi, và giữ nguyên ô tìm kiếm đang gõ */
 function agRe(ch){blUpd();if(!ch||!D||S.page!=='today'||document.querySelector('.modal'))return;var a=document.activeElement,id=a&&a.id,pos=null;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){if(id!=='gq')return;pos=a.selectionStart}render();if(id==='gq'){var q=$('#gq');if(q){q.focus();try{q.setSelectionRange(pos,pos)}catch(_){}}}}
-/* Tự làm mới khi app đang mở: bài trắc nghiệm 2 phút, cọc 5 phút, CTKM 10 phút; tạm dừng khi ẩn app */
-setInterval(function(){if(!ME||ME.vai_tro==='ASM'||!D||document.hidden)return;var n=Date.now();if(!S.tnAt||n-S.tnAt>120000)tnEnsure();if(!S.cocAt||n-S.cocAt>300000)cocEnsure();if(!S.ctkmAt||n-S.ctkmAt>600000)ctkmEnsure();blUpd()},30000);
-document.addEventListener('visibilitychange',function(){if(document.hidden||!ME||ME.vai_tro==='ASM'||!D)return;if(Date.now()-(S.tnAt||0)>30000)tnEnsure();blUpd()});
+/* Tự làm mới khi app đang mở: bài trắc nghiệm, cọc 10 phút, CTKM 60 phút; tạm dừng khi ẩn app hoặc máy chủ đang chậm */
+setInterval(function(){if(!ME||ME.vai_tro==='ASM'||!D||document.hidden)return;if(denLuot(S.tnAt,S.tnErr?3:10))tnEnsure();if(S.cocAt===1||denLuot(S.cocAt,S.cocErr?3:10))cocEnsure();if(denLuot(S.ctkmAt,S.ctkmErr?3:60))ctkmEnsure();blUpd()},30000);
+document.addEventListener('visibilitychange',function(){if(document.hidden||!ME||ME.vai_tro==='ASM'||!D)return;if(denLuot(S.tnAt,10))tnEnsure();blUpd()});
 function given2(n){var p=String(n||'').trim().split(/\s+/);return p[p.length-1]||''}
 function hay(t){var c=D.cus[t.ma_khach]||{},l=(D.links[t.ma_khach]||[]).map(function(x){return x.sdt+' '+x.ho_ten}).join(' ');return (t.ma_luot+' '+t.ma_khach+' '+(c.ho_ten||'')+' '+(c.ma_tcqg||'')+' '+l).toLowerCase()}
 function card(t,i){var c=D.cus[t.ma_khach]||{},l=(D.links[t.ma_khach]||[])[0]||{},age=ageDays(t.d_giao),last=D.lastAny[t.ma_luot],tg='',mob=open_(t)&&mine_(t)&&S.tab==='need',dsk=innerWidth>=960;
@@ -1074,7 +1077,7 @@ $('#lf').onsubmit=function(ev){ev.preventDefault();var b=$('#lbtn');b.disabled=t
 /* 30/12 (anh Hải quay màn hình: cuộn bị giật): thanh địa chỉ trên điện thoại co giãn hoặc bàn phím bật lên chỉ đổi chiều cao, không vẽ lại. Đổi chiều ngang mới vẽ lại */
 var RONG=innerWidth;addEventListener('resize',function(){if(innerWidth===RONG)return;RONG=innerWidth;if(ME&&D)render()});
 function dsig(){return D?D.turns.length+':'+D.tt.length+':'+D.turns.map(function(t){return t.ma_luot+t.trang_thai+(t.d_xong||'')}).join(','):''}
-document.addEventListener('visibilitychange',function(){if(!document.hidden&&ME&&D&&Date.now()-loadedAt>30000){var s0=dsig();load(true).then(function(){if(dsig()!==s0)render()},function(){})}});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&ME&&D&&denLuot(loadedAt,ME.vai_tro==='ASM'?3:10)){var s0=dsig();load(true).then(function(){if(dsig()!==s0)render()},function(){})}});
 document.addEventListener('click',function(e){var t=e.target;if(t&&t.closest&&t.closest('#lkside')&&window.MSG)MSG.lookup();var b=t&&t.closest&&t.closest('[data-tvt]'),c=b&&window.MSG&&D&&D.cus[b.dataset.tvt];if(c)MSG.lookup({tab:'tuoi',kh:{khoa:'KH:'+c.ma_khach,ten:c.ho_ten,ns:c.ngay_sinh,gt:c.gioi_tinh}})});
 /* hộp thả xuống Xuất file: bấm một lựa chọn thì đóng hộp */
 document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('.xpm .btn');if(b&&b.id!=='nv-go'){var d=b.closest('details');if(d)setTimeout(function(){d.open=false},0)}});
@@ -1084,12 +1087,12 @@ start();
 </script>
 <script src="caunoi.js?v=1012a"></script>
 <script src="coc-chung.js?v=1230c"></script>
-<script src="lien-thong.js?v=1230a"></script>
+<script src="lien-thong.js?v=1231a"></script>
 <script src="app.js?v=20261230a"></script>
 <script src="bieu-do.js?v=1229a"></script>
 <script src="cong-viec.js?v=1229a"></script>
 <script src="nhan-xet.js?v=1229a"></script>
-<script src="tttc.js?v=1230c"></script>
+<script src="tttc.js?v=1231a"></script>
 <script src="khai-truong.js?v=1229e"></script>
 </body>
 </html>
