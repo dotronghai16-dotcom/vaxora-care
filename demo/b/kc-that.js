@@ -311,8 +311,8 @@ $('#fn').placeholder='Ví dụ: Bé Nguyễn Gia An';$('#fph').placeholder='Ví 
 K=[];cur=null;$('#dt').innerHTML='<div class="cs-empty">Chọn một khách ở danh sách.</div>';drawL();chk();
 var HIEN=!!(window.frameElement&&window.frameElement.hasAttribute('data-kcf'));
 window.KCLIVE.tat=function(){return TAT};/* 16/12: Quản lý khách cũ dùng lại số đã tải */window.KCLIVE.ready=taiDs(1);
-/* 15/12: khung được giữ sẵn khi chuyển menu; quay lại sau 30 giây thì đọc lại danh sách (đang mở hộp ghi, đang gõ, hoặc đang xem một khách trên điện thoại thì để nguyên) */
-var lucTai=Date.now();window.KCLIVE.moi=function(){var a=document.activeElement;if(dangGhi||document.querySelector('.mm')||(innerWidth<960&&cur!==null)||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))||Date.now()-lucTai<30000)return;lucTai=Date.now();window.KCLIVE.ready=taiDs(1)};
+/* 15/12: khung được giữ sẵn khi chuyển menu; quay lại sau 5 phút (ASM 30 giây) thì đọc lại danh sách, vừa ghi thì đọc lại ngay (đang mở hộp ghi, đang gõ, hoặc đang xem một khách trên điện thoại thì để nguyên) */
+var lucTai=Date.now();window.KCLIVE.moi=function(){var a=document.activeElement;if(dangGhi||document.querySelector('.mm')||(innerWidth<960&&cur!==null)||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))||Date.now()-lucTai<(ME.vai_tro==='ASM'?30000:300000)||(P.ranh&&!P.ranh()))return;lucTai=Date.now();window.KCLIVE.ready=taiDs(1)};
 /* mở đúng khách, đúng mục hoặc đúng ngày khi bấm từ màn khác. 19/12: gọi được cả khi khung đã giữ sẵn (trước đây chỉ chạy lúc khung mới tải nên bấm một khách lại ra khách đầu danh sách) */
 window.KCLIVE.loc=function(){var ma=P.KCMA||'',x=P.KCLOC;P.KCMA='';P.KCLOC=null;if(!ma&&!x)return;
  if(x&&x.nap){window.KCLIVE.nap(true);if(x.tep)docTep(x.tep);return}
