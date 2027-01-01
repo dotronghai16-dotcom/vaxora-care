@@ -33,16 +33,25 @@ window.KCPC=function(cd){moKc('kc_nhap',{chia:1,cd:cd||''})};   /* nạp file xo
 /* 01/01 (anh Hải: Tổng quan, Kho Data chưa thấy hết data trong app): tổng từng nguồn = đã giao + để chung chờ nhận + chưa giao, dùng chung cho hai màn. Khách cũ đếm theo việc (một khách có thể có nhiều việc) */
 function tongNg(){if(MAU||!D)return null;var L=dbMuc(),g=kcGiao(),n=function(l){return dbSo(L,l).giao},o={data:Object.keys(D.cus).length,coc:dbSan('coc')?n('coc'):null,kc:dbSan('kc')&&g?n('kc')+g.cho+g.chua:null};o.ca=o.coc==null||o.kc==null?null:o.data+o.coc+o.kc;return o}
 function svc(n){return n==null?'…':sv(n)}
-var KHO_NG=[['data','Data TCQG',''],['coc','Data Cọc','coc_ds'],['kc','Khách cũ','kc_tt']];
-window.VXKHO=function(){var o=tongNg();if(!o)return '';return '<div class="khng" id="khng"><span class="meta">Cả app <b>'+svc(o.ca)+'</b></span>'+KHO_NG.map(function(x){var t='<i class="cvd bl-'+x[0]+'"></i>'+x[1]+'<em>'+svc(o[x[0]])+'</em>';return x[2]?'<button type="button" class="chip" data-khng="'+x[2]+'" title="Mở kho '+x[1]+'">'+t+'</button>':'<span class="chip dx" aria-current="true" title="Đang xem">'+t+'</span>'}).join('')+'</div>'};
+var KHO_NG=[['data','Data TCQG'],['coc','Data Cọc'],['kc','Khách cũ']];
+/* 01/01 (anh Hải: bấm loại data nào thì đổi dữ liệu ngay trong Kho Data, không nhảy sang menu khác). Danh sách một nguồn lấy từ số đã có trên máy; khách cũ chưa giao thì đọc thêm một lần */
+var KHK={tk:'',luc:0,a:null,dang:false,loi:false},KHM={};
+function khoDu(){if(KHK.tk!==ME.ma_tk)KHK={tk:ME.ma_tk,luc:0,a:null,dang:false,loi:false};var g=DB.kc;if(!g||g.du!==false||!(g.kho&&g.kho.so)||KHK.dang||Date.now()-KHK.luc<60000)return;KHK.dang=true;var o=KHK;
+ KCDS(false,true).then(function(a){if(o!==KHK)return;var moi=!o.a||o.a!==a;o.a=a;o.dang=o.loi=false;o.luc=Date.now();if(moi)khoLai()},function(){if(o!==KHK)return;o.dang=false;o.loi=true;o.luc=Date.now();khoLai()})}
+function khoLai(){if(ME&&S.page==='a_kho'&&window.KHOLOAI&&KHOLOAI()&&!document.querySelector('.modal')){var e=document.activeElement;if(e&&/^(INPUT|SELECT)$/.test(e.tagName)&&document.getElementById('main').contains(e))return;var y=window.pageYOffset;render();window.scrollTo(0,y)}}
+window.VXKL=function(l){if(MAU||!D||!dbSan(l))return null;if(l==='kc')khoDu();var M=dbMuc(),k=l==='kc'?KHK.a:null;if(KHM.M===M&&KHM.l===l&&KHM.k===k)return KHM.o;var G=DB[l],R={},ds=[];G.forEach(function(x){R[l==='coc'?x.ma_coc:x.ma_kc]=x});
+ M.forEach(function(x){if(x.loai!==l)return;var g=R[x.id]||{};ds.push({x:x,sdt:g.sdt||'',ma:l==='kc'?g.ma_lcv||'':'',tt:x.tt!=='cho'?x.tt:g.id_shop||g.nhan_them?'chung':'kho'})});
+ if(k)k.forEach(function(g){if(R[g.ma_kc]||g.trang_thai==='HUY'||g.ma_tk_cham)return;ds.push({x:{loai:'kc',id:g.ma_kc,ten:g.ho_ten||'',phu:g.vaccine||'',ng:'',shop:g.id_shop,ns:g.ngay_sinh||'',cdTen:g.ten_chu_de||'',d_giao:null},sdt:g.sdt||'',ma:g.ma_lcv||'',tt:g.id_shop||g.nhan_them?'chung':'kho'})});
+ KHM={M:M,l:l,k:k,o:{ds:ds,thieu:l==='kc'&&G.du===false&&G.kho&&!k?G.kho.so:0,loi:KHK.loi}};return KHM.o};
+window.VXKHO=function(){var o=tongNg();if(!o)return '';return '<div class="khng" id="khng"><span class="meta">Cả app <b>'+svc(o.ca)+'</b></span>'+KHO_NG.map(function(x){var on=x[0]===(window.KHOLOAI&&KHOLOAI()||'data');return '<button type="button" class="chip'+(on?' dx':'')+'" data-khng="'+x[0]+'" aria-pressed="'+on+'"><i class="cvd bl-'+x[0]+'"></i>'+x[1]+'<em>'+svc(o[x[0]])+'</em></button>'}).join('')+'</div>'};
 function khoNg(){var e=document.getElementById('khng'),h=e&&window.VXKHO();if(h&&e.outerHTML!==h&&e._h!==h){var d=document.createElement('div');d.innerHTML=h;d.firstChild._h=h;e.replaceWith(d.firstChild)}}
-document.addEventListener('click',function(e){var b=ME&&e.target&&e.target.closest&&e.target.closest('[data-khng]');if(b)go(b.dataset.khng)});
+document.addEventListener('click',function(e){var b=ME&&e.target&&e.target.closest&&e.target.closest('[data-khng]');if(b&&window.KHOMO)KHOMO(b.dataset.khng)});
 window.VXNGUON=function(kho,tong,cho){if(MAU||!D)return '';var L=dbMuc().filter(function(x){return x.tt!=='cho'}),g=kcGiao(),con=g?g.chua:0,TG=tongNg();
  function go(p,t){return '<button type="button" class="ksl" data-go="'+p+'">'+t+'</button>'}
  function dong(l,ten,phu,chua){var s=dbSan(l),r=dbSo(L,l),p=r.giao?Math.round(r.lam/r.giao*100):0,o=function(n,c){return lsO(n,c,null,null,l)};
   return '<tr class="h-'+l+'"><td><i class="cvd bl-'+l+'"></i>'+ten+(phu?'<small>'+phu+'</small>':'')+'</td><td class="num ngt0"><b>'+svc(TG[l])+'</b></td>'+(s?[o(r.giao,'tat'),o(r.chua,'chua'),'<span class="ngl">'+o(r.lam,'lam')+' <i class="bqs">'+p+'%</i></span><span class="bar2"><i style="width:'+p+'%"></i></span>',r.tre?'<span class="ngt">'+o(r.tre,'tre')+'</span>':'0']:['…','…','…','…']).map(function(v){return '<td class="num">'+v+'</td>'}).join('')+'<td class="num">'+chua+'</td></tr>'}
  return '<div class="card ngk"><table data-nopg><thead><tr><th>Nguồn khách</th><th class="num">Tổng</th><th class="num">Được giao</th><th class="num">Chưa làm</th><th class="num">Đã làm</th><th class="num">Quá hạn</th><th class="num">Chưa giao</th></tr></thead><tbody>'+
-  dong('data',go('a_kho','Data TCQG'),cho?sv(cho)+' chờ Quản lý chia':'',kho?'<button type="button" class="ksn" data-go="a_pc">'+sv(kho)+'</button>':'0')+
+  dong('data',go('a_kho','Data TCQG'),[cho?sv(cho)+' chờ Quản lý chia':'',TG.data&&dbSan('data')&&dbSo(L,'data').giao+kho>TG.data?sv(dbSo(L,'data').giao+kho-TG.data)+' khách giao lần hai':''].filter(Boolean).join(' · '),kho?'<button type="button" class="ksn" data-go="a_pc">'+sv(kho)+'</button>':'0')+
   dong('coc',go('coc_tq','Data Cọc'),'','–')+
   dong('kc',go('kc_tt','Khách cũ'),'Đếm theo việc cần chăm'+(g&&g.cho?' · '+sv(g.cho)+' để chung, chờ nhận':''),g?con?'<button type="button" class="ksn" data-kcchia>'+sv(con)+'</button>':'0':'…')+caApp()+'</tbody></table></div>';
  function caApp(){if(TG.ca==null)return '';var r=dbSo(L,'*'),p=r.giao?Math.round(r.lam/r.giao*100):0;return '<tr class="ngca"><td><b>Cả app</b></td>'+[sv(TG.ca),lsO(r.giao,'tat'),lsO(r.chua,'chua'),lsO(r.lam,'lam')+' <i class="bqs">'+p+'%</i>',lsO(r.tre,'tre'),sv(kho+con)].map(function(v){return '<td class="num"><b>'+v+'</b></td>'}).join('')+'</tr>'}};
@@ -306,7 +315,7 @@ window.DBCON=function(l){var a=DB[l],o={};if(!a)return null;a.forEach(function(k
 var dbDaVe='';
 function dbKyThem(){return DB.tk+'|'+DB.xong+'|'+(DB.doi||0)+'|'+agY(new Date())}
 function dbCapNhat(){if(!ME||!D)return;dbVeSheet();if(home())todayRow();if(document.querySelector('.modal'))return;var p=S.page;if(p==='kc_tt'){if(soThat.ve)soThat.ve();return}if(p==='today'){dbVe();return}if(p==='data'){dbGomTrang(document.getElementById('main'));return}
- if(ME.vai_tro==='ASM'){if(p==='a_kho'){khoNg();return}if(p==='a_tq'||p==='a_bc'){var ky=dbKyThem();if(ky!==dbDaVe){dbDaVe=ky;var cu=window.pageYOffset;render();window.scrollTo(0,cu)}}return}
+ if(ME.vai_tro==='ASM'){if(p==='a_kho'){if(window.KHOLOAI&&KHOLOAI()){var kk=dbKyThem();if(kk!==dbDaVe){dbDaVe=kk;khoLai()}}khoNg();return}if(p==='a_tq'||p==='a_bc'){var ky=dbKyThem();if(ky!==dbDaVe){dbDaVe=ky;var cu=window.pageYOffset;render();window.scrollTo(0,cu)}}return}
  if(p==='hist'||p==='kpi'||p==='team'){var y=window.pageYOffset;render();window.scrollTo(0,y)}}
 
 /* Số ngày trễ. Cọc và Data TCQG theo treMoc: đã hẹn thì quá ngày hẹn, chưa hẹn thì mốc D+1, D+3, D+7 (phiếu sắp hết hạn, hết hạn tính riêng).
