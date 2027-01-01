@@ -3723,7 +3723,20 @@ var MSG = (function () {
   }
 
   /* ---------- ảnh đính kèm: gợi ý theo khách và vaccine, nhân viên chọn rồi chia sẻ ---------- */
-  function loadFiles() { if (D.files !== undefined || D.filesLoading) return; D.filesLoading = true; rest('lib_files?select=id,ten,thu_muc,chu_de,nhom,mime,duong_dan,anh_nho&dang_dung=eq.CO&order=thoi_gian.desc&limit=300').then(function (a) { D.files = a; D.filesLoading = false; if (S && host) draw(true) }, function () { D.files = []; D.filesLoading = false }) }
+  /* 01/01: ảnh nhỏ nặng 80 KB mà lần nào mở Soạn tin cũng tải lại. Ảnh nhỏ của một tệp không bao giờ đổi: giữ trên máy theo mã tệp, chỉ hỏi danh sách và ảnh nhỏ của tệp mới */
+  var ANH = null;
+  function loadFiles() {
+    if (D.files !== undefined || D.filesLoading) return; D.filesLoading = true;
+    var cot = 'lib_files?select=id,ten,thu_muc,chu_de,nhom,mime,duong_dan', dk = '&dang_dung=eq.CO&order=thoi_gian.desc&limit=300';
+    (ANH ? Promise.resolve(ANH) : LUU.doc('anh')).then(function (x) {
+      if (!x) return rest(cot + ',anh_nho' + dk).then(function (a) { var o = {}; a.forEach(function (f) { o[f.id] = f.anh_nho || '' }); ANH = o; LUU.ghi('anh', o); return a });
+      return rest(cot + dk).then(function (a) {
+        var thieu = a.filter(function (f) { return !(f.id in x) }).map(function (f) { return f.id });
+        return (thieu.length ? rest('lib_files?select=id,anh_nho' + (thieu.length > 40 ? '' : '&id=in.(' + thieu.map(encodeURIComponent).join(',') + ')') + dk) : Promise.resolve([])).then(function (b) {
+          var o = {}; b.forEach(function (f) { x[f.id] = f.anh_nho || '' }); a.forEach(function (f) { o[f.id] = x[f.id] || ''; f.anh_nho = o[f.id] || null }); ANH = o; if (b.length) LUU.ghi('anh', o); return a })
+      })
+    }).then(function (a) { D.files = a; D.filesLoading = false; if (S && host) draw(true) }, function () { D.files = []; D.filesLoading = false })
+  }
   function group() { var c = cust(), d = custDays(c); if (d == null) return ''; return d < 9 * 365 ? 'NHI' : d < 18 * 365 ? 'TRE_LON' : 'NGUOI_LON' }
   function imgScore(f, names, grp) {
     var sc = 0, fc = fk(f.chu_de); if (fc && names.some(function (n) { return n.indexOf(fc) >= 0 || fc.indexOf(n) >= 0 || n.split(/\s+/).some(function (t) { return t.length >= 3 && fc.split(/\s+/).indexOf(t) >= 0 }) })) sc += 3;

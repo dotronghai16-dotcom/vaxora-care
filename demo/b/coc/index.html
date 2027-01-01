@@ -120,7 +120,7 @@ details pre{white-space:pre-wrap;font-size:12px;background:var(--bg);padding:10p
 <nav class="tabs" id="tabs"></nav>
 <main id="main"><div class="empty">Đang tải…</div></main>
 <div id="toast"></div>
-<script src="../coc-chung.js?v=1230c"></script>
+<script src="../coc-chung.js?v=0102a"></script>
 <script src="../bieu-do.js?v=1229a"></script>
 <script>
 'use strict';
@@ -178,9 +178,12 @@ function gHtml(t){if(!t)return '';var g=group(t);if(g)return 'Nhóm: <b>'+esc(g)
 var ME=null,D=null,S={tab:null,f:'can',q:'',sel:null,shop:'',nv:'',per:'thang'};
 /* 30/12: luật kết quả, cấu hình, tên người, tên Shop ít đổi: nhân viên và quản lý dùng lại trong 10 phút (như trang chính). ASM luôn đọc mới. */
 var ID_={};function itDoi(p){if(!ME||ME.vai_tro==='ASM')return rest(p);var x=ID_[p];if(x&&x.tk===ME.ma_tk&&Date.now()-x.luc<600000)return x.p.then(sao_);x=ID_[p]={tk:ME.ma_tk,luc:Date.now(),p:rest(p)};x.p.catch(function(){if(ID_[p]===x)delete ID_[p]});return x.p.then(sao_)}function sao_(a){return JSON.parse(JSON.stringify(a))}
-var LAT=0;function loadBase(tk){return Promise.all([VC.tai(tk,rpc,rest),itDoi('result_rules?select=*&dang_dung=eq.true&order=thu_tu.asc'),itDoi('app_config?select=*'),itDoi('accounts?select=ma_tk,ho_ten,vai_tro,id_shop,trang_thai'),itDoi('shops?select=*')])}
+/* 01/01: đang nằm trong app thì nhân viên, quản lý lấy luôn bốn phần này của trang chính (đọc chưa quá 10 phút), khỏi hỏi máy chủ thêm bốn câu. ASM vẫn đọc mới */
+function nenCha(tk){var d=PA&&PA.D,L=function(o){return Object.keys(o).map(function(k){return o[k]})};if(!d||!PA.ME||PA.ME.ma_tk!==tk||PA.ME.vai_tro==='ASM'||!d.rr||!d.rr.length||!(Date.now()-PA.loadedAt<600000))return null;
+ return sao_([d.rr.filter(function(x){return x.dang_dung}),Object.keys(d.cfg).map(function(k){return {khoa:k,gia_tri:d.cfg[k]}}),L(d.acc),L(d.shops)])}
+var LAT=0;function loadBase(tk){var n=nenCha(tk);return Promise.all([VC.tai(tk,rpc,rest)].concat(n||[itDoi('result_rules?select=*&dang_dung=eq.true&order=thu_tu.asc'),itDoi('app_config?select=*'),itDoi('accounts?select=ma_tk,ho_ten,vai_tro,id_shop,trang_thai'),itDoi('shops?select=*')]))}
 function load(pre){
- return Promise.all([pre||loadBase(ME.ma_tk),rest('coc_tap?select=ma_coc,kenh,luc&ma_tk=eq.'+encodeURIComponent(ME.ma_tk)+'&order=luc.desc&limit=5000')]).then(function(x){var b=x[0],k=b[0];
+ return Promise.all([pre||loadBase(ME.ma_tk),VC.tap?VC.tap(ME.ma_tk,rest,true):rest('coc_tap?select=ma_coc,kenh,luc&ma_tk=eq.'+encodeURIComponent(ME.ma_tk)+'&order=luc.desc&limit=5000')]).then(function(x){var b=x[0],k=b[0];
   var d={phieu:k.phieu,vx:k.vx,ghi:{},sdt:k.sdt,tap:{},rr:b[1],cfg:{},acc:{},shops:{}};d.vt=k.phieu.some(VC.file);
   k.ghi.forEach(function(x){(d.ghi[x.ma_coc]=d.ghi[x.ma_coc]||[]).push(x)});x[1].forEach(function(x){(d.tap[x.ma_coc]=d.tap[x.ma_coc]||[]).push(x)});
   b[2].forEach(function(x){d.cfg[x.khoa]=x.gia_tri});b[3].forEach(function(x){d.acc[x.ma_tk]=x});b[4].forEach(function(x){d.shops[x.id_shop]=x});
@@ -358,7 +361,7 @@ function byMa(ma){for(var i=0;i<D.phieu.length;i++)if(D.phieu[i].ma_coc===ma)ret
 function refreshDetail(ma){var d=$('#dm'),c=byMa(ma),sh=d&&$('.sheet',d);if(sh&&c){var y=sh.scrollTop;sh.innerHTML=detail(c,1);bindDetail(d);sh.scrollTop=y;S.dirty=1;return}if(d){openDetail(ma);return}keepY(render)}
 var AWAY={};document.addEventListener('visibilitychange',function(){var now=Date.now();Object.keys(AWAY).forEach(function(k){var x=AWAY[k];if(now-x.at>4*3600e3)return;if(document.hidden){if(x.hid==null)x.hid=now}else if(x.hid!=null){x.away+=Math.round((now-x.hid)/1000);x.hid=null}})});
 function tap(ma,kenh){if(kenh==='GOI')AWAY[ma]={at:Date.now(),away:0,hid:null};(D.tap[ma]=D.tap[ma]||[]).unshift({ma_coc:ma,kenh:kenh,luc:new Date().toISOString()});
- rpc('u_coc_tap',{p_ma_coc:ma,p_kenh:kenh,p_roi_giay:0,p_req:rid()}).then(function(){setTimeout(function(){refreshDetail(ma)},400)},function(e){D.tap[ma].shift();fail(e)})}
+ rpc('u_coc_tap',{p_ma_coc:ma,p_kenh:kenh,p_roi_giay:0,p_req:rid()}).then(function(){if(kenh==='GOI'&&AWAY[ma])AWAY[ma].nhan=Date.now();setTimeout(function(){refreshDetail(ma)},400)},function(e){D.tap[ma].shift();fail(e)})}
 function copyOld(t){var a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove()}
 function copyText(t){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).catch(function(){copyOld(t)});copyOld(t);return Promise.resolve()}
 function bindDetail(root){var det=$('.det[data-ma]',root);if(!det)return;var ma=det.dataset.ma;
@@ -406,6 +409,10 @@ function vxGrp(t){var b=bo(t);for(var i=0;i<VX.length;i++)if(VX[i][0].test(b))re
   h+='<label class="fl">Ghi chú'+(x&&x.ghi_chu_bb?' <em>*</em>':' (tùy ý)')+'<textarea id="g-note" placeholder="'+esc(x&&x.goi_y_ghi_chu||'Nội dung trao đổi với khách')+'">'+esc(F.note||'')+'</textarea></label>';
   h+='<div id="g-err"></div><div class="acts"><button class="btn p w" id="g-save"'+(F.ma?'':' disabled')+'>Lưu lần '+n+'</button></div><div class="muted small" style="text-align:center;margin-top:6px">Lưu xong có 2 phút để Hoàn tác</div></div>';
   return h}
+ /* 01/01: bấm Gọi chưa đủ 15 giây thì máy chủ không nhận. Đếm ngược ngay trên nút Lưu, đủ giờ nút tự mở; chỉ đổi chữ trên nút, không vẽ lại màn */
+ var dem=0;
+ function cho(){var g=curRound(c).goi,a=AWAY[c.ma_coc],t=a?Math.max(a.at,a.nhan||0):g,q=(Date.now()-t)/1000;return ll||!g||q<-2||cfg('bat_buoc_bam_goi',1)!==1?0:Math.max(0,Math.ceil(cfg('min_giay_goi',15)-q))}
+ function nutLuu(){clearTimeout(dem);var b=$('#g-save',d),w=cho();if(!b||!d.isConnected)return;b.disabled=!F.ma||w>0;b.textContent=w?'Gọi xong rồi ghi: còn '+w+' giây':'Lưu lần '+n;if(w)dem=setTimeout(nutLuu,500)}
  function keep(){var v=function(id){var e=$('#'+id,d);return e?e.value:undefined};['hen','vac','ngay','noi','note','vk'].forEach(function(k){var x=v('g-'+k);if(x!==undefined)F[k]=x})}
  function paint(){var sh0=d.querySelector('.sheet'),y0=sh0?sh0.scrollTop:0;d.innerHTML=body();var sh1=d.querySelector('.sheet');if(sh1&&y0)sh1.scrollTop=y0;
   $('[data-x]',d).onclick=function(){d.remove()};
@@ -415,8 +422,8 @@ function vxGrp(t){var b=bo(t);for(var i=0;i<VX.length;i++)if(VX[i][0].test(b))re
   $$('[data-tiep]',d).forEach(function(b){b.onclick=function(){keep();F.tiep=b.dataset.tiep==='1';paint()}});
   $$('[data-vg]',d).forEach(function(b){b.onclick=function(){keep();var g=b.dataset.vg;if(g==='__o'){F.vko=!F.vko;paint();if(F.vko){var k=$('#g-vk',d);if(k)k.focus()}return}var a=(F.vks||[]).slice(),i=a.indexOf(g);if(i>=0)a.splice(i,1);else a.push(g);F.vks=a;paint()}});
   var gv=$('#g-vac',d);if(gv)gv.onchange=function(){keep();if(F.vac!=='__khac')F.tiep=false;paint()};
-  $('#g-save',d).onclick=save}
- function save(){keep();var F=effF(),x=rr(F.ma),e=[];if(F.khac&&!F.vac)e.push('Chọn mũi khách đã tiêm');if(F.khac&&F.vko&&!(F.vk||'').trim())e.push('Gõ tên mũi khác hoặc bỏ chọn "Mũi khác…"');if(F.khac&&F.vac&&(D.vx[c.ma_coc]||[]).some(function(v){return bo(v.ten)===bo(F.vac)}))e.push('Mũi này có trên phiếu: chọn ngay trong danh sách Mũi đã tiêm');if(F.ma===TIEP&&!D.rr.some(function(o){return o.ma===TIEP}))e.push('Máy chủ chưa bật lựa chọn Tiếp tục chăm sóc (chờ SQL 029)');
+  $('#g-save',d).onclick=save;nutLuu()}
+ function save(){if(cho()){nutLuu();return}keep();var F=effF(),x=rr(F.ma),e=[];if(F.khac&&!F.vac)e.push('Chọn mũi khách đã tiêm');if(F.khac&&F.vko&&!(F.vk||'').trim())e.push('Gõ tên mũi khác hoặc bỏ chọn "Mũi khác…"');if(F.khac&&F.vac&&(D.vx[c.ma_coc]||[]).some(function(v){return bo(v.ten)===bo(F.vac)}))e.push('Mũi này có trên phiếu: chọn ngay trong danh sách Mũi đã tiêm');if(F.ma===TIEP&&!D.rr.some(function(o){return o.ma===TIEP}))e.push('Máy chủ chưa bật lựa chọn Tiếp tục chăm sóc (chờ SQL 029)');
   if(x.can_hen&&!F.hen)e.push('Chọn ngày giờ hẹn');if(x.can_vaccine&&!F.vac&&!F.khac)e.push('Chọn vaccine');if(x.can_ngay_tiem&&!F.ngay)e.push('Chọn ngày tiêm');if(x.can_noi_tiem&&!(F.noi||'').trim())e.push('Nhập nơi tiêm');
   if(x.can_ly_do&&!F.ly)e.push('Chọn lý do');if(x.ghi_chu_bb&&(F.note||'').trim().length<5)e.push('Ghi chú tối thiểu 5 ký tự');if(ll&&!F.lld&&!c.ly_do_len_lai)e.push('Chọn lý do lên lại');
   if(!x.mien_nhan&&!curRound(c).nhan)e.push('Chưa nhắn tin trong lần này (Zalo / SMS / Chép tin)');
@@ -745,7 +752,7 @@ function showLogin(msg){$('#tabs').innerHTML='';$('#who').innerHTML='';$('#main'
   http('POST','/auth/v1/token?grant_type=password',{email:$('#em').value.trim().toLowerCase(),password:$('#pw').value}).then(function(r){b.disabled=false;b.textContent='Đăng nhập';if(r.status!==200){$('#lerr').innerHTML='<div class="err">Email hoặc mật khẩu không đúng.</div>';return}
    setSess({access:r.json.access_token,refresh:r.json.refresh_token,exp:Date.now()+r.json.expires_in*1000,uid:r.json.user.id});start()},function(){b.disabled=false;b.textContent='Đăng nhập';$('#lerr').innerHTML='<div class="err">Không kết nối được. Kiểm tra mạng.</div>'})}}
 function start(){var s=sess();if(!s){showLogin('');return}$('#main').innerHTML='<div class="empty">Đang tải…</div>';
- tok().then(function(){var pre=PA&&PA.ME?loadBase(PA.ME.ma_tk):null;if(pre)pre.catch(function(){});return rest('accounts?select=*&auth_uid=eq.'+s.uid).then(function(r){if(!r.length)throw {code:'AUTH'};ME=r[0];return load(pre)})}).then(render,function(e){
+ tok().then(function(){var pre=PA&&PA.ME?loadBase(PA.ME.ma_tk):null;if(pre)pre.catch(function(){});return (PA&&PA.ME&&PA.ME.auth_uid===s.uid?Promise.resolve([sao_(PA.ME)]):rest('accounts?select=*&auth_uid=eq.'+s.uid)).then(function(r){if(!r.length)throw {code:'AUTH'};ME=r[0];return load(pre)})}).then(render,function(e){
   if(e&&e.code==='AUTH')showLogin('Phiên đăng nhập đã hết.');else if(e&&e.code==='NOSQL')$('#main').innerHTML='<div class="card empty">Máy chủ chưa bật module DATA Cọc (chưa áp SQL 024).</div>';
   else $('#main').innerHTML='<div class="card empty">'+esc((e&&e.message)||'Lỗi kết nối.')+'<br><br><button class="btn p" onclick="start()">Thử lại</button></div>'})}
 /* 31/12: khung Cọc nạp sẵn đang ẩn thì không đọc lại; mở ra hoặc gọi khách xong quay lại thì đọc lại nếu đã quá 5 phút (ASM 1 phút). Việc mình vừa ghi vẫn đọc lại ngay như cũ */

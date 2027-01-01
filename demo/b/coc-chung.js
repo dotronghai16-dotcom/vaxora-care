@@ -50,10 +50,10 @@
   function hoi(t, rpc, dau) {
     if (dau) { t.R = {}; t.C = {}; t.G = {}; t.moc = null; t.max = 0; t.out = null }
     return rpc('u_coc_tai', { p_moc: t.moc, p_ghi: t.max }).then(function (r) {
-      var doi = !t.out; r.ds.forEach(function (d) { if (t.R[d[0]] && JSON.stringify(t.R[d[0]]) === JSON.stringify(d)) return; t.R[d[0]] = d; delete t.C[d[0]]; doi = true });
-      (r.bo || []).forEach(function (m) { if (t.R[m]) { delete t.R[m]; delete t.C[m]; doi = true } });
+      var doi = !t.out; r.ds.forEach(function (d) { if (t.R[d[0]] && JSON.stringify(t.R[d[0]]) === JSON.stringify(d)) return; if (!dau && !t.R[d[0]] && Date.parse(d[12]) < Date.parse(t.moc)) NHAN = Date.now(); t.R[d[0]] = d; delete t.C[d[0]]; doi = true });
+      (r.bo || []).forEach(function (m) { if (t.R[m]) { delete t.R[m]; delete t.C[m]; doi = true; NHAN = Date.now() } });
       r.ghi.forEach(function (g) { var o = {}, c = t.G[g[0]]; KG.forEach(function (k, i) { o[k] = g[i] }); if (g[0] > t.max) t.max = g[0]; if (c && c.huy_luc === o.huy_luc) return; t.G[g[0]] = o; doi = true });
-      if (!dau && Object.keys(t.R).length !== r.so) return hoi(t, rpc, true);
+      if (!dau && Object.keys(t.R).length !== r.so) { NHAN = Date.now(); return hoi(t, rpc, true) }
       t.moc = new Date(Date.parse(r.luc) - 15000).toISOString(); if (doi) t.out = xep(t); if (doi && (dau || !t.cat || r.ds.length || r.ghi.length || r.bo)) cat(t, dau || r.ds.length > 300); return t.out
     })
   }
@@ -68,5 +68,21 @@
     /* đang hỏi dở thì đợi xong rồi hỏi tiếp, để không bỏ sót lần ghi vừa lưu */
     var p = t.p ? t.p.then(chay, chay) : chay(); t.p = p; p.then(function () { if (t.p === p) t.p = null }, function () { if (t.p === p) t.p = null }); return p
   }
-  window.VXCOC = { tai: tai, nhom: nhom, con: con, het: het, file: file, NH: NH, TT: TT, VX: VX, group: group, bo: bo, vn: vn, benh: benh, ten: function (g) { return NH[g][0] }, xoa: function () { T = { tk: '' } } }
+  /* 01/01: lượt bấm gọi, nhắn chỉ có thêm, không sửa, mà mỗi lần lại tải cả lịch sử. Giữ bản mã hoá trên máy, lần sau chỉ hỏi dòng mới.
+     Đọc lại đủ khi có cọc chuyển đến hoặc chuyển đi (NHAN: lượt của cọc ấy được xem hay không cũng đổi theo), và nửa ngày một lần. toi = chỉ lượt của người đang xem (màn Cọc), không thì mọi lượt được xem (Lịch sử, Hôm nay) */
+  var B = {}, NHAN = 0;
+  function tap(tk, rest, toi) {
+    var k = toi ? 'tap_toi' : 'tap', gh = toi ? 5000 : 1000, t = B[k]; if (!t || t.tk !== tk) t = B[k] = { tk: tk, L: null, du: 0, p: null };
+    function chay() {
+      return (t.L || !window.LUU || !vai() ? Promise.resolve() : LUU.doc(k).then(function (x) { if (x && x.b === 1 && !t.L) { t.L = x.L; t.du = x.du } })).then(function () {
+        var dau = !t.L || t.du < NHAN || Date.now() - t.du > 432e5, lon = dau ? 0 : t.L.reduce(function (m, x) { return x.id > m ? x.id : m }, 0);
+        return rest('coc_tap?select=id,ma_coc,ma_tk,kenh,luc' + (toi ? '&ma_tk=eq.' + encodeURIComponent(tk) : '') + (lon ? '&id=gt.' + (lon - 50) : '') + '&order=luc.desc&limit=' + gh).then(function (a) {   /* gối 50 số: lượt của người khác có thể lưu xong muộn hơn số của nó */
+          var co = {}, moi; if (dau) { t.L = a; t.du = Date.now(); moi = true } else { t.L.forEach(function (x) { co[x.id] = 1 }); a = a.filter(function (x) { return !co[x.id] }); if (a.length) { t.L = a.concat(t.L).sort(function (x, y) { return x.luc < y.luc ? 1 : x.luc > y.luc ? -1 : 0 }).slice(0, gh); moi = true } }
+          if (moi && window.LUU && vai()) { clearTimeout(t.hen); t.hen = setTimeout(function () { if (B[k] === t && vai()) LUU.ghi(k, { b: 1, L: t.L, du: t.du }) }, 6000) } return t.L.slice()
+        })
+      }).then(function (kq) { function xem() { return t.du < NHAN ? chay() : kq } return T.p ? T.p.then(xem, xem) : xem() })
+    }
+    var p = t.p ? t.p.then(chay, chay) : chay(); t.p = p; p.then(function () { if (t.p === p) t.p = null }, function () { if (t.p === p) t.p = null }); return p
+  }
+  window.VXCOC = { tai: tai, tap: tap, nhom: nhom, con: con, het: het, file: file, NH: NH, TT: TT, VX: VX, group: group, bo: bo, vn: vn, benh: benh, ten: function (g) { return NH[g][0] }, xoa: function () { T = { tk: '' }; B = {} } }
 })();
