@@ -2,7 +2,7 @@
    ASM xem ở Báo cáo, Quản lý xem ở Lịch sử (chỉ Shop mình). Chỉ đọc. Đơn vị đếm: LƯỢT GHI KẾT QUẢ còn hiệu lực, tính cho người ghi, nên số và danh sách luôn khớp nhau.
    Kết quả Data TCQG, Cọc lấy từ dữ liệu app đã tải; Khách cũ (kèm nội dung ghi) và các lần bấm gọi, nhắn lấy từ u_cv (SQL 058). Máy chủ chưa có 058 thì dùng nhật ký Khách cũ sẵn có, nội dung ghi đọc riêng cho dòng đang hiện. */
 var CV = (function () {
-  var B = { tab: 'cv', k: '0', tu: '', den: '', shop: '', tk: '', loai: '', v: 'KQ', gom: 'ng', q: '', p: 1, het: 0, lui: [] }, KH = { tk: '' }, MEM = {}, hen = 0;
+  var B = { tab: 'th', k: '0', tu: '', den: '', shop: '', tk: '', loai: '', v: 'KQ', gom: 'ng', q: '', p: 1, het: 0, lui: [] }, KH = { tk: '' }, MEM = {}, hen = 0;
   var LOAI = [['data', 'Data TCQG'], ['coc', 'Data Cọc'], ['kc', 'Khách cũ']], TL = { data: 'Data TCQG', coc: 'Data Cọc', kc: 'Khách cũ' };
   var NH = [['tot', 'Hẹn / tiêm', 't-ok'], ['dang', 'Chưa chốt', 't-dang'], ['chua', 'Chưa gặp được', 't-new'], ['dung', 'Từ chối, dừng', 't-late']], NT = {}; NH.forEach(function (x) { NT[x[0]] = x });
   var CHUA = /^(KHONG_NGHE|BAN|KHONG_LL_3_LAN|HET|CHUA_PH|KHONG_GUI)$/, DUNG = /^(DANG_TIEM_NOI_KHAC|NOI_KHAC|TU_CHOI|SAI_SO)$/, TOT = /^(HEN_QUA_TIEM|DY_CHUA_CHOT|DA_TIEM_LC|DA_TIEM_KHAC_TIEP|HEN_TIEM|DY|DA_TIEM)$/;
@@ -90,31 +90,34 @@ var CV = (function () {
     var U = ASM.X.u, CH = U.chieuK(function () { return null }, function (x) { return x.l }, function (x) { return x.shop }, function (x) { return x.tk }); CH[0] = { ma: 'tt', ten: 'Kết quả', P: NH.map(function (n) { return [n[0], n[1], n[0]] }).concat([['GOI', 'Bấm gọi', 'GOI'], ['NHAN', 'Nhắn tin', 'NHAN']]), lay: function (x) { return x.v === 'KQ' ? x.nh : x.v } };
     return U.chieuGon(CH, L)
   }
-  function khoa(gom, x) { return gom === 'ngay' ? agY(new Date(x.t)) : gom === 'gio' ? String(new Date(x.t).getHours()) : gom === 'ng' ? x.tk : gom === 'shop' ? x.shop : x.l }
-  function nhan(gom, k) { return gom === 'ngay' ? dm(dau(k)) : gom === 'gio' ? k + '–' + (+k + 1) + 'h' : gom === 'ng' ? ten(k) : gom === 'shop' ? (k ? shopName(k) : 'Chưa gắn Shop') : TL[k] }
+  function khoa(gom, x) { return gom === 'ngay' ? agY(new Date(x.t)) : gom === 'gio' ? String(new Date(x.t).getHours()) : gom === 'ng' ? x.tk : gom === 'shop' ? x.shop : gom === 'cd' ? x.cd || '-' : gom === 'kq' ? tenKq(x) : x.l }
+  function tenKq(x) { var t = x.kq || 'Chưa rõ'; return (ASM.X.u.bcGop || {})[t] || t }
+  function nhan(gom, k) { return gom === 'ngay' ? dm(dau(k)) : gom === 'gio' ? k + '–' + (+k + 1) + 'h' : gom === 'ng' ? ten(k) : gom === 'shop' ? (k ? shopName(k) : 'Chưa gắn Shop') : gom === 'cd' ? (cat(k) || {}).ten || 'Không gắn chủ đề' : gom === 'kq' ? k : TL[k] }
   function nut(n, ma, lop) { return n ? '<button type="button" class="ksn' + (lop || '') + '" data-cvx="' + esc(ma) + '">' + so(n) + '</button>' : '<span class="meta">0</span>' }
 
-  function tab() { return asm() ? '<div class="chips" style="margin-bottom:10px">' + [['cv', 'Đã làm theo ngày'], ['td', 'Tiến độ từng người']].map(function (x) { return '<button type="button" class="chip' + (B.tab === x[0] ? ' on' : '') + '" data-cv="tab|' + x[0] + '">' + x[1] + '</button>' }).join('') + '</div>' : '' }
+  function tab() { return asm() ? '<div class="chips" style="margin-bottom:10px">' + [['th', 'Tổng hợp'], ['cv', 'Từng việc đã làm'], ['td', 'Tiến độ từng người']].map(function (x) { return '<button type="button" class="chip' + (B.tab === x[0] ? ' on' : '') + '" data-cv="tab|' + x[0] + '">' + x[1] + '</button>' }).join('') + '</div>' : '' }
   function trang() {
-    CVN().tai(); if (!B.tu) { B.tu = ngay(6); B.den = ngay(0) } var gu = document.activeElement && document.activeElement.id === 'cvq' ? document.activeElement.selectionStart : -1; if (gu >= 0) setTimeout(function () { var e = document.getElementById('cvq'); if (e) { e.focus(); e.setSelectionRange(gu, gu) } });
+    CVN().tai(); if (asm() && !B.mo1) { B.mo1 = 1; B.k = '7' } if (!B.tu) { B.tu = ngay(6); B.den = ngay(0) } var gu = document.activeElement && document.activeElement.id === 'cvq' ? document.activeElement.selectionStart : -1; if (gu >= 0) setTimeout(function () { var e = document.getElementById('cvq'); if (e) { e.focus(); e.setSelectionRange(gu, gu) } });
     var cu = B.k === 'tu', g = khoang();
-    var h = '<div class="greet"><h1>' + (asm() ? 'Báo cáo' : 'Lịch sử xử lý') + '</h1><p>' + (asm() ? 'Ai đã làm gì, kết quả ra sao. Bấm số để xem khách.' : 'Shop đã làm gì, kết quả ra sao. Bấm số để xem khách.') + '</p></div>' + tab();
-    h += '<div class="chips ov cvk">' + [['0', 'Hôm nay'], ['1', 'Hôm qua'], ['7', '7 ngày'], ['30', '30 ngày']].map(function (x) { return '<button type="button" class="chip' + (B.k === x[0] ? ' on' : '') + '" data-cv="k|' + x[0] + '">' + x[1] + '</button>' }).join('') +
+    var h = '<div class="greet"><h1>' + (asm() ? 'Báo cáo' : 'Lịch sử xử lý') + '</h1><p>' + (asm() ? B.tab === 'th' ? 'Cả khu vực, từng Shop, từng người. Bấm tên để vào sâu, bấm số để xem khách.' : 'Ai đã làm gì, kết quả ra sao. Bấm số để xem khách.' : 'Shop đã làm gì, kết quả ra sao. Bấm số để xem khách.') + '</p></div>' + tab();
+    h += (th() ? '<div class="thk">' : '') + '<div class="chips ov cvk">' + [['0', 'Hôm nay'], ['1', 'Hôm qua'], ['7', '7 ngày'], ['30', '30 ngày']].map(function (x) { return '<button type="button" class="chip' + (B.k === x[0] ? ' on' : '') + '" data-cv="k|' + x[0] + '">' + x[1] + '</button>' }).join('') +
       '<details class="xp"><summary class="chip' + (cu ? ' on' : '') + '" aria-label="Chọn khoảng ngày">' + ic('clock') + (cu ? ' ' + tenK() : '') + '</summary><div class="xpm"><label class="field" style="margin:0">Từ ngày<input type="date" id="cvtu" max="' + ngay(0) + '" value="' + esc(g[0]) + '"></label><label class="field" style="margin:0">Đến ngày<input type="date" id="cvden" max="' + ngay(0) + '" value="' + esc(g[1]) + '"></label><button type="button" class="btn b1" data-cv="ngay|1">Xem</button></div></details></div>';
-    var x = than(); return h + '<div id="cvb" class="cvb">' + x[0] + '</div><div id="cvkq">' + x[1] + '</div>'
+    var x = than(); return h + '<div id="cvb" class="cvb">' + x[0] + '</div>' + (th() ? '</div>' : '') + '<div id="cvkq">' + x[1] + '</div>'
   }
+  function th() { return asm() && B.tab === 'th' && !!window.BAOCAO }
   function than() {
     tai(); var U = ASM.X.u, san = du(), T = loc(true), L = B.loai ? T.filter(function (x) { return x.l === B.loai }) : T, KQ = L.filter(function (x) { return x.v === 'KQ' }), n = {}, SH, ds, h = '', mot = motNgay();
     KQ.forEach(function (x) { n[x.nh] = (n[x.nh] || 0) + 1 });
     /* lọc: Shop, nhân viên, tìm; Quản lý chỉ một Shop thì không hiện ô Shop */
     var ngu = {}; moi().forEach(function (x) { if (x.v !== 'CHIA' && (!B.shop || x.shop === B.shop)) ngu[x.tk] = (ngu[x.tk] || 0) + (x.v === 'KQ' ? 1 : 0) }); if (B.shop || !asm()) Object.keys(D.acc).forEach(function (k) { var a = D.acc[k]; if (a.trang_thai === 'HOAT_DONG' && a.vai_tro !== 'ASM' && (B.shop ? a.id_shop === B.shop : a.id_shop === ME.id_shop)) ngu[k] = ngu[k] || 0 }); if (B.tk) ngu[B.tk] = ngu[B.tk] || 0;
     SH = asm() ? U.shops().map(function (s) { return [s.id_shop, s.ten_shop] }) : []; ds = Object.keys(ngu).sort(function (a, b) { return ngu[b] - ngu[a] || ten(a).localeCompare(ten(b), 'vi') }).map(function (k) { return [k, ten(k) + (ngu[k] ? ' (' + so(ngu[k]) + ')' : '')] });
-    h += '<div class="tbar2">' + (SH.length ? U.sel('cvshop', [['', 'Tất cả Shop']].concat(SH), B.shop) : '') + U.sel('cvtk', [['', 'Mọi nhân viên']].concat(ds), B.tk) + '<label class="search">' + ic('search') + '<input id="cvq" type="search" placeholder="Tìm khách, nội dung ghi" value="' + esc(B.q) + '" autocomplete="off"></label>' + (asm() ? '<button type="button" class="btn b3" data-cv="csv|1" aria-label="Xuất file">' + ic('download') + '<span>Xuất file</span></button>' : '') + '</div>'; var loc_ = h; h = '';
+    h += '<div class="tbar2' + (th() ? ' thlc' : '') + '">' + (SH.length ? U.sel('cvshop', [['', 'Tất cả Shop']].concat(SH), B.shop) : '') + U.sel('cvtk', [['', 'Mọi nhân viên']].concat(ds), B.tk) + (th() ? '' : '<label class="search">' + ic('search') + '<input id="cvq" type="search" placeholder="Tìm khách, nội dung ghi" value="' + esc(B.q) + '" autocomplete="off"></label>') + (asm() ? '<button type="button" class="btn b3" data-cv="csv|1" aria-label="Xuất file">' + ic('download') + '<span>Xuất file</span></button>' : '') + '</div>'; var loc_ = h; h = '';
     if (KH.loi) h += '<div class="note">Chưa đọc được phần Khách cũ: ' + esc(KH.chu) + ' <button type="button" class="dbl" data-cv="lai|1">Thử lại</button></div>'; else if (!san) return [loc_, '<div class="card"><div class="meta">Đang gom việc của cả ba nguồn…</div></div>'];
     if (KH.cu && CVN().DB.hd && CVN().DB.hd.length >= 3000 && dau(khoang()[0]) < +new Date(CVN().DB.hd[CVN().DB.hd.length - 1].luc)) h += '<div class="note">Khách cũ hiện chỉ đọc được 3.000 việc gần nhất, từ ' + dm(CVN().DB.hd[CVN().DB.hd.length - 1].luc) + '.</div>'; if (KH.thieu && KH.xa > dau(khoang()[0])) h += '<div class="note">Khoảng ngày này quá nhiều việc, chỉ hiện 20.000 việc gần nhất.</div>';
-    if (B.lui.length) h += '<div class="luim" style="margin-bottom:10px">' + VXBD.lui('data-cv="lui|"', 'Quay lại ' + (B.lui[B.lui.length - 1].shop && !B.lui[B.lui.length - 1].tk ? esc(shopName(B.lui[B.lui.length - 1].shop)) : asm() ? 'cả khu vực' : 'cả Shop')) + '</div>';
+    if (B.lui.length && !th()) h += '<div class="luim" style="margin-bottom:10px">' + VXBD.lui('data-cv="lui|"', 'Quay lại ' + (B.lui[B.lui.length - 1].shop && !B.lui[B.lui.length - 1].tk ? esc(shopName(B.lui[B.lui.length - 1].shop)) : asm() ? 'cả khu vực' : 'cả Shop')) + '</div>';
     /* nguồn */
     var tk = T.filter(function (x) { return x.v === 'KQ' }); h += '<div class="chips cvl">' + [['', 'Cả ba nguồn']].concat(LOAI).map(function (l) { var m = l[0] ? tk.filter(function (x) { return x.l === l[0] }).length : tk.length; return '<button type="button" class="chip' + (B.loai === l[0] ? ' on' : '') + '" data-cv="loai|' + l[0] + '">' + (l[0] ? '<i class="cvd bl-' + l[0] + '"></i>' : '') + l[1] + '<em>' + so(m) + '</em></button>' }).join('') + '</div>';
+    if (th()) return [loc_, BAOCAO.than(h)];
     /* 28/12 (anh Hải: nhìn giống Tổng quan): một con số và một thanh kết quả thay cho hàng năm ô. Màu cùng bộ với biểu đồ */
     var nl = {}; KQ.forEach(function (x) { nl[x.tk] = 1 }); nl = Object.keys(nl).length;
     function mau(k) { return VXBD.MAUS[k][0] } function pt(v) { var p = v / KQ.length * 100; return (p < 1 ? '<1' : Math.round(p)) + '%' }
@@ -230,7 +233,7 @@ var CV = (function () {
     var b = t.closest('[data-cv]'); if (b) {
       var p = b.dataset.cv.split('|'), k = p[0], v = p.slice(1).join('|');
       if (k === 'lui') { var g = B.lui.pop(); if (g) { B.shop = g.shop; B.tk = g.tk; B.gom = g.gom; B.het = g.het; B.p = 1; ve(); window.scrollTo(0, g.y) } return } if (k === 'tk' || k === 'shop') sau(); if (k === 'tab' || k === 'k') B.lui = [];
-      if (k === 'csv') return xuat(); if (k === 'p') { B.p += +v; ve(); var c = document.getElementById('cvds'); if (c && c.getBoundingClientRect().top < 0) c.scrollIntoView({ block: 'start' }); return }
+      if (k === 'tab' && v !== 'cv') { B.q = '' } if (k === 'csv') return th() ? BAOCAO.xuat() : xuat(); if (k === 'p') { B.p += +v; ve(); var c = document.getElementById('cvds'); if (c && c.getBoundingClientRect().top < 0) c.scrollIntoView({ block: 'start' }); return }
       if (k === 'mo') { B.mo = B.mo ? '' : 1; luu(); return ve() } if (k === 'gui') return gui();
       if (k === 'lai') { KH.loi = 0; return ve() } if (k === 'ngay') { var a = document.getElementById('cvtu').value, d = document.getElementById('cvden').value; if (!a || !d || a > d) { toast('Chọn khoảng ngày hợp lệ.', 0, 1); return } if (dau(d) - dau(a) > 92 * 864e5) { toast('Chọn tối đa 3 tháng một lần.', 0, 1); return } B.tu = a; B.den = d; B.k = 'tu' } else B[k] = v;
       if (k === 'v') { B.mo = 1; luu() } if (k !== 'v' && k !== 'het') B.het = 0; B.p = 1; if (k === 'shop') B.tk = ''; if (k === 'tab' || k === 'k' || k === 'ngay') render(); else ve(); return
@@ -241,5 +244,10 @@ var CV = (function () {
   document.addEventListener('change', function (e) { var i = e.target && e.target.id; if (i === 'cvshop') { B.shop = e.target.value; B.tk = '' } else if (i === 'cvtk') B.tk = e.target.value; else return; B.lui = []; B.p = 1; B.het = 0; ve() });
   var go = 0; document.addEventListener('input', function (e) { if (!e.target || e.target.id !== 'cvq') return; B.q = e.target.value; B.p = 1; clearTimeout(go); go = setTimeout(ve, 220) });
   setInterval(function () { if (!document.hidden && document.getElementById('cvkq') && !document.querySelector('.modal') && KH.luc && Date.now() - KH.luc > 60000) tai() }, 20000);
-  return { trang: trang, tab: tab, nhom: nhom, nhomTen: nhomTen, la: function () { return B.tab === 'cv' } }
+  return { trang: trang, tab: tab, nhom: nhom, nhomTen: nhomTen, la: function () { return B.tab !== 'td' }, di: function (k, v) { sau(); B[k] = v; if (k === 'shop') B.tk = ''; B.p = 1; B.het = 0; ve() },
+    /* lên một cấp ở đường đi của Báo cáo */ len: function (v) { B.lui = []; if (v === 'shop') B.shop = B.shop || (D.acc[B.tk] || {}).id_shop || ''; else B.shop = ''; B.tk = ''; B.het = 0; ve(); window.scrollTo(0, 0) }, viecDaLam: function () { B.tab = 'cv'; B.v = 'KQ'; B.mo = 1; render(); var e = document.getElementById('cvds'); if (e) e.scrollIntoView({ block: 'start' }) },
+    /* phần dùng chung cho bao-cao.js */
+    kn: { B: B, NH: NH, NT: NT, TL: TL, gap: gapD, loc: loc, khoang: khoang, tenK: tenK, ten: ten, tenKq: tenKq, ve: ve, vang: vangDs, vangHtml: vang, luc: function (t) { return dm(t) + ' ' + gio(t) },
+      truoc: function () { var g = truoc(); if (!g || !KH.m || KH.tu > g[0] || KH.thieu) return null; var l = dau(khoang()[0]) - dau(g[0]); return loc(false, g).filter(function (x) { return x.t < Date.now() - l }) },
+      bieuDo: function () { var L = loc(); if (!L.some(function (x) { return x.v !== 'CHIA' })) return ''; CF.nut = L.some(function (x) { return x.v === 'KQ' }) ? '<button type="button" class="chip on" data-cv="gui|1">Gửi nhân viên</button>' : ''; return VXBD.the('cv', CF, 'bd') } } }
 })();
