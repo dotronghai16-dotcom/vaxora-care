@@ -1,21 +1,34 @@
 /* 26/12 (anh Hải): liên thông ba nguồn khách Data TCQG, Khách cũ, Cọc. Cùng số điện thoại = cùng nhà.
    Chỉ nhắc để phối hợp, không khoá ai, không chuyển data. Máy chủ chỉ trả nhà mà người đang xem có giữ khách; không gửi số, tên khách, ghi chú của bên kia (SQL 057).
+   01/01: danh sách của ASM nặng 2,4 MB mà cứ 10 phút tải lại trọn bộ. Nay chia nhóm, chỉ nhận nhóm vừa đổi (SQL 064) và giữ bản mã hoá trên máy.
    Máy chủ chưa có 057 thì cả phần này tự ẩn. Màn nào cần: đặt <span data-lt="T:mã"> (nhãn ở danh sách) hoặc <div data-ltd="T:mã"> (dòng nhắc ở chi tiết). */
 var VXLT = (function () {
-  var A = null, IX = {}, SD = {}, luc = 0, dang = null, tk = '', tat = false, lan = 0, chuoi = '', MO = {}, NG = { T: 'Data TCQG', K: 'Khách cũ', C: 'Cọc' };
+  var A = null, IX = {}, SD = {}, luc = 0, dang = null, tk = '', tat = false, lan = 0, chuoi = '', P = null, c62 = false, hen = 0, MO = {}, NG = { T: 'Data TCQG', K: 'Khách cũ', C: 'Cọc' };
   function h(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
   function ngay(t) { var d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime() }
   function cach(t) { var n = Math.round((ngay(Date.now()) - ngay(t)) / 864e5); return n <= 0 ? 'hôm nay' : n === 1 ? 'hôm qua' : n < 31 ? n + ' ngày trước' : dm(t) }
   function dm(t) { var d = new Date(t); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) }
   function shopNgan(s) { var t = /^VX\b/i.test(s || '') && String(s).match(/Thanh Trì|Phú Xuyên/); if (t) return 'Trung tâm ' + t[0]; return String(s || '').replace(/^(VX|LC)\s+(HNI|HNO)?\s*/i, function (m, a) { return a.toUpperCase() === 'VX' ? 'Trung tâm ' : '' }) }
-  function dat(a) { A = a; IX = {}; SD = {}; lan++; a.forEach(function (z) { z.v.forEach(function (v) { (v.m || []).forEach(function (m) { (IX[v.l + ':' + m] = IX[v.l + ':' + m] || []).push(z) }) }); if (z.s) SD[z.s] = z }) }
+  /* phần tử là một nhà, hoặc [nhà, [khách]] khi khách đó còn ở một nhà đứng trước: nhà đứng trước luôn được hiện */
+  function dat(a) { IX = {}; SD = {}; lan++; A = a.map(function (x) { var p = x[1] || [], z = x[0] || x; z.v.forEach(function (v) { (v.m || []).forEach(function (m) { var k = v.l + ':' + m, c = IX[k] = IX[k] || []; if (p.indexOf(k) < 0 && x[0]) c.unshift(z); else c.push(z) }) }); if (z.s) SD[z.s] = z; return z }); if (A[0] && A[0].s) A.sort(function (x, y) { return x.s < y.s ? -1 : 1 }) }
+  /* trả danh sách mới, hoặc null khi không có gì đổi */
+  function hoi(ai) {
+    if (c62 || !window.LUU) return rpc('u_lien_thong', {}).then(function (a) { var c = JSON.stringify(a || []); if (c === chuoi) return null; chuoi = c; return a || [] });
+    return (P ? Promise.resolve() : LUU.doc('lt').then(function (x) { if (!P && ai === tk) P = x && x.b === 1 && x.P || {} })).then(function () { return rpc('u_lien_thong_phan', { p_giu: dau() }) }).then(function (r) {
+      if (ai !== tk) return null; var b, a = []; for (b in r.p) P[b] = r.p[b]; (r.bo || []).forEach(function (x) { delete P[x] }); var doi = Object.keys(r.p).length || (r.bo || []).length; if (doi) cat(ai); if (!doi && A) return null;
+      for (b in P) a = a.concat(P[b][1].map(function (x) { return Array.isArray(x) ? x : [x] })); return a
+    }, function (e) { if (!thieu(e)) throw e; c62 = true; return hoi(ai) })
+  }
+  function dau() { var o = {}; for (var b in P) o[b] = P[b][0]; return o }
+  function thieu(e) { return /could not find|schema cache|does not exist/i.test((e && e.message) || '') }
+  function cat(ai) { if (hen) return; hen = setTimeout(function () { hen = 0; if (ai === tk && ME) LUU.ghi('lt', { b: 1, P: P }) }, 9000) }
   function tai(moi) {
-    if (typeof ME === 'undefined' || !ME) return; if (tk !== ME.ma_tk) { tk = ME.ma_tk; A = null; IX = {}; SD = {}; luc = 0; tat = false; dang = null; chuoi = '' }
+    if (typeof ME === 'undefined' || !ME) return; if (tk !== ME.ma_tk) { tk = ME.ma_tk; A = null; IX = {}; SD = {}; luc = 0; tat = false; dang = null; chuoi = ''; P = null }
     /* 30/12: lúc vừa mở app, màn chính chưa có chỗ nào cần nhãn thì đợi 5 giây, nhường máy chủ cho số liệu chính */
     if (!moi && !A && !luc && !tat && !document.querySelector('[data-lt],[data-ltd]')) { if (MO.tk !== tk) { MO = { tk: tk, luc: Date.now() }; setTimeout(function () { tai() }, 5100) } if (Date.now() - MO.luc < 5000) return dang }
     if (tat || dang || (!moi && (window.denLuot ? !denLuot(luc, 10) : Date.now() - luc < 600000))) return dang; var ai = tk; luc = Date.now();
-    return dang = rpc('u_lien_thong', {}).then(function (a) { dang = null; if (ai !== tk || !ME) return; var c = JSON.stringify(a || []); if (c !== chuoi) { chuoi = c; dat(a || []); veHet(); if (ME.vai_tro === 'ASM' && S.page === 'a_pc' && !document.querySelector('.modal') && window.ASM) ASM.render() } },
-      function (e) { dang = null; if (/could not find|schema cache|does not exist/i.test((e && e.message) || '')) tat = true })
+    return dang = hoi(ai).then(function (a) { dang = null; if (ai !== tk || !ME) return; if (a) { dat(a); veHet(); if (ME.vai_tro === 'ASM' && S.page === 'a_pc' && !document.querySelector('.modal') && window.ASM) ASM.render() } },
+      function (e) { dang = null; if (thieu(e)) tat = true })
   }
   function cua(k) { return (IX[k] || [])[0] || null }
   function minh(z, k) { var l = k[0], m = k.slice(2); return z.v.filter(function (v) { return v.l === l && (v.m || []).indexOf(m) >= 0 })[0] || {} }

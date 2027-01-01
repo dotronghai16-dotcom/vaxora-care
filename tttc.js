@@ -294,7 +294,7 @@ function dbHoi(tk){var bo=function(){return null};
  var asm=ME.vai_tro==='ASM',f=DB.kyCoc!==undefined&&DB.coc&&DB.ghi?phienBan():Promise.resolve(0);   /* 23/12: phiếu cọc chỉ đọc lại khi máy chủ báo có đổi */
  return f.then(function(pb){var ky=pb&&pb.coc,giu=!!ky&&ky===DB.kyCoc,c=function(q){return giu?null:rest(q).catch(bo)};return Promise.all([
   VXCOC.tai(tk,rpc,rest).catch(bo),null,
-  c('coc_tap?select=ma_coc,ma_tk,kenh,luc&order=luc.desc&limit=1000'),
+  giu?null:(VXCOC.tap?VXCOC.tap(tk,rest):rest('coc_tap?select=ma_coc,ma_tk,kenh,luc&order=luc.desc&limit=1000')).catch(bo),
   null,
   KCDS().then(function(a){if(KD.doi)HD={tk:'',luc:0,p:null};return KCHD().then(function(h){return [a,h]},function(){return [a,null]})},function(){return KCHD().then(function(h){return [null,h]},function(){return [null,null]})}),
   null,   /* có sau khi chạy SQL 031; chưa có thì tính theo danh sách khách */
