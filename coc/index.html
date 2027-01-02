@@ -126,6 +126,8 @@ details pre{white-space:pre-wrap;font-size:12px;background:var(--bg);padding:10p
 'use strict';
 /* 27/12: dữ liệu cọc tải chung với trang chính (coc-chung.js) */
 var PA=null;try{if(window.parent!==window&&parent.VXCOC)PA=parent}catch(_){}var VC=PA?PA.VXCOC:window.VXCOC;
+/* 02/01/2027: app mở sẵn từ bản trước thì trang chính chưa có hàm mới, khung này sẽ đứng ở "Đang tải…". Tải lại trang chính đúng một lần; vẫn cũ thì hiện nút để người dùng tự tải */
+if(PA&&!VC.viec){var lan=0;try{lan=+sessionStorage.getItem('coc_tai_lai')||0}catch(_){}if(Date.now()-lan>6e5){try{sessionStorage.setItem('coc_tai_lai',Date.now())}catch(_){}PA.location.reload()}else document.getElementById('main').innerHTML='<div class="empty">App vừa có bản mới.<br><br><button type="button" class="btn b1" onclick="parent.location.replace(parent.location.pathname+\'?moi=\'+Date.now())">Tải lại app</button></div>';throw new Error('trang chính là bản cũ')}
 /* ===== Cấu hình (cùng máy chủ, cùng phiên đăng nhập với Vaxora) ===== */
 var LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 var URL_=LOCAL?location.origin:'https://wtipqzmbxifbuzbdnxud.supabase.co',KEY='sb_publishable_F6DtdfdQ8Q1fL9EQa4Rb9A_vyf2tbwQ',SK='lc_sb_session_v2';
