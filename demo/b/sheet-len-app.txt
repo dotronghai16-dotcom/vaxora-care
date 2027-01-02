@@ -1,0 +1,111 @@
+/* VAXORA CARE: đưa số Cọc, Doanh số từ Google Sheet này lên app.
+   Cài một lần: dán hết mã này vào Tiện ích mở rộng > Apps Script, Lưu, tải lại Sheet, rồi bấm menu Vaxora Care > Nối với app.
+   Dán số mới vào các tab như vẫn làm, khoảng 10 phút sau app có số. Cần ngay thì bấm Vaxora Care > Cập nhật lên app.
+   Mã này chỉ ĐỌC Sheet và gửi số lên app. Không sửa, không xoá gì trong Sheet. Khoá nối cất riêng, không nằm trong mã. */
+var MAY = 'https://wtipqzmbxifbuzbdnxud.supabase.co/rest/v1/rpc/u_cds_link', CUA = 'sb_publishable_F6DtdfdQ8Q1fL9EQa4Rb9A_vyf2tbwQ', GOI = 200, LAU = 270000;
+
+function onOpen() { SpreadsheetApp.getUi().createMenu('Vaxora Care').addItem('Cập nhật lên app', 'capNhatNgay').addItem('Xem lần cập nhật gần nhất', 'xemLanCuoi').addSeparator().addItem('Nối với app…', 'noiApp').addItem('Ngắt nối', 'ngatNoi').addToUi() }
+
+function noiApp() {
+  var ui = SpreadsheetApp.getUi(), r = ui.prompt('Nối với app Vaxora Care', 'Dán khoá nối lấy trong app: Nạp khách, Cọc & doanh số, Tạo khoá nối.', ui.ButtonSet.OK_CANCEL); if (r.getSelectedButton() !== ui.Button.OK) return;
+  var k = String(r.getResponseText() || '').trim(); if (!/^vx_[0-9a-f]{64}$/.test(k)) { ui.alert('Khoá chưa đúng. Khoá bắt đầu bằng vx_, chép lại nguyên dòng trong app.'); return }
+  try { guiMay_(k, 'HOI') } catch (e) { ui.alert(e.message); return }
+  var P = PropertiesService.getScriptProperties(); P.setProperty('khoa', k); ['daGui_COC', 'daGui_MUA', 'daGui_BILL', 'lo'].forEach(function (x) { P.deleteProperty(x) }); P.setProperty('doi', '1'); goHen_();
+  ScriptApp.newTrigger('coDoi').forSpreadsheet(SpreadsheetApp.getActive()).onChange().create(); ScriptApp.newTrigger('tuChay').timeBased().everyMinutes(10).create();
+  ui.alert('Đã nối. Bấm OK để gửi số đang có lên app, mất vài phút.'); capNhatNgay()
+}
+function ngatNoi() { goHen_(); PropertiesService.getScriptProperties().deleteProperty('khoa'); SpreadsheetApp.getUi().alert('Đã ngắt. App giữ nguyên số đã có.') }
+function goHen_() { ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t) }) }
+function coDoi() { PropertiesService.getScriptProperties().setProperty('doi', String(Date.now())) }
+/* 10 phút một lần: có thay đổi và đã ngưng dán ít nhất 1 phút thì gửi; không thấy thay đổi thì 6 tiếng soát lại một lần */
+function tuChay() { var P = PropertiesService.getScriptProperties(), d = +P.getProperty('doi') || 0, c = +P.getProperty('soat') || 0, t = Date.now(); if (d ? t - d < 60000 : t - c < 216e5) return; capNhat_() }
+function capNhatNgay() { var s = SpreadsheetApp.getActive(); s.toast('Đang đọc và gửi lên app…', 'Vaxora Care', 30); var r = capNhat_(); s.toast(r, 'Vaxora Care', 15) }
+function xemLanCuoi() { SpreadsheetApp.getUi().alert(PropertiesService.getScriptProperties().getProperty('cuoi') || 'Chưa cập nhật lần nào.') }
+
+function capNhat_() {
+  var P = PropertiesService.getScriptProperties(), k = P.getProperty('khoa'), khoaMay = LockService.getScriptLock(), t0 = Date.now(), doi = P.getProperty('doi'), luc = function () { return Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'HH:mm dd/MM') }; if (!k) return 'Chưa nối với app. Bấm Vaxora Care, Nối với app.';
+  if (!khoaMay.tryLock(1000)) return 'Đang có một lượt gửi khác chạy.';
+  try {
+    var X = docBang_(SpreadsheetApp.getActive().getSheets().map(function (s) { var d = s.getDataRange(), n = d.getNumRows(), c = d.getNumColumns(); if (n < 2 || !cot_(s.getRange(1, 1, Math.min(12, n), c).getDisplayValues())) return null; return { n: s.getName(), aoa: d.getDisplayValues() } }).filter(Boolean));
+    if (!X.co) throw new Error('Không thấy tab nào là bảng Cọc hay Doanh số.'); if (X.thieu.length) throw new Error('Thiếu cột: ' + X.thieu.join(', '));
+    var KQ = { COC: 0, MUA: 0, BILL: 0, moi: 0, cham: 0, loi: 0 }, hom = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd'), lo = (P.getProperty('lo') || '').split('|'); lo = lo[0] === hom ? lo[1] : null; var het = true;
+    ['MUA', 'COC', 'BILL'].forEach(function (L) {
+      if (!het) return; var cu = JSON.parse(P.getProperty('daGui_' + L) || '{}'), T = {}, moi = {}, can = []; X.R[L].forEach(function (x) { var t = L === 'BILL' ? x.n.slice(0, 7) : x.n; (T[t] = T[t] || []).push(x) });
+      /* một khách nhiều cọc cùng ngày thì đi chung một gói, để máy chủ gộp thành một việc */ Object.keys(T).sort().forEach(function (t) { if (L !== 'BILL') T[t].sort(function (a, b) { return (a.l + (a.gi || '') + a.m) < (b.l + (b.gi || '') + b.m) ? -1 : 1 }); var b = dau_(JSON.stringify(T[t])); if (cu[t] === b) moi[t] = b; else can.push([t, b, T[t]]) });
+      var R = [], moc = []; can.forEach(function (c) { R = R.concat(c[2]); moc.push([R.length, c[0], c[1]]) }); var i = 0, n = GOI;
+      while (i < R.length) {
+        if (Date.now() - t0 > LAU) { het = false; break }
+        var e_ = i + n; while (e_ < R.length && L === 'COC' && R[e_].l && R[e_].l === R[e_ - 1].l && R[e_].n === R[e_ - 1].n) e_++; var G = R.slice(i, e_), ds = {}, r; G.forEach(function (x) { ds[x.k] = X.ng[x.k] });
+        try { r = guiMay_(k, L, G.map(function (x) { var o = {}; for (var q in x) if (q.charAt(0) !== '_' && x[q] != null && x[q] !== '') o[q] = x[q]; return o }), Object.keys(ds).map(function (m) { return ds[m] }), X.den, lo) }
+        catch (e) { if (e.cham && n > 25) { n = Math.floor(n / 2); continue } if (lo && /lô/.test(e.message)) { lo = null; continue } throw e }
+        if (lo !== r.ma_lo) { lo = r.ma_lo; P.setProperty('lo', hom + '|' + lo) } i += G.length; KQ[L] += r.ghi; KQ.moi += r.moi || 0; KQ.loi += (r.loi || []).length; if (r.cham) KQ.cham += (r.cham.moi || 0) + (r.cham.cap_nhat || 0);
+        moc.forEach(function (c) { if (c[0] <= i) moi[c[1]] = c[2] }); P.setProperty('daGui_' + L, JSON.stringify(moi)); Utilities.sleep(150)
+      }
+      if (i >= R.length) P.setProperty('daGui_' + L, JSON.stringify(moi))
+    });
+    KQ.loi += X.loi.length; guiMay_(k, 'XONG', { coc: KQ.COC, mua: KQ.MUA, moi: KQ.moi, cham: KQ.cham, loi: KQ.loi ? KQ.loi + ' dòng bỏ qua' : '' });
+    var s = (het ? '' : 'Mới gửi được một phần, 10 phút nữa gửi tiếp. ') + (KQ.COC + KQ.MUA + KQ.BILL ? 'Đã lên app: ' + KQ.COC + ' cọc (' + KQ.moi + ' cọc mới), ' + KQ.MUA + ' đơn mua.' : 'App đã có đủ số, không có gì mới.') + (X.loi.length ? '\nBỏ qua ' + X.loi.length + ' dòng, ví dụ: ' + X.loi.slice(0, 3).join('; ') : '');
+    if (het && P.getProperty('doi') === doi) P.deleteProperty('doi'); P.setProperty('soat', String(Date.now())); P.setProperty('cuoi', luc() + '. ' + s); return s
+  } catch (e) { var m = 'Chưa cập nhật được: ' + e.message; P.setProperty('cuoi', luc() + '. ' + m); try { guiMay_(k, 'XONG', { loi: e.message.slice(0, 200) }) } catch (e2) { } return m } finally { khoaMay.releaseLock() }
+}
+function dau_(s) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, s, Utilities.Charset.UTF_8)).slice(0, 12) }
+function guiMay_(k, L, rows, ds, den, lo) {
+  for (var lan = 0; ; lan++) {
+    var r, c, t; try { r = UrlFetchApp.fetch(MAY, { method: 'post', contentType: 'application/json', headers: { apikey: CUA }, payload: JSON.stringify({ p_khoa: k, p_loai: L, p_rows: rows || [], p_ds: ds || [], p_den: den || null, p_lo: lo || null }), muteHttpExceptions: true }); c = r.getResponseCode(); t = r.getContentText() } catch (e) { c = 0; t = '' }
+    if (c >= 200 && c < 300) return JSON.parse(t || '{}'); var j = {}; try { j = JSON.parse(t) } catch (e) { }
+    if (j.code === '57014' || c === 504) { var q = new Error('Máy chủ đang chậm.'); q.cham = 1; throw q }
+    if ((c === 0 || c >= 500 || c === 429) && lan < 2) { Utilities.sleep(3000 * (lan + 1)); continue }
+    throw new Error(String(j.message || 'Không nối được với máy chủ (' + c + ').').replace(/^[A-Z]+: /, ''))
+  }
+}
+
+/* ---------- ĐỌC BẢNG: cùng quy tắc với phần nạp file trên app, nhận theo tên cột, tên tab nào cũng được ---------- */
+var NQ = {
+  COC: { m: [/^ma don coc/], n: [/^ngay (len )?coc/, /^thoi diem coc/, /^ngay don/], gi: [/^thoi diem coc/, /^gio/], ms: [/^ma shop/], k: [/^ma ds len coc/, /^ma (ds|nv)/], ds: [/^(ten )?ds len coc/, /^ten (ds|nv)/], l: [/lcv/], t: [/^ho (va )?ten/, /^ten (kh|nguoi coc)/], s: [/^sdt/, /^so dien thoai/], v: [/^vaccine coc/, /^(ten )?vaccine/], g: [/^nhom v/, /^nhom/], tt: [/^tt coc/, /^trang thai coc/], loai: [/^loai coc/], c: [/^tong so lan/, /^so lan (len )?coc/], don: [/^so don/], hd: [/^(co )?(hd|hoa don) thuoc cung ngay/, /^(hd|hoa don) thuoc gan nhat/], h: [/^lich hen/], dm: [/^da mua sau coc/], th: [/^thang$/], bt: [/^ds thang bill thuoc/],
+    _goi: [/^viec can lam/, /^goi y/], _chua: [/^chua tiem/], _mgn: [/^mui gan nhat/], _mn: [/^mua gan nhat/], _d1: [/^coc lan dau/], _tuoi: [/^tuoi/], _gioi: [/^gioi/], _th: [/^so thang/], _tm: [/^tong mui/], _tiem: [/^da tiem/], _tt: [/^(ma|ten) tttc/] },
+  MUA: { m: [/^ma don mua/], n: [/^ngay mua/, /^thoi diem/, /^ngay don/], ms: [/^ma shop/], k: [/^ma ds ghi nhan/, /^ma (ds|nv)/], ds: [/^(ten )?ds ghi nhan/, /^ten (ds|nv)/], l: [/lcv/], t: [/^ho (va )?ten/, /^ten kh/], v: [/^vaccine mua/, /^(ten )?vaccine/], g: [/^nhom v/, /^nhom/], tien: [/^doanh so/], ngu: [/^nguon mua/], mc: [/^ma don coc/], ld: [/^loai (don|gd|giao dich)/], tiem: [/^da tiem/], vc: [/^viec (cskh )?sau mua/, /^viec cskh/], th: [/^thang$/], bt: [/^ds thang bill thuoc/] },
+  BILL: { n: [/^ngay/], ms: [/^ma shop/], k: [/^ma (ds|nv)/], ds: [/^(ten )?(ds|nv)/], b: [/^(tong )?so (bill|hoa don|hd)/, /^bill/] }
+}, NC = { COC: ['m', 'n', 'ms', 'k', 'l', 'tt'], MUA: ['m', 'n', 'ms', 'k', 'tien'], BILL: ['n', 'ms', 'k', 'b'] }, NT = { m: 'Mã đơn', n: 'Ngày', ms: 'Mã shop', k: 'Mã DS', l: 'Mã KH (LCV)', tt: 'TT cọc', tien: 'Doanh số', b: 'Số bill thuốc' };
+var VX = [[/GARDASIL|CERVARIX/, 'HPV'], [/MENQUADFI|MENACTRA|NIMENRIX/, 'Não mô cầu ACYW'], [/BEXSERO|VA-?MENGOC/, 'Não mô cầu B / BC'], [/QDENGA/, 'Sốt xuất huyết'], [/HEXAXIM|INFANRIX|HEXA/, '6 trong 1'], [/PENTAXIM/, '5 trong 1'], [/TETRAXIM|BOOSTRIX|ADACEL/, 'Bạch hầu – Ho gà – Uốn ván'], [/PREVENAR|SYNFLORIX|VAXNEUVANCE|PNEUMOVAX|PCV/, 'Phế cầu'], [/VAXIGRIP|INFLUVAC|GCFLU|IVACFLU|CUM/, 'Cúm'], [/ROTATEQ|ROTARIX|ROTAVIN/, 'Rota'], [/ABRYSVO|AREXVY|RSV/, 'RSV'], [/BCG/, 'Lao'], [/VAT\b|TETANUS|UON VAN/, 'Uốn ván'], [/MMR|PRIORIX/, 'Sởi – Quai bị – Rubella'], [/VARIVAX|VARILRIX/, 'Thủy đậu'], [/IMOJEV|JEEV|JEVAX/, 'Viêm não Nhật Bản'], [/TWINRIX/, 'Viêm gan A + B'], [/HAVAX|AVAXIM/, 'Viêm gan A'], [/ENGERIX|HEBERBIOVAC|EUVAX/, 'Viêm gan B'], [/TYPHIM|TYPHOID/, 'Thương hàn'], [/SHINGRIX/, 'Zona'], [/VERORAB|ABHAYRAB|INDIRAB/, 'Dại']];
+function bo_(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd') }
+function nhom_(n) { var b = bo_(n).toUpperCase(); for (var i = 0; i < VX.length; i++) if (VX[i][0].test(b)) return VX[i][1]; return '' }
+function nrm_(s) { return bo_(s).toLowerCase().replace(/_/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim() }
+function nc_(v) { v = String(v == null ? '' : v).trim(); return /^(null|none|nan|-|–)$/i.test(v) ? '' : v }
+function nm_(v) { return nc_(v).replace(/\.0+$/, '') }
+function nn_(v) { var m; v = nc_(v); if ((m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/.exec(v))) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2); return /^\d{4}-\d\d-\d\d/.test(v) ? v.slice(0, 10) : '' }
+function nt_(v) { v = nc_(v).replace(/[đ₫\s]|vnd/gi, ''); if (!v) return null; var am = /^\(.*\)$|^-/.test(v); v = v.replace(/[()-]/g, ''); v = /^\d{1,3}([.,]\d{3})+$/.test(v) ? v.replace(/[.,]/g, '') : v.replace(/,/g, '.'); return isNaN(+v) ? null : Math.round(am ? -v : +v) }
+function nTien_(v) { var x = /^-?\d{1,3},\d{1,2}$/.test(nc_(v)) ? +nc_(v).replace(',', '.') : nt_(v); return x == null ? null : Math.abs(x) < 1000 ? Math.round(x * 1000) : Math.round(x) }
+function ng_(d) { return Math.round(Date.parse(d + 'T00:00:00Z') / 864e5) }
+function nay_() { return new Date(Date.now() + 252e5).toISOString().slice(0, 10) }
+function hen_(s) { var r = [], m, re = /(\d\d)\/(\d\d)(?:\/(\d{4}))?/g, t = ng_(nay_()), y = +nay_().slice(0, 4); while ((m = re.exec(s || ''))) r.push((m[3] ? [m[3]] : [y - 1, y, y + 1]).map(function (q) { return q + '-' + m[2] + '-' + m[1] }).filter(function (x) { return !isNaN(ng_(x)) }).sort(function (a, b) { return Math.abs(ng_(a) - t) - Math.abs(ng_(b) - t) })[0]); r = r.filter(Boolean); r.sort(); return r[0] || null }
+function cot_(aoa) {
+  for (var i = 0; i < Math.min(12, aoa.length); i++) {
+    var H = (aoa[i] || []).map(nrm_), co = function (re) { return H.some(function (x) { return re.test(x) }) }, L = co(/^(tong )?so (bill|hoa don)( thuoc)?|^bill thuoc/) && !co(/^ma don/) ? 'BILL' : co(/^ma don mua/) && co(/^doanh so/) ? 'MUA' : co(/^ma don coc/) && co(/^tt coc|^trang thai coc/) ? 'COC' : ''; if (!L) continue;
+    var m = {}; Object.keys(NQ[L]).forEach(function (k) { NQ[L][k].some(function (re) { for (var j = 0; j < H.length; j++) if (re.test(H[j])) { m[k] = j; return true } }) }); return { L: L, row: i, m: m, thieu: NC[L].filter(function (k) { return m[k] == null }) }
+  } return null
+}
+function docBang_(P) {
+  var B = { COC: {}, MUA: {}, BILL: {} }, TH = {}, X = { co: false, thieu: [], loi: [], ng: {}, R: {}, den: '' }, toi = ng_(nay_());
+  P.forEach(function (p) {
+    var h = cot_(p.aoa); if (!h) return; X.co = true; var m = h.m, L = h.L, moi = {}, o = function (r, k) { return m[k] == null ? '' : nc_(r[m[k]]) }; if (h.thieu.length) { X.thieu = X.thieu.concat(h.thieu.map(function (k) { return NT[k] + ' (tab ' + p.n + ')' })); return }
+    p.aoa.slice(h.row + 1).forEach(function (r, i) {
+      var x = { n: nn_(r[m.n]), ms: nm_(r[m.ms]), k: nm_(r[m.k]) }, kh; if (!r.some(function (v) { return nc_(v) }) || (!x.k && !x.n) || /^tong/.test(nrm_(r[0]))) return;
+      if (L === 'BILL') { x.b = nt_(r[m.b]); kh = x.n + '|' + x.ms + '|' + x.k } else { x.m = nm_(r[m.m]).toUpperCase(); kh = x.m; x.l = o(r, 'l').toUpperCase(); x.t = o(r, 't'); x.v = o(r, 'v').replace(/\s*[;+]\s*/g, ' + '); x.g = o(r, 'g') }
+      if (L === 'COC') {
+        var t = nrm_(o(r, 'tt')), s = o(r, 's').replace(/\D/g, ''), gi = /(?:^|\s)(\d{1,2}):(\d\d)/.exec(o(r, 'gi')); x.tt = /huy|het|^tra/.test(t) ? 'HUY' : /hoan tat|da mua/.test(t) ? 'MUA' : /con hieu luc|^con/.test(t) ? 'HL' : 'KHAC'; x.loai = o(r, 'loai'); x.c = parseInt(o(r, 'c'), 10) || null; x.hd = m.hd == null ? null : /^(co|x|1|true|yes)|^\d{4,}|^cung ngay/.test(nrm_(o(r, 'hd')));
+        x.tr = x.tt; if (/^da mua/.test(nrm_(o(r, 'dm'))) && !/^tra/.test(t)) x.tt = 'MUA'; x.don = parseInt(o(r, 'don'), 10) || 0; x.h = hen_(o(r, 'h')); if (gi) x.gi = ('0' + gi[1]).slice(-2) + ':' + gi[2]; if (/^84\d{9}$/.test(s)) s = '0' + s.slice(2); else if (/^[1-9]\d{8}$/.test(s)) s = '0' + s; x.s = /^0\d{9}$/.test(s) ? s : '';
+        var ct = { goi: o(r, '_goi'), hen: o(r, 'h'), chua: o(r, '_chua'), mgn: o(r, '_mgn'), mn: nn_(o(r, '_mn')), d1: nn_(o(r, '_d1')), tuoi: o(r, '_tuoi'), gioi: o(r, '_gioi'), th: parseInt(o(r, '_th'), 10) || '', don: x.don || '', tm: parseInt(o(r, '_tm'), 10) || '', tiem: o(r, '_tiem'), tt: o(r, '_tt') }; for (var q in ct) if (!ct[q]) delete ct[q]; x.ct = ct
+      }
+      if (L === 'MUA') { x.ds = nTien_(r[m.tien]); var u = nrm_(o(r, 'ngu')); x.ngu = /chinh coc/.test(u) ? 'CHINH' : /don khac|sau coc/.test(u) ? 'KHAC' : /co the/.test(u) ? 'COTHE' : ''; x.mc = nm_(o(r, 'mc')).toUpperCase(); x.tra = x.ds < 0 || /tra/.test(nrm_(o(r, 'ld'))); if (x.tra && x.ds > 0) x.ds = -x.ds; if (x.tra && x.m) kh = x.m += '|TRA'; x.tiem = o(r, 'tiem'); x.vc = o(r, 'vc') }
+      var e = !x.n ? 'thiếu ngày' : ng_(x.n) > toi ? 'ngày ở tương lai' : !/^\d{3,8}$/.test(x.k) ? 'mã DS không đúng' : L !== 'BILL' && !x.m ? 'thiếu mã đơn' : /\dE\+\d/.test(x.m || '') ? 'mã đơn bị làm tròn' : L === 'MUA' && x.ds == null ? 'thiếu doanh số' : L === 'BILL' && !(x.b >= 0) ? 'số bill không đúng' : ''; if (e) { X.loi.push(p.n + ' dòng ' + (h.row + 2 + i) + ' ' + e); return }
+      var d = o(r, 'ds'); if (!X.ng[x.k]) X.ng[x.k] = { m: x.k, ten: d, ms: x.ms }; else if (!X.ng[x.k].ten) X.ng[x.k].ten = d;
+      var bt = m.bt == null ? null : nt_(r[m.bt]), th = /^(\d{1,2})\/(\d{4})$/.exec(o(r, 'th')); if (bt != null) { var tk = (th ? th[2] + '-' + ('0' + th[1]).slice(-2) : x.n.slice(0, 7)) + '-01|' + x.k, tv = TH[tk] = TH[tk] || { b: 0, S: {} }; tv.b = Math.max(tv.b, bt); tv.S[x.ms] = (tv.S[x.ms] || 0) + 1 }
+      var c = moi[kh]; if (c && L !== 'BILL' && x.v && (' + ' + c.v + ' + ').indexOf(' + ' + x.v + ' + ') < 0) { c.v += ' + ' + x.v; if (L === 'MUA') c.ds += x.ds; return } if (c && L === 'BILL') { c.b += x.b; return } moi[kh] = B[L][kh] = x
+    })
+  });
+  ['COC', 'MUA', 'BILL'].forEach(function (L) { X.R[L] = Object.keys(B[L]).map(function (k) { return B[L][k] }) });
+  var NB = {}; X.R.BILL.forEach(function (x) { NB[x.n.slice(0, 7)] = 1 }); Object.keys(TH).forEach(function (k) { var t = TH[k], q = k.split('|'); if (!NB[q[0].slice(0, 7)]) X.R.BILL.push({ n: q[0], k: q[1], ms: Object.keys(t.S).sort(function (a, b) { return t.S[b] - t.S[a] })[0], b: t.b, th: true }) });
+  /* khách mua ở đơn khác thì dòng cọc không đổi: kèm ngày mua vào dấu để cọc đó vẫn được gửi lại */
+  var M = {}; X.R.MUA.forEach(function (x) { if (!x.tra && x.l && !(M[x.l] > x.n)) M[x.l] = x.n }); X.R.COC.forEach(function (x) { if (M[x.l] >= x.n) x._mua = M[x.l]; x.vg = x.v.split(' + ').filter(Boolean).map(function (v) { return [v, nhom_(v)] }) });
+  ['COC', 'MUA', 'BILL'].forEach(function (L) { X.R[L].forEach(function (x) { if (x.n > X.den) X.den = x.n }) }); return X
+}

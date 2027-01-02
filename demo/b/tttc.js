@@ -505,7 +505,7 @@ function dbMo(ma,LL,ten){var p=ma.split(':'),loai=p[0],tt=p[1],asm=ME.vai_tro===
  d.onclick=function(e){if(e.target===d||e.target.closest('[data-dbx]')){d.remove();return}var r=e.target.closest('[data-dbi]');if(!r)return;var x=L[+r.dataset.dbi];if(asm||x.ng!==ME.ma_tk){lsMo(x.loai,x.id);return}d.remove();dbDi(x)}}
 function dbDi(x){document.querySelectorAll('.modal').forEach(function(m){m.remove()});
  if(x.loai==='data'){S.page='today';S.tab=catOf(x.t);S.sel=x.id;S.open=innerWidth<960;render();return}
- if(x.loai==='coc'){S.cocGo=x.id;S.page='coc_my';S.sel=null;S.open=false;window.scrollTo(0,0);render();return}
+ if(x.loai==='coc'){window.scrollTo(0,0);cocMo(x.id);return}
  window.KCMA=x.id;moKc('kc_cham')}
 document.addEventListener('click',function(e){var g=e.target&&e.target.closest&&e.target.closest('[data-dbg]');if(g&&ME&&D){e.preventDefault();dbGomMo(g.dataset.dbg);return}var o=e.target&&e.target.closest&&e.target.closest('[data-dbsh]');if(o&&ME&&D){e.preventDefault();dbTai();dbMoBang();return}
  var b=e.target&&e.target.closest&&e.target.closest('[data-db]');if(b&&b.dataset.db&&ME&&D){e.preventDefault();dbMo(b.dataset.db);return}

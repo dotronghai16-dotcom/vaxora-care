@@ -21,6 +21,9 @@
   }
   /* số ngày cọc còn hiệu lực; null = không còn cọc hiệu lực */
   function con(c) { if (!file(c)) return c.han ? so(c.han) - nay() : null; var g = nhom(c), k = HL - (nay() - so(c.ngay_phieu)); return (g === 'C' || g === 'A') && k >= 0 ? k : null }
+  /* 02/01/2027 (anh Hải): cọc lên từ 01/01/2027 chăm ở Cọc & doanh số trong 30 ngày, khách mua thì thêm 30 ngày hỏi thăm. Cọc trước đó, và cọc hết hạn chưa mua, nằm ở Xử lý cọc */
+  var MOC = so('2027-01-01');
+  function moi(c) { if (c.trang_thai === 'HUY' || !c.ngay_phieu || so(c.ngay_phieu) < MOC) return false; if (c.ngay_mua) return nay() - so(c.ngay_mua) <= HL; return nay() - so(c.trang_thai === 'XONG' && c.xong_luc ? vn(c.xong_luc) : c.ngay_phieu) <= HL }
   function het(c) { return c.trang_thai === 'MO' && !file(c) && con(c) < 0 }
 
   function dat(r) {
@@ -84,5 +87,5 @@
     }
     var p = t.p ? t.p.then(chay, chay) : chay(); t.p = p; p.then(function () { if (t.p === p) t.p = null }, function () { if (t.p === p) t.p = null }); return p
   }
-  window.VXCOC = { tai: tai, tap: tap, nhom: nhom, con: con, het: het, file: file, NH: NH, TT: TT, VX: VX, group: group, bo: bo, vn: vn, benh: benh, ten: function (g) { return NH[g][0] }, xoa: function () { T = { tk: '' }; B = {} } }
+  window.VXCOC = { tai: tai, tap: tap, nhom: nhom, con: con, het: het, moi: moi, file: file, NH: NH, TT: TT, VX: VX, group: group, bo: bo, vn: vn, benh: benh, ten: function (g) { return NH[g][0] }, xoa: function () { T = { tk: '' }; B = {} } }
 })();
