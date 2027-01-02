@@ -21,9 +21,35 @@
   }
   /* số ngày cọc còn hiệu lực; null = không còn cọc hiệu lực */
   function con(c) { if (!file(c)) return c.han ? so(c.han) - nay() : null; var g = nhom(c), k = HL - (nay() - so(c.ngay_phieu)); return (g === 'C' || g === 'A') && k >= 0 ? k : null }
-  /* 02/01/2027 (anh Hải): cọc lên từ 01/01/2027 chăm ở Cọc & doanh số trong 30 ngày, khách mua thì thêm 30 ngày hỏi thăm. Cọc trước đó, và cọc hết hạn chưa mua, nằm ở Xử lý cọc */
-  var MOC = so('2027-01-01');
-  function moi(c) { if (c.trang_thai === 'HUY' || !c.ngay_phieu || so(c.ngay_phieu) < MOC) return false; if (c.ngay_mua) return nay() - so(c.ngay_mua) <= HL; return nay() - so(c.trang_thai === 'XONG' && c.xong_luc ? vn(c.xong_luc) : c.ngay_phieu) <= HL }
+  /* 02/01/2027 (anh Hải): chăm cọc chỉ ở một màn, chia theo cọc còn hiệu lực, đã hết hạn, đã mua; mỗi khách nằm đúng một chỗ */
+  function loai(c) { if (con(c) != null && con(c) >= 0) return 'hl'; var g = file(c) ? nhom(c) : ''; return g === 'A' || g === 'B' || c.ngay_mua && so(c.ngay_mua) >= so(c.ngay_phieu) ? 'mua' : 'het' }
+  /* ngày để lọc theo khoảng thời gian: khách đã mua tính ngày mua, còn lại ngày lên cọc */
+  function ngay(c) { return String(loai(c) === 'mua' && c.ngay_mua || c.ngay_phieu || vn(c.nhap_luc)).slice(0, 10) }
+  function cong(s, n) { return new Date((so(s) + n) * 864e5).toISOString().slice(0, 10) } function dm(s) { return s.slice(8, 10) + '/' + s.slice(5, 7) } function gio(t) { return new Date(Date.parse(t) + 252e5).toISOString().slice(11, 16) }
+  /* Hôm nay gọi ai. Cọc còn hiệu lực: ngày 1, 3, 7 sau khi lên cọc, còn 5 ngày thì gọi chốt. Vừa mua: hỏi thăm ngày 1, 3, 7. Hết hạn, mua đã lâu: gọi lại sau 3 rồi 7 ngày, mỗi ngày chỉ đưa vào TLN khách (hàm viec).
+     Đã hẹn thì đợi tới hẹn. Trễ tính từ lúc cọc vào app, bảng về muộn không tính là nhân viên gọi trễ; cọc trước 01/01/2027 chưa gọi lần nào không tính trễ. g: các lần ghi kết quả chưa huỷ, cũ trước */
+  var MG = [1, 3, 7], TLN = 15, THEM = { d: '', n: 0 };
+  function lich(c, g) {
+    var hom = vn(), l = g[g.length - 1], ql = l ? so(hom) - so(vn(l.thoi_gian)) : 99, t = loai(c), m = c.ngay_mua ? String(c.ngay_mua).slice(0, 10) : '', goc = m || String(c.ngay_phieu || vn(c.nhap_luc)).slice(0, 10), d = so(hom) - so(goc), n = m ? g.filter(function (x) { return vn(x.thoi_gian) > m }).length : g.length, k = con(c), x;
+    function o(k, due, chu, cl, v, ic) { return { k: k, due: due, chu: chu, cl: cl, v: v, ic: ic, n: n, tre: 0, loai: t } }
+    if (c.trang_thai !== 'MO' || het(c)) return o(c.trang_thai === 'XONG' ? 'xong' : 'off', false, '', '', 'k-off'); if (c.thieu) return o('thieu', false, c.bo_sung && c.bo_sung.k === 'KHONG' ? 'Không có số' : 'Thiếu SĐT', 't-bad', 'k-off');
+    if (l && l.ngay_hen) { x = vn(l.ngay_hen); if (x > hom) return o('cho', false, 'Hẹn ' + dm(x), 't-blue', 'k-blue', 'clock'); x = o('hen', true, x === hom ? 'Hẹn ' + gio(l.ngay_hen) + ' hôm nay' : 'Trễ hẹn ' + dm(x), 't-warn', 'k-warn', 'clock'); x.tre = so(hom) - so(vn(l.ngay_hen)); return x }
+    if (!ql) return o('cho', false, 'Đã gọi hôm nay', 't-ok', 'k-ok');
+    if (t === 'hl' && !m && k <= 5 && ql >= 2) return o('sap', true, k ? 'Còn ' + k + ' ngày, gọi chốt' : 'Hết hạn hôm nay', 't-warn', 'k-warn', 'hour');
+    if (t === 'hl' || m && d <= 7) {
+      if (n < 3 && d >= MG[n]) { x = o(m ? 'sau' : 'goi', true, '', m ? 't-teal' : 't-bad', m ? 'k-ok' : g.length ? 'k-warn' : 'k-bad', m ? 'msg' : 'call'); x.tre = !n && !m && goc < '2027-01-01' ? 0 : Math.max(0, Math.min(d - MG[n], so(hom) - so(vn(c.nhap_luc)))); x.chu = !n && !m && !x.tre && d > 1 ? 'Chưa gọi lần nào' : (m ? 'Hỏi thăm sau mua' : 'Gọi ngày ' + MG[n]) + (x.tre ? ', trễ ' + x.tre + ' ngày' : ''); return x }
+      if (n >= 3) return o('cho', false, 'Đã gọi đủ 3 lần', 't-blue', 'k-blue'); x = cong(goc, MG[n]); return o('cho', false, 'Gọi ' + (x === cong(hom, 1) ? 'ngày mai' : dm(x)), 't-blue', 'k-blue')
+    }
+    if (n >= 3) return o('cho', false, 'Đã gọi đủ 3 lần', 't-blue', 'k-blue'); x = n ? n > 1 ? 7 : 3 : 0;
+    return ql < x ? o('cho', false, 'Gọi lại ' + dm(cong(vn(l.thoi_gian), x)), 't-blue', 'k-blue') : o('tl', false, n ? 'Gọi lại lần ' + (n + 1) : t === 'mua' ? 'Chưa hỏi thăm' : 'Chưa gọi lần nào', n ? 't-warn' : 't-bad', n ? 'k-warn' : 'k-bad', n ? 'call' : 'dot')
+  }
+  /* Việc hôm nay của một người. L: cọc của người đó, gh(c): các lần ghi. Trả về lịch từng khách, số khách hết hạn còn đợi lượt. Màn Hôm nay và Chăm cọc dùng chung nên luôn cùng một số */
+  function viec(L, gh, ho) {   /* ho: đếm hộ người khác, không tính phần mình bấm Lấy thêm */
+    var X = {}, K = [], da = 0, hom = vn(); L.forEach(function (c) { var g = gh(c), x = X[c.ma_coc] = lich(c, g); if (x.k === 'tl') K.push([c, x]); if (x.loai !== 'hl' && g.length && vn(g[g.length - 1].thoi_gian) === hom) da++ });
+    K.sort(function (a, b) { return a[1].n - b[1].n || TT.indexOf(nhom(a[0])) - TT.indexOf(nhom(b[0])) || so(ngay(b[0])) - so(ngay(a[0])) || (a[0].ma_coc < b[0].ma_coc ? -1 : 1) });
+    var n = Math.max(0, TLN + (!ho && THEM.d === hom ? THEM.n : 0) - da); K.slice(0, n).forEach(function (x) { x[1].due = true }); return { x: X, doi: Math.max(0, K.length - n), da: da }
+  }
+  function them(da) { var hom = vn(); THEM = { d: hom, n: Math.max(THEM.d === hom ? THEM.n : 0, da - TLN) + 10 } }
   function het(c) { return c.trang_thai === 'MO' && !file(c) && con(c) < 0 }
 
   function dat(r) {
@@ -87,5 +113,5 @@
     }
     var p = t.p ? t.p.then(chay, chay) : chay(); t.p = p; p.then(function () { if (t.p === p) t.p = null }, function () { if (t.p === p) t.p = null }); return p
   }
-  window.VXCOC = { tai: tai, tap: tap, nhom: nhom, con: con, het: het, moi: moi, file: file, NH: NH, TT: TT, VX: VX, group: group, bo: bo, vn: vn, benh: benh, ten: function (g) { return NH[g][0] }, xoa: function () { T = { tk: '' }; B = {} } }
+  window.VXCOC = { tai: tai, tap: tap, nhom: nhom, con: con, het: het, file: file, loai: loai, ngay: ngay, lich: lich, viec: viec, them: them, NH: NH, TT: TT, VX: VX, group: group, bo: bo, vn: vn, benh: benh, ten: function (g) { return NH[g][0] }, xoa: function () { T = { tk: '' }; B = {}; THEM = { d: '', n: 0 } } }
 })();

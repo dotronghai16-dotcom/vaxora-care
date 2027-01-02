@@ -2,17 +2,18 @@
    Cài một lần: dán hết mã này vào Tiện ích mở rộng > Apps Script, Lưu, tải lại Sheet, rồi bấm menu Vaxora Care > Nối với app.
    Dán số mới vào các tab như vẫn làm, khoảng 10 phút sau app có số. Cần ngay thì bấm Vaxora Care > Cập nhật lên app.
    Mã này chỉ ĐỌC Sheet và gửi số lên app. Không sửa, không xoá gì trong Sheet. Khoá nối cất riêng, không nằm trong mã. */
-var MAY = 'https://wtipqzmbxifbuzbdnxud.supabase.co/rest/v1/rpc/u_cds_link', CUA = 'sb_publishable_F6DtdfdQ8Q1fL9EQa4Rb9A_vyf2tbwQ', GOI = 200, LAU = 270000;
+var MAY = 'https://wtipqzmbxifbuzbdnxud.supabase.co/rest/v1/rpc/u_cds_link', CUA = 'sb_publishable_F6DtdfdQ8Q1fL9EQa4Rb9A_vyf2tbwQ', GOI = 200, LAU = 270000, BD = Date.now();   // BD: lúc bắt đầu chạy, Google ngắt sau 6 phút kể cả lúc chờ dán khoá
 
 function onOpen() { SpreadsheetApp.getUi().createMenu('Vaxora Care').addItem('Cập nhật lên app', 'capNhatNgay').addItem('Xem lần cập nhật gần nhất', 'xemLanCuoi').addSeparator().addItem('Nối với app…', 'noiApp').addItem('Ngắt nối', 'ngatNoi').addToUi() }
 
 function noiApp() {
-  var ui = SpreadsheetApp.getUi(), r = ui.prompt('Nối với app Vaxora Care', 'Dán khoá nối lấy trong app: Nạp khách, Cọc & doanh số, Tạo khoá nối.', ui.ButtonSet.OK_CANCEL); if (r.getSelectedButton() !== ui.Button.OK) return;
+  ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);   // thiếu quyền nào thì Google hỏi lại quyền đó
+  var ui = SpreadsheetApp.getUi(), r = ui.prompt('Nối với app Vaxora Care', 'Dán khoá nối lấy trong app: Nạp khách, Cọc & doanh số, Tạo khoá nối. Dán trong vòng 5 phút, quá thì mở lại từ menu.', ui.ButtonSet.OK_CANCEL); if (r.getSelectedButton() !== ui.Button.OK) return;
   var k = String(r.getResponseText() || '').trim(); if (!/^vx_[0-9a-f]{64}$/.test(k)) { ui.alert('Khoá chưa đúng. Khoá bắt đầu bằng vx_, chép lại nguyên dòng trong app.'); return }
   try { guiMay_(k, 'HOI') } catch (e) { ui.alert(e.message); return }
   var P = PropertiesService.getScriptProperties(); P.setProperty('khoa', k); ['daGui_COC', 'daGui_MUA', 'daGui_BILL', 'lo'].forEach(function (x) { P.deleteProperty(x) }); P.setProperty('doi', '1'); goHen_();
   ScriptApp.newTrigger('coDoi').forSpreadsheet(SpreadsheetApp.getActive()).onChange().create(); ScriptApp.newTrigger('tuChay').timeBased().everyMinutes(10).create();
-  ui.alert('Đã nối. Bấm OK để gửi số đang có lên app, mất vài phút.'); capNhatNgay()
+  var s = SpreadsheetApp.getActive(); s.toast('Đã nối với app. Đang gửi số lên, mất vài phút.', 'Vaxora Care', 120); s.toast(capNhat_(), 'Vaxora Care', 30)
 }
 function ngatNoi() { goHen_(); PropertiesService.getScriptProperties().deleteProperty('khoa'); SpreadsheetApp.getUi().alert('Đã ngắt. App giữ nguyên số đã có.') }
 function goHen_() { ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t) }) }
@@ -23,7 +24,7 @@ function capNhatNgay() { var s = SpreadsheetApp.getActive(); s.toast('Đang đ�
 function xemLanCuoi() { SpreadsheetApp.getUi().alert(PropertiesService.getScriptProperties().getProperty('cuoi') || 'Chưa cập nhật lần nào.') }
 
 function capNhat_() {
-  var P = PropertiesService.getScriptProperties(), k = P.getProperty('khoa'), khoaMay = LockService.getScriptLock(), t0 = Date.now(), doi = P.getProperty('doi'), luc = function () { return Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'HH:mm dd/MM') }; if (!k) return 'Chưa nối với app. Bấm Vaxora Care, Nối với app.';
+  var P = PropertiesService.getScriptProperties(), k = P.getProperty('khoa'), khoaMay = LockService.getScriptLock(), t0 = BD, doi = P.getProperty('doi'), luc = function () { return Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'HH:mm dd/MM') }; if (!k) return 'Chưa nối với app. Bấm Vaxora Care, Nối với app.';
   if (!khoaMay.tryLock(1000)) return 'Đang có một lượt gửi khác chạy.';
   try {
     var X = docBang_(SpreadsheetApp.getActive().getSheets().map(function (s) { var d = s.getDataRange(), n = d.getNumRows(), c = d.getNumColumns(); if (n < 2 || !cot_(s.getRange(1, 1, Math.min(12, n), c).getDisplayValues())) return null; return { n: s.getName(), aoa: d.getDisplayValues() } }).filter(Boolean));
@@ -51,11 +52,11 @@ function capNhat_() {
 function dau_(s) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, s, Utilities.Charset.UTF_8)).slice(0, 12) }
 function guiMay_(k, L, rows, ds, den, lo) {
   for (var lan = 0; ; lan++) {
-    var r, c, t; try { r = UrlFetchApp.fetch(MAY, { method: 'post', contentType: 'application/json', headers: { apikey: CUA }, payload: JSON.stringify({ p_khoa: k, p_loai: L, p_rows: rows || [], p_ds: ds || [], p_den: den || null, p_lo: lo || null }), muteHttpExceptions: true }); c = r.getResponseCode(); t = r.getContentText() } catch (e) { c = 0; t = '' }
+    var r, c, t, vi = ''; try { r = UrlFetchApp.fetch(MAY, { method: 'post', contentType: 'application/json', headers: { apikey: CUA }, payload: JSON.stringify({ p_khoa: k, p_loai: L, p_rows: rows || [], p_ds: ds || [], p_den: den || null, p_lo: lo || null }), muteHttpExceptions: true }); c = r.getResponseCode(); t = r.getContentText() } catch (e) { c = 0; t = ''; vi = ' ' + String(e.message).slice(0, 160) }
     if (c >= 200 && c < 300) return JSON.parse(t || '{}'); var j = {}; try { j = JSON.parse(t) } catch (e) { }
     if (j.code === '57014' || c === 504) { var q = new Error('Máy chủ đang chậm.'); q.cham = 1; throw q }
     if ((c === 0 || c >= 500 || c === 429) && lan < 2) { Utilities.sleep(3000 * (lan + 1)); continue }
-    throw new Error(String(j.message || 'Không nối được với máy chủ (' + c + ').').replace(/^[A-Z]+: /, ''))
+    throw new Error(String(j.message || 'Không nối được với máy chủ (' + c + ').' + vi).replace(/^[A-Z]+: /, ''))
   }
 }
 
